@@ -501,6 +501,8 @@ export function imagemMateria(m) {
 
 /* ---------- capa nova (28/11/2026): etiqueta, título sem prefixo, selo de impacto, termômetro, filtros ---------- */
 // link do canal público do Telegram (vazio = o bloco "Receba às 8h e às 18h" não aparece)
+// imagem de compartilhamento da capa do Jornal e da página Quem somos (28/11/2026): a do terminal não combinava com o Jornal
+const IMG_JORNAL = `${SITE}/jornal-img/og/jornal.jpg?v=1`;
 export const CANAL_TELEGRAM = 'https://t.me/mercado_macro';
 // "Ibovespa hoje: Bolsa dispara" vira "Bolsa dispara" (o tipo já aparece na etiqueta); o título guardado fica igual (Google)
 export function tituloLimpo(t) {
@@ -622,7 +624,7 @@ ${grade.length ? `${chips}<section class="grade">${grade.map(cartao).join('')}</
 ${canal}`;
     }
     const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: filtro ? `Jornal Mercado Macro: ${filtro}` : 'Jornal Mercado Macro', url: `${SITE}/jornal${filtro ? '?secao=' + encodeURIComponent(filtro) : ''}` };
-    return html(moldura({ titulo: filtro ? `${filtro} | Jornal Mercado Macro` : 'Jornal Mercado Macro: economia e mercados hoje', descricao: 'Abertura, fechamento e o assunto do dia no mercado brasileiro e internacional, com dados do terminal Mercado Macro.', canonico: `${SITE}/jornal${filtro ? '?secao=' + encodeURIComponent(filtro) : ''}`, ld, corpo, faixa, ultima: ms[0]?.publicado || null }));
+    return html(moldura({ titulo: filtro ? `${filtro} | Jornal Mercado Macro` : 'Jornal Mercado Macro: economia e mercados hoje', descricao: 'Abertura, fechamento e o assunto do dia no mercado brasileiro e internacional, com dados do terminal Mercado Macro.', canonico: `${SITE}/jornal${filtro ? '?secao=' + encodeURIComponent(filtro) : ''}`, ld, corpo, faixa, ultima: ms[0]?.publicado || null, imagem: IMG_JORNAL }));
   }
   // 25/11/2026: matérias de hoje (horário de Brasília) para a faixa "Jornal de hoje" na aba Notícias do terminal
   if (p === '/jornal/hoje.json') {
@@ -690,6 +692,6 @@ function paginaSobre() {
 <h2>Contato</h2>
 <p><a href="mailto:contato@mercadomacro.com.br">contato@mercadomacro.com.br</a> · <a href="/">Terminal Mercado Macro</a> · <a href="/privacidade">Política de privacidade</a></p>
 </div></article>`;
-  return new Response(moldura({ titulo: 'Quem somos e política editorial | Jornal Mercado Macro', descricao: 'Como o Jornal Mercado Macro faz as matérias: dados do terminal, fontes citadas, apoio de inteligência artificial e revisão antes de publicar.', canonico: url, ld, corpo }),
+  return new Response(moldura({ titulo: 'Quem somos e política editorial | Jornal Mercado Macro', descricao: 'Como o Jornal Mercado Macro faz as matérias: dados do terminal, fontes citadas, apoio de inteligência artificial e revisão antes de publicar.', canonico: url, ld, corpo, imagem: IMG_JORNAL }),
     { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
 }
