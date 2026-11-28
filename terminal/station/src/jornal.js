@@ -502,7 +502,7 @@ export function imagemMateria(m) {
 /* ---------- capa nova (28/11/2026): etiqueta, título sem prefixo, selo de impacto, termômetro, filtros ---------- */
 // link do canal público do Telegram (vazio = o bloco "Receba às 8h e às 18h" não aparece)
 // imagem de compartilhamento da capa do Jornal e da página Quem somos (28/11/2026): a do terminal não combinava com o Jornal
-const IMG_JORNAL = `${SITE}/jornal-img/og/jornal.jpg?v=2`;
+const IMG_JORNAL = `${SITE}/jornal-img/og/jornal.jpg?v=3`;
 export const CANAL_TELEGRAM = 'https://t.me/mercado_macro';
 // "Ibovespa hoje: Bolsa dispara" vira "Bolsa dispara" (o tipo já aparece na etiqueta); o título guardado fica igual (Google)
 export function tituloLimpo(t) {
