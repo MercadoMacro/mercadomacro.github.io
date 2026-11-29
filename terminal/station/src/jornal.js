@@ -335,8 +335,6 @@ body{margin:0;background:var(--papel);color:var(--tinta);font:17px/1.55 Georgia,
 a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
 .sans{font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
 .topo{max-width:1180px;margin:0 auto;padding:10px 16px 0;display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--cinza)}
-.topo .dir{display:flex;align-items:center;gap:12px;flex-shrink:0}.idi{display:inline-flex;gap:6px;align-items:center}
-.idi svg{display:block;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}.idi a{opacity:.55}.idi a:hover{opacity:1}.idi .on{opacity:1}
 .topo a.bt{background:var(--tinta);color:#fff;padding:6px 12px;border-radius:3px;font-weight:600}
 .cab{max-width:1180px;margin:0 auto;padding:6px 16px 0;text-align:center}
 .cab .nome{font:700 clamp(34px,7vw,66px)/1.05 'Playfair Display',Georgia,serif;letter-spacing:-.5px;margin:6px 0 4px}
@@ -415,24 +413,6 @@ footer{max-width:1180px;margin:0 auto;padding:18px 16px 30px;border-top:3px doub
 @media (max-width:560px){.grade{grid-template-columns:1fr}.topo .lema-topo{display:none}.mat .corpo p{font-size:18px}}
 `;
 
-/* 29/11/2026: bandeiras no topo. A americana abre a mesma página traduzida pelo Google Tradutor (sem script na página).
-   Endereço do tradutor: o domínio vira subdomínio de translate.goog, com "-" virando "--" e "." virando "-". */
-export function linkIngles(url) {
-  try {
-    const u = new URL(url);
-    const host = u.hostname.replace(/-/g, '--').replace(/\./g, '-') + '.translate.goog';
-    u.searchParams.set('_x_tr_sl', 'pt'); u.searchParams.set('_x_tr_tl', 'en'); u.searchParams.set('_x_tr_hl', 'en');
-    return `https://${host}${u.pathname}${u.search}`;
-  } catch (e) { return ''; }
-}
-const BANDEIRA_BR = '<svg viewBox="0 0 20 14" width="20" height="14" aria-hidden="true"><rect width="20" height="14" fill="#009c3b"/><path d="M10 1.6 18.2 7 10 12.4 1.8 7z" fill="#ffdf00"/><circle cx="10" cy="7" r="3.2" fill="#002776"/></svg>';
-const BANDEIRA_US = '<svg viewBox="0 0 20 14" width="20" height="14" aria-hidden="true"><rect width="20" height="14" fill="#fff"/><path d="M0 0h20v1.08H0zm0 2.15h20v1.08H0zm0 2.15h20v1.08H0zm0 2.16h20v1.07H0zm0 2.15h20v1.08H0zm0 2.15h20v1.08H0zm0 2.16h20V14H0z" fill="#b22234"/><rect width="9" height="7.54" fill="#3c3b6e"/></svg>';
-function idiomas(canonico) {
-  const en = linkIngles(canonico);
-  if (!en) return '';
-  return `<span class="idi"><span class="on" title="Português">${BANDEIRA_BR}</span><a href="${esc(en)}" hreflang="en" rel="nofollow" title="Read in English" aria-label="Read in English">${BANDEIRA_US}</a></span>`;
-}
-
 function moldura({ titulo, descricao, canonico, ld, corpo, faixa = '', tipoOg = 'website', imagem = '', ultima = null }) {
   const agora = Date.now();
   const estado = `${esc(estadoMercado(agora))}${ultima ? `<span class="lema-topo"> · última matéria ${esc(dataCurta(ultima))}</span>` : ''}`;
@@ -445,7 +425,7 @@ function moldura({ titulo, descricao, canonico, ld, corpo, faixa = '', tipoOg = 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;600;700&display=swap">
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}
 <style>${CSS}</style></head><body>
-<div class="topo sans"><span><span class="lema-topo">${esc(dataLonga(agora))} · </span><span class="est${estadoMercado(agora) === 'Mercado aberto' ? ' on' : ''}">${estado}</span> · <a href="/jornal">Últimas</a> · <a href="/fechamento-do-mercado">Fechamento</a> · <a href="/indicadores-hoje">Indicadores</a></span><span class="dir">${idiomas(canonico)}<a class="bt" href="/?origem=jornal">Abrir o terminal</a></span></div>
+<div class="topo sans"><span><span class="lema-topo">${esc(dataLonga(agora))} · </span><span class="est${estadoMercado(agora) === 'Mercado aberto' ? ' on' : ''}">${estado}</span> · <a href="/jornal">Últimas</a> · <a href="/fechamento-do-mercado">Fechamento</a> · <a href="/indicadores-hoje">Indicadores</a></span><a class="bt" href="/?origem=jornal">Abrir o terminal</a></div>
 <header class="cab"><div class="nome"><a href="/jornal">Jornal Mercado Macro</a></div><div class="lema">Economia e mercados, todo dia útil</div></header>
 ${faixa}
 <main>${corpo}</main>

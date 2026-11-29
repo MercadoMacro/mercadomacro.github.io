@@ -168,12 +168,3 @@ test('gráficos da matéria: [[grafico:N]] vira barras ou números, sem script; 
   assert.equal(graficoHtml(null), '');
   assert.equal(corpoComLinks(['[[grafico:0]]']), '');
 });
-
-test('bandeiras: link em inglês aponta para o Google Tradutor da mesma página', async () => {
-  const { linkIngles } = await import('../src/jornal.js');
-  assert.equal(linkIngles('https://mercadomacro.com.br/jornal/minha-materia'),
-    'https://mercadomacro-com-br.translate.goog/jornal/minha-materia?_x_tr_sl=pt&_x_tr_tl=en&_x_tr_hl=en');
-  assert.equal(linkIngles('https://meu-site.com.br/jornal?p=2'),
-    'https://meu--site-com-br.translate.goog/jornal?p=2&_x_tr_sl=pt&_x_tr_tl=en&_x_tr_hl=en');
-  assert.equal(linkIngles('nada'), '');
-});
