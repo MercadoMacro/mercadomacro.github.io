@@ -260,6 +260,11 @@ def main():
             time.sleep(25)   # a lista guardada ainda era a da semana que passou; o servidor atualiza em segundo plano
             cal = baixa('/calendar')
         prox_seg = date.fromisoformat(seg) + timedelta(days=7)
+        lista = cal if isinstance(cal, list) else []
+        datas = sorted(str(e.get('date', ''))[:10] for e in lista)
+        print(f"agenda: {len(lista)} eventos de {datas[0] if datas else '-'} a {datas[-1] if datas else '-'}; "
+              f"impactos {sorted({str(e.get('impact')) for e in lista})}; países {sorted({str(e.get('country')) for e in lista})}"
+              + ('' if isinstance(cal, list) else f'; resposta: {str(cal)[:200]}'))
         janela = {(prox_seg + timedelta(days=i)).isoformat() for i in range(5)}
         ev = []
         for e in cal if isinstance(cal, list) else []:
