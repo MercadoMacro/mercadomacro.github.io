@@ -36,3 +36,9 @@ test('rota, passe do robô e horário ligados', () => {
   assert.match(s, /paginaSemana\(req, env, p\)/);
   assert.match(s, /semana: \[JS_SEMANA, 'todos'\]/);
 });
+test('agenda em português', async () => {
+  const { eventoPt } = await import('../src/semanal.js');
+  assert.equal(eventoPt('GDP Growth Rate QoQ'), 'PIB (no trimestre)');
+  assert.equal(eventoPt('Non Farm Payrolls'), 'Payroll (vagas fora do setor agrícola)');
+  assert.equal(eventoPt('Algo novo'), 'Algo novo');
+});

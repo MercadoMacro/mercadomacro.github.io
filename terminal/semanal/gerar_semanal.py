@@ -192,8 +192,8 @@ def main():
     brl = hb.get('BRL=X') or []
     if brl:
         d0, d1 = antes(brl, seg), ate(brl, fim)
-        b0 = max(d for d, _ in brl if d < seg)
-        rel['dolar'] = {'v': r1(d1, 4), 'sem': r1((d1 / d0 - 1) * 100), 'serie': [[d, r1(c, 4)] for d, c in brl if b0 <= d <= fim]}
+        b0 = max(d for d, _ in brl if d < seg and date.fromisoformat(d).weekday() < 5)
+        rel['dolar'] = {'v': r1(d1, 4), 'sem': r1((d1 / d0 - 1) * 100), 'serie': [[d, r1(c, 4)] for d, c in brl if b0 <= d <= fim and date.fromisoformat(d).weekday() < 5]}
         usd = [x for x in rel['mundo'] if x[0].startswith('Ibovespa')]
         if usd:
             rel['ibov']['usd'] = usd[0][1]
