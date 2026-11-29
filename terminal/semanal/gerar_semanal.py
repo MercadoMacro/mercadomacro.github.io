@@ -103,6 +103,26 @@ def ate(serie, dia):
     return x[-1] if x else None
 
 
+def antes(serie, dia):
+    """último fechamento antes do dia: a base da semana de cada ativo (no feriado de um país vale o pregão anterior dele)"""
+    x = [c for d, c in serie if d < dia]
+    return x[-1] if x else None
+
+
+OFICIAL = {}
+
+
+def com_oficial(hist):
+    """troca os fechamentos pelos que o terminal registrou (historico/fechamentos.json), quando houver"""
+    for s, serie in list(hist.items()):
+        of = OFICIAL.get(s)
+        if of:
+            d = dict(serie)
+            d.update(of)
+            hist[s] = sorted(d.items())
+    return hist
+
+
 def r1(v, n=2):
     return None if v is None else round(v, n)
 
@@ -110,7 +130,8 @@ def r1(v, n=2):
 def main():
     # 1) a semana: o último pregão do Ibovespa até a data pedida (ou hoje)
     limite = PEDIDO or datetime.now(BRT).date().isoformat()
-    ib = historico(['^BVSP'], '1mo').get('^BVSP') or []
+    OFICIAL.update({k: dict(v) for k, v in (le('historico/fechamentos.json', {}).get('s') or {}).items()})
+    ib = com_oficial(historico(['^BVSP'], '1mo')).get('^BVSP') or []
     dias = [d for d, _ in ib if d <= limite]
     if not dias:
         print('sem fechamentos do Ibovespa; nada gravado'); sys.exit(1)
@@ -123,13 +144,13 @@ def main():
     rel = {'semana': [seg, fim], 'dias': semana, 'base': base, 'gerado': datetime.now(timezone.utc).isoformat(timespec='seconds')}
 
     # 2) ações do Ibovespa: variação da semana, melhores e piores, e por setor (média simples das ações acompanhadas)
-    h = historico([a + '.SA' for a in ACOES], '1mo')
+    h = com_oficial(historico([a + '.SA' for a in ACOES], '1mo'))
     var = {}
     for a in ACOES:
         s = h.get(a + '.SA')
         if not s:
             continue
-        v0, v1 = ate(s, base), ate(s, fim)
+        v0, v1 = antes(s, seg), ate(s, fim)
         if v0 and v1 and ate(s, seg) is not None and any(d >= seg for d, _ in s):
             var[a] = (v1 / v0 - 1) * 100
     if len(var) < 30:
@@ -146,19 +167,19 @@ def main():
 
     # 3) bolsas do mundo em dólares, Ibovespa longo (semanal desde 2023) e dólar dia a dia
     simb = sorted({b[0] for b in BOLSAS} | {b[2] for b in BOLSAS if b[2]})
-    hb = historico(simb, '1mo')
+    hb = com_oficial(historico(simb, '1mo'))
     mundo = []
     for s, nome, moeda, divide in BOLSAS:
         x = hb.get(s)
         if not x:
             continue
-        p0, p1 = ate(x, base), ate(x, fim)
+        p0, p1 = antes(x, seg), ate(x, fim)
         if not p0 or not p1:
             continue
         local = p1 / p0
         if moeda:
             m = hb.get(moeda)
-            m0, m1 = (ate(m, base), ate(m, fim)) if m else (None, None)
+            m0, m1 = (antes(m, seg), ate(m, fim)) if m else (None, None)
             if not m0 or not m1:
                 continue
             usd = local * (m0 / m1 if divide else m1 / m0)
@@ -170,8 +191,9 @@ def main():
     rel['ibov'] = {'v': r1(p1, 0), 'sem': r1((p1 / p0 - 1) * 100)}
     brl = hb.get('BRL=X') or []
     if brl:
-        d0, d1 = ate(brl, base), ate(brl, fim)
-        rel['dolar'] = {'v': r1(d1, 4), 'sem': r1((d1 / d0 - 1) * 100), 'serie': [[d, r1(c, 4)] for d, c in brl if base <= d <= fim]}
+        d0, d1 = antes(brl, seg), ate(brl, fim)
+        b0 = max(d for d, _ in brl if d < seg)
+        rel['dolar'] = {'v': r1(d1, 4), 'sem': r1((d1 / d0 - 1) * 100), 'serie': [[d, r1(c, 4)] for d, c in brl if b0 <= d <= fim]}
         usd = [x for x in rel['mundo'] if x[0].startswith('Ibovespa')]
         if usd:
             rel['ibov']['usd'] = usd[0][1]
@@ -233,6 +255,10 @@ def main():
     # 6) agenda da semana seguinte (alto impacto: Brasil, EUA, Zona do Euro, China)
     try:
         cal = baixa('/calendar')
+        prox = (date.fromisoformat(seg) + timedelta(days=7)).isoformat()
+        if not any(str(e.get('date', ''))[:10] >= prox for e in (cal if isinstance(cal, list) else [])):
+            time.sleep(25)   # a lista guardada ainda era a da semana que passou; o servidor atualiza em segundo plano
+            cal = baixa('/calendar')
         prox_seg = date.fromisoformat(seg) + timedelta(days=7)
         janela = {(prox_seg + timedelta(days=i)).isoformat() for i in range(5)}
         ev = []
@@ -244,6 +270,8 @@ def main():
             imp = str(e.get('impact', '')).lower()
             if d.date().isoformat() in janela and e.get('country') in ('BRL', 'USD', 'EUR', 'CNY') and (imp == 'high' or (imp == 'medium' and e.get('country') == 'BRL')):
                 ev.append([d.date().isoformat(), d.strftime('%H:%M'), e.get('country'), e.get('title')])
+        if not ev:
+            faltou.append('agenda: nenhum evento de alto impacto encontrado para a próxima semana')
         rel['agenda'] = {'semana': [prox_seg.isoformat(), (prox_seg + timedelta(days=4)).isoformat()], 'eventos': sorted(ev)[:40]}
     except Exception as e:
         faltou.append(f'agenda: {e}')
