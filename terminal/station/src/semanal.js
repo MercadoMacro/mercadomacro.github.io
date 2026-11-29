@@ -30,7 +30,8 @@ export function juntarSetores(lista) {
 }
 // tópico da capa: no máximo duas frases e uns 300 caracteres, para a capa caber numa página
 export function encurtar(t, max = 300) {
-  const f = String(t || '').match(/[^.!?]+[.!?]+(\s|$)/g) || [String(t || '')];
+  // frase termina em . ! ? seguido de espaço e maiúscula (o ponto de "176.573" não conta)
+  const f = String(t || '').match(/[\s\S]*?[.!?](?=\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ]|\s*$)\s*/g) || [String(t || '')];
   let o = '';
   for (const x of f.slice(0, 2)) { if ((o + x).length > max && o) break; o += x; }
   o = o.trim();
@@ -100,6 +101,7 @@ export function linhas(series, { w = 520, h = 240, fmt = (v) => num(v, 0), rotul
   // marcas sem encavalar: a última vence a anterior se ficarem a menos de 40 px; a primeira e a última alinhadas pela borda
   const sel = base.filter((_, i) => i % passo === 0 || i === base.length - 1).map((p) => p[0]);
   if (sel.length > 1 && X(sel.at(-1)) - X(sel.at(-2)) < 40) sel.splice(sel.length - 2, 1);
+  for (let i = sel.length - 1; i > 0; i--) if (fx(sel[i]) === fx(sel[i - 1])) sel.splice(i - 1, 1);
   const marcas = sel.map((d, i) => `<text x="${X(d).toFixed(1)}" y="${h - 8}" text-anchor="${i === 0 && sel.length > 1 ? 'start' : i === sel.length - 1 && sel.length > 1 ? 'end' : 'middle'}" class="t">${esc(fx(d))}</text>`).join('');
   const caminhos = series.map((s) => {
     if (!s.pts.length) return '';
@@ -184,7 +186,7 @@ table.t td.p{background:rgba(23,138,82,.12)}table.t td.n{background:rgba(194,55,
 .aviso{font-size:12px;color:${COR.claro}}
 @media (max-width:820px){.col2,.col3{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.ag{grid-template-columns:1fr}.ag>div{border-left:0;border-top:1px solid ${COR.grade};min-height:0}.cab{flex-direction:column}.cab .d{text-align:left}}
 @page{size:A4 landscape;margin:8mm}
-@media print{body{background:#fff}.wrap{max-width:none;padding:0}.barra{display:none}.pg{box-shadow:none;border:1px solid ${COR.grade};break-after:page;page-break-after:always;margin:0}.pg:last-child{break-after:auto}
+@media print{html{zoom:.74}body{background:#fff}.pg{break-inside:avoid}.wrap{max-width:none;padding:0}.barra{display:none}.pg{box-shadow:none;border:1px solid ${COR.grade};break-after:page;page-break-after:always;margin:0}.pg:last-child{break-after:auto}
 .col2{grid-template-columns:1fr 1fr}.col3{grid-template-columns:repeat(3,1fr)}.kpis{grid-template-columns:repeat(4,1fr)}.ag{grid-template-columns:repeat(5,1fr)}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
 
 function cabecalho(titulo, sub, d) {
