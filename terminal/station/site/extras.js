@@ -1046,6 +1046,11 @@
   .rs-actions .btn-sm { display:inline-flex; align-items:center; gap:7px; }
   .rs-actions .rs-pri { color:var(--accent-ink); border-color:var(--accent-line); }
   @media (max-width: 640px) { .rs-card { --rs-px:14px; padding:14px var(--rs-px); } .rs-ic span { display:none; } .rs-title { font-size:16.5px; } .rs-body { font-size:14px; } }
+  /* 29/11/2026: no celular, a data de publicação desce para a linha de baixo (antes o botão de editar quebrava sozinho numa linha);
+     no tema Terminal, o título do resumo não fica em caixa alta (o tema põe todo h3 em maiúsculas e o título ocupava 3 linhas) */
+  @media (max-width: 640px) { #rs-card > .rs-top::after { content:''; order:8; flex-basis:100%; } #rs-card > .rs-top > .rs-tag { order:9; } }
+  html[data-term="on"] body .rs-card h3.rs-title { text-transform:none; letter-spacing:0; font-size:18px; color:var(--text) !important; }
+  @media (max-width: 640px) { html[data-term="on"] body .rs-card h3.rs-title { font-size:15.5px; } }
 
   /* complementos: placar, agenda e semanas anteriores (29/11/2026) */
   .rs-ant { margin:10px 0 0; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface-2); font-size:12.5px; color:var(--text-2); }
