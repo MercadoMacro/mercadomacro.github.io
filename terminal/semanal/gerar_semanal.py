@@ -259,8 +259,10 @@ def main():
     try:
         cal = baixa('/calendar')
         prox = (date.fromisoformat(seg) + timedelta(days=7)).isoformat()
-        if not any(str(e.get('date', ''))[:10] >= prox for e in (cal if isinstance(cal, list) else [])):
-            time.sleep(25)   # a lista guardada ainda era a da semana que passou; o servidor atualiza em segundo plano
+        for espera in (30, 60, 90):
+            if any(str(e.get('date', ''))[:10] >= prox for e in (cal if isinstance(cal, list) else [])):
+                break
+            time.sleep(espera)   # a lista guardada ainda era a da semana que passou; o servidor atualiza em segundo plano
             cal = baixa('/calendar')
         prox_seg = date.fromisoformat(seg) + timedelta(days=7)
         lista = cal if isinstance(cal, list) else []
@@ -278,6 +280,10 @@ def main():
             imp = str(e.get('impact', '')).lower()
             if d.date().isoformat() in janela and e.get('country') in ('BRL', 'USD', 'EUR', 'CNY') and (imp == 'high' or (imp == 'medium' and e.get('country') == 'BRL')):
                 ev.append([d.date().isoformat(), d.strftime('%H:%M'), e.get('country'), e.get('title')])
+        if not ev:   # rodada anterior da mesma semana já tinha a agenda: mantém
+            ant = le(f'semanal/{fim}.json', {}).get('agenda') or {}
+            if ant.get('semana', [None])[0] == prox_seg.isoformat() and ant.get('eventos'):
+                ev = ant['eventos']
         if not ev:
             faltou.append('agenda: nenhum evento de alto impacto encontrado para a próxima semana')
         rel['agenda'] = {'semana': [prox_seg.isoformat(), (prox_seg + timedelta(days=4)).isoformat()], 'eventos': sorted(ev)[:40]}
