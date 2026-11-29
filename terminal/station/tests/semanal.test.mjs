@@ -42,3 +42,8 @@ test('agenda em português', async () => {
   assert.equal(eventoPt('Non Farm Payrolls'), 'Payroll (vagas fora do setor agrícola)');
   assert.equal(eventoPt('Algo novo'), 'Algo novo');
 });
+test('o que esperar só da semana seguinte', async () => {
+  const { proximaNoTitulo } = await import('../src/semanal.js');
+  assert.ok(proximaNoTitulo('O que esperar (30 de novembro a 4 de dezembro)', '2026-11-30'));
+  assert.ok(!proximaNoTitulo('O que esperar', '2026-11-30'));
+});
