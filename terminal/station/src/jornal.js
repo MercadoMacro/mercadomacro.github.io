@@ -42,6 +42,8 @@ async function tabela(env) {
   // 27/11/2026 (SEO): quando uma matéria publicada é editada, a data de atualização vai para o Google (dateModified)
   if (!cols.includes('atualizado')) await env.DB.prepare('ALTER TABLE jornal ADD COLUMN atualizado INTEGER').run();
   if (!cols.includes('impacto')) await env.DB.prepare('ALTER TABLE jornal ADD COLUMN impacto TEXT').run();
+  // 29/11/2026: gráficos da matéria (lista em JSON); o corpo marca onde cada um entra com [[grafico:N]]
+  if (!cols.includes('graficos')) await env.DB.prepare('ALTER TABLE jornal ADD COLUMN graficos TEXT').run();
   tabelaOk = true;
 }
 async function ligado(env) {
@@ -236,7 +238,7 @@ async function rodadas(env) {
 
 /* ---------------- administrador: /api/admin/jornal ---------------- */
 const linha = (r) => ({ id: r.id, slug: r.slug, tipo: r.tipo, tipoNome: TIPOS[r.tipo] || r.tipo, secao: r.secao, titulo: r.titulo, linha_fina: r.linha_fina,
-  corpo: JSON.parse(r.corpo || '[]'), fontes: JSON.parse(r.fontes || '[]'), status: r.status, criado: r.criado, publicado: r.publicado, atualizado: r.atualizado || null, impacto: (() => { try { return r.impacto ? JSON.parse(r.impacto) : null; } catch (e) { return null; } })(), dados: (() => { try { return r.dados ? JSON.parse(r.dados) : null; } catch (e) { return null; } })() });
+  corpo: JSON.parse(r.corpo || '[]'), fontes: JSON.parse(r.fontes || '[]'), status: r.status, criado: r.criado, publicado: r.publicado, atualizado: r.atualizado || null, impacto: (() => { try { return r.impacto ? JSON.parse(r.impacto) : null; } catch (e) { return null; } })(), dados: (() => { try { return r.dados ? JSON.parse(r.dados) : null; } catch (e) { return null; } })(), graficos: (() => { try { const g = r.graficos ? JSON.parse(r.graficos) : []; return Array.isArray(g) ? g : []; } catch (e) { return []; } })() });
 async function limparCache(slug) {
   if (typeof caches === 'undefined') return;
   const ps = ['/jornal', ...['Mercados', 'Economia', 'Juros', 'Empresas', 'Internacional', 'Commodities'].map((f) => '/jornal?secao=' + encodeURIComponent(f)), '/jornal/rss.xml', '/jornal/hoje.json', '/jornal/sitemap-news.xml', '/sitemap.xml', '/dolar-hoje', '/ibovespa-hoje', '/selic-e-cdi-hoje', ...(slug ? ['/jornal/' + slug] : [])];
@@ -299,7 +301,7 @@ export async function apiAdminJornal(req, env, json) {
   if (b.acao === 'editar') {
     const titulo = String(b.titulo || '').replace(/\s+/g, ' ').trim().slice(0, 120);
     const linhaFina = String(b.linha_fina || '').replace(/\s+/g, ' ').trim().slice(0, 260);
-    const pars = String(b.corpo || '').split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 12);
+    const pars = String(b.corpo || '').split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 24);
     const secao = SECOES.includes(b.secao) ? b.secao : r.secao;
     if (titulo.length < 10 || !pars.length) return json({ erro: 'Título e texto não podem ficar vazios.' }, 400);
     await env.DB.prepare("UPDATE jornal SET titulo = ?, linha_fina = ?, corpo = ?, secao = ?, atualizado = CASE WHEN status = 'publicada' THEN ? ELSE atualizado END WHERE id = ?").bind(titulo, linhaFina, JSON.stringify(pars), secao, Date.now(), id).run();
@@ -382,6 +384,14 @@ section.cta-capa b{color:#fff}section.cta-capa div:first-child{max-width:640px}s
 .assin b{color:var(--tinta)}
 .mat .corpo p{font-size:19px;line-height:1.7;margin:0 0 18px}
 .mat .corpo p:first-child::first-letter{font:700 3.3em/.8 'Playfair Display',Georgia,serif;float:left;margin:6px 8px 0 0}
+.graf{margin:26px 0;padding:16px 0 12px;border-top:2px solid var(--tinta);border-bottom:1px solid var(--fio)}
+.graf h3{font:700 17px/1.3 Inter,system-ui,sans-serif;margin:0 0 2px}.mat .corpo .graf .gsub{line-height:1.4;font-size:13px;color:var(--cinza);margin:0 0 12px}
+.gbar{margin:0;padding:0}.gbar li{list-style:none;display:grid;grid-template-columns:minmax(96px,34%) 1fr 58px;align-items:center;gap:10px;padding:5px 0;font-size:14px}
+.gbar .gr{line-height:1.25}.gbar .gb{height:16px;background:var(--caixa);border-radius:2px;overflow:hidden}.gbar .gb i{display:block;height:100%;background:#9a9384}
+.gbar li.on .gb i{background:var(--acento)}.gbar b{text-align:right;font-variant-numeric:tabular-nums}.gbar li.on b,.gbar li.on .gr{font-weight:700}
+.gnums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.gnums div{background:var(--caixa);border:1px solid var(--fio);border-radius:6px;padding:12px}
+.gnums b{display:block;font:700 28px/1.1 Inter,system-ui,sans-serif;color:var(--acento);font-variant-numeric:tabular-nums}.gnums span{display:block;font-weight:600;font-size:14px;margin-top:4px}.gnums small{display:block;color:var(--cinza);font-size:12.5px;margin-top:2px}
+.graf figcaption{font-size:12.5px;color:var(--cinza);margin-top:10px}
 .corpo a.int{text-decoration:underline;text-decoration-color:var(--fio);text-underline-offset:3px}
 .quadro{border-top:2px solid var(--tinta);margin:26px 0;font:14px/1.45 Inter,system-ui,sans-serif}
 .quadro h2,.leia h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:10px 0 8px}
@@ -444,9 +454,12 @@ const LINKS_INTERNOS = [
   [/\b(balan[çc]a comercial)\b/i, '/balanca-comercial'],
   [/\b(juros compostos)\b/i, '/calculadora-juros-compostos'],
 ];
-export function corpoComLinks(pars) {
+export function corpoComLinks(pars, graficos = []) {
   const usados = new Set();
   return pars.map((p) => {
+    // 29/11/2026: "[[grafico:N]]" sozinho no parágrafo vira o gráfico N da matéria (sem o gráfico, some)
+    const g = /^\[\[grafico:(\d+)\]\]$/.exec(String(p).trim());
+    if (g) return graficoHtml(graficos[+g[1]]);
     // 27/11/2026: "## Título" vira subtítulo e um bloco de linhas começando com "- " vira lista (ex.: agenda da semana)
     if (/^##\s+/.test(p)) return `<h2>${esc(p.replace(/^##\s+/, ''))}</h2>`;
     const linhas = String(p).split('\n').map((l) => l.trim()).filter(Boolean);
@@ -460,6 +473,25 @@ export function corpoComLinks(pars) {
     }
     return `<p>${h}</p>`;
   }).join('');
+}
+/* 29/11/2026: gráficos simples, só HTML e CSS (sem script, sem biblioteca), legíveis no celular e no compartilhamento.
+   barras: {tipo:'barras', titulo, sub, unidade, casas, itens:[{rotulo, v, destaque}], fonte, nota}
+   numeros: {tipo:'numeros', titulo, itens:[{rotulo, valor, detalhe}], fonte} */
+export function graficoHtml(g) {
+  if (!g || !Array.isArray(g.itens) || !g.itens.length) return '';
+  const rodape = (g.nota || g.fonte) ? `<figcaption>${g.nota ? esc(g.nota) + ' ' : ''}${g.fonte ? `Fonte: ${esc(g.fonte)}.` : ''}</figcaption>` : '';
+  const cab = `${g.titulo ? `<h3>${esc(g.titulo)}</h3>` : ''}${g.sub ? `<p class="gsub">${esc(g.sub)}</p>` : ''}`;
+  if (g.tipo === 'numeros') {
+    return `<figure class="graf sans">${cab}<div class="gnums">${g.itens.map((i) => `<div><b>${esc(i.valor)}</b><span>${esc(i.rotulo)}</span>${i.detalhe ? `<small>${esc(i.detalhe)}</small>` : ''}</div>`).join('')}</div>${rodape}</figure>`;
+  }
+  const vs = g.itens.map((i) => Number(i.v)).filter((v) => isFinite(v));
+  if (!vs.length) return '';
+  const max = Math.max(...vs.map(Math.abs)) || 1, un = g.unidade || '', cas = g.casas ?? 0;
+  const linhas = g.itens.filter((i) => isFinite(Number(i.v))).map((i) => {
+    const v = Number(i.v), w = Math.max(1.5, (Math.abs(v) / max) * 100);
+    return `<li${i.destaque ? ' class="on"' : ''}><span class="gr">${esc(i.rotulo)}</span><span class="gb"><i style="width:${w.toFixed(1)}%"></i></span><b>${num(v, cas)}${esc(un)}</b></li>`;
+  }).join('');
+  return `<figure class="graf sans" role="img" aria-label="${esc(g.titulo || 'Gráfico')}: ${esc(g.itens.map((i) => `${i.rotulo} ${num(Number(i.v), cas)}${un}`).join('; '))}">${cab}<ul class="gbar" aria-hidden="true">${linhas}</ul>${rodape}</figure>`;
 }
 const num = (v, c) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
 const varp = (ch) => (ch == null ? '' : `<span class="${ch >= 0 ? 'up' : 'dn'}">${ch > 0 ? '+' : ''}${num(ch, 2)}%</span>`);
@@ -527,7 +559,7 @@ export function seloImpacto(m) {
   const nomes = { bolsa: 'Bolsa', dolar: 'Dólar', juros: 'Juros' };
   return `<p class="imp sans"><span>Impacto:</span>${Object.entries(i).map(([k, v]) => `<b class="${v === 'alta' ? 'up' : 'dn'}">${nomes[k]} ${v === 'alta' ? '↑' : '↓'}</b>`).join('')}</p>`;
 }
-const minutosLeitura = (m) => Math.max(1, Math.round((m.corpo || []).join(' ').split(/\s+/).length / 200));
+const minutosLeitura = (m) => Math.max(1, Math.round((m.corpo || []).filter((p) => !/^\[\[grafico:/.test(p)).join(' ').split(/\s+/).length / 200));
 // mercado aberto: dias úteis, 10h às 17h de Brasília (feriados da B3 ficam como "fechado" pela falta de matéria nova)
 export function estadoMercado(agora) {
   const d = brt(agora), dia = d.getUTCDay(), h = d.getUTCHours();
@@ -574,7 +606,7 @@ export function paginaMateria(m, previa = false, outras = []) {
 <p class="kick">${esc(etiqueta(m))}${m.tipo === 'tema' ? '' : ` · ${esc(m.secao)}`}</p><h1>${esc(tituloLimpo(m.titulo))}</h1><p class="lf">${esc(m.linha_fina)}</p>${seloImpacto(m)}
 <img class="foto" src="${imagem.replace(SITE, '')}" alt="" width="1200" height="630" decoding="async" fetchpriority="high">
 <p class="assin">Por <b>Redação Mercado Macro</b> · ${esc(dataCurta(quando))}${mudou ? ` · atualizado ${esc(dataCurta(mudou))}` : ''} · ${minutosLeitura(m)} min de leitura<br>Texto produzido com apoio de inteligência artificial a partir dos dados do terminal e de notícias de vários veículos, e revisado antes de publicar. <a href="/jornal/sobre">Como fazemos</a></p>
-<div class="corpo">${corpoComLinks(m.corpo)}</div>
+<div class="corpo">${corpoComLinks(m.corpo, m.graficos)}</div>
 ${quadroHtml(m.dados)}
 ${m.fontes.length ? `<section class="fontes"><h2>Fontes</h2><ul>${m.fontes.map((f) => `<li>${esc(f.f)}: <a href="${esc(f.link)}" rel="noopener nofollow" target="_blank">${esc(f.t)}</a></li>`).join('')}</ul></section>` : ''}
 <div class="part"><a href="https://wa.me/?text=${enc(m.titulo + ' ' + url)}" target="_blank" rel="noopener">Compartilhar no WhatsApp</a><a href="https://t.me/share/url?url=${enc(url)}&amp;text=${enc(m.titulo)}" target="_blank" rel="noopener">Telegram</a><a href="https://twitter.com/intent/tweet?url=${enc(url)}&amp;text=${enc(m.titulo)}" target="_blank" rel="noopener">X</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}" target="_blank" rel="noopener">LinkedIn</a></div>
