@@ -13,33 +13,35 @@ const MAIL_DE = 'Mercado Macro <acesso@mercadomacro.com.br>'; // o mesmo remeten
 const MAIL_RESPONDER = 'contato@mercadomacro.com.br';
 const POR_VEZ = 40; // envios por clique (o Resend aceita poucos por segundo)
 
-// comunicado anterior (2026-10-novidades, para todos) está no histórico do git
-// 03/11/2026: convite para quem testou (cortesia ou 48 horas grátis), o acesso acabou e nunca pagou
+// comunicados anteriores (2026-10-novidades e 2026-11-volte) estão no histórico do git
+// 29/11/2026: novidades de novembro para quem testou (cortesia ou 48 horas grátis), o acesso acabou e nunca pagou
 export const COMUNICADO = {
-  id: '2026-11-volte',
+  id: '2026-11-novidades-novembro',
   tipo: 'oferta',
   // só quem está com o acesso vencido e nunca teve um pagamento aprovado
   publico: "status = 'expirado' AND NOT EXISTS (SELECT 1 FROM pagamentos p WHERE p.usuario_id = usuarios.id AND p.status = 'aprovado' AND p.valor > 0)",
-  assunto: 'O Mercado Macro cresceu desde o seu teste',
-  previa: 'Assistente com inteligência artificial, notícias ao vivo, aulas e o novo tema Terminal. A partir de R$ 14,99 por mês no cartão.',
-  abertura: 'Você testou o Mercado Macro um tempo atrás. Desde então, muita coisa chegou.',
+  assunto: 'Agora o Mercado Macro explica cada notícia para você',
+  previa: 'Por que importa, impacto no mercado, Jornal diário com abertura e fechamento e Pix Automático. Veja o que mudou desde o seu teste.',
+  abertura: 'Desde o seu teste, o Mercado Macro deixou de só mostrar o mercado: agora ele explica o que está acontecendo.',
+  foto: ['/vitrine/fotos/noticias.jpg', 'Aba Notícias do Mercado Macro'],
   itens: [
-    ['Assistente com inteligência artificial', 'Tire dúvidas sobre mercado e sobre o painel a qualquer hora. As dúvidas comuns têm resposta na hora e, para assinantes, o Google Gemini apoia a sua análise nas outras perguntas.'],
-    ['Notícias ao vivo', 'Mais de 25 veículos numa tela só, com as de maior impacto em destaque. As novas aparecem sozinhas, sem atualizar a página.'],
-    ['Copom e Fed em probabilidades', 'A chance de cada decisão de juros, calculada com as opções de Copom da B3 e no estilo do FedWatch para o Fed.'],
-    ['Aba Educação e podcast', '42 lições curtas, com exemplos e perguntas para fixar, e os episódios do podcast Radar Macro para ouvir ali mesmo.'],
-    ['Cotações e fundamentos', 'Dólar, juros, bolsa, commodities e cripto ao vivo, e os balanços de mais de 300 empresas com link para a CVM.'],
-    ['Novos temas', 'Escuro, claro ou o novo tema Terminal: fundo preto, números em destaque e fonte de terminal profissional.'],
+    ['Notícias que explicam', 'Cada notícia importante vem com "Por que importa", o impacto no mercado (que se ajusta conforme o mercado reage), quem tende a sentir e se é especulação ou confirmação.'],
+    ['Esperado x saiu', 'Quando sai um indicador como IPCA, PIB ou payroll, o card mostra o que o mercado esperava e o que saiu, lado a lado.'],
+    ['Jornal Mercado Macro, todo dia útil', 'Abertura às 8h15, o assunto do dia e o fechamento às 18h45, com o termômetro do mercado. É grátis para ler em mercadomacro.com.br/jornal.'],
+    ['Jade, assistente de IA', 'Tire dúvidas sobre o mercado e sobre o painel a qualquer hora, em português.'],
+    ['Mesa e celular novos', 'Termômetro do mercado, curva de juros e botão Congelar na Mesa. No celular, navegação por baixo e atalhos.'],
+    ['Pix Automático', 'Assine pelo app do banco, no mesmo preço do cartão, com renovação automática e cancelamento quando quiser.'],
   ],
   planos: [
-    ['Mensal no cartão', 'renovação automática, cancele quando quiser', 'R$ 19,90 por mês'],
+    ['Mensal no cartão ou Pix Automático', 'renovação automática, cancele quando quiser', 'R$ 19,90 por mês'],
     ['Semestral no cartão', 'equivale a R$ 16,65 por mês', 'R$ 99,90'],
     ['Anual no cartão', 'equivale a R$ 14,99 por mês', 'R$ 179,90'],
     ['1 mês no Pix', 'pagamento único, sem renovação', 'R$ 24,90'],
   ],
-  lancamento: 'Preço de lançamento: quem assina no cartão agora continua pagando este valor nas renovações, mesmo se o preço subir depois.',
+  lancamento: 'Preço de lançamento: quem assina no cartão ou no Pix Automático agora continua pagando este valor nas renovações, mesmo se o preço subir depois.',
   botao: ['Ver os planos', SITE + '/entrar?volta=/assinar'],
-  ps: 'Por trás do Mercado Macro tem gente de verdade atualizando o painel todo dia. Se algo não funcionou no seu teste, é só responder este e-mail.',
+  link2: ['Ou leia o Jornal de hoje, grátis', SITE + '/jornal?de=email'],
+  ps: 'Por trás do Mercado Macro tem gente do mercado financeiro atualizando o terminal todo dia. Se algo não funcionou no seu teste, é só responder este e-mail.',
 };
 
 const esc = (x) => String(x).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -101,7 +103,7 @@ function montarOferta(c, nome, linkSair) {
   const texto = [`Olá, ${p}.`, '', c.abertura, '',
     ...c.itens.map(([t, d]) => `- ${t}: ${d}`), '',
     'Os planos:', ...c.planos.map(([n, d, v]) => `- ${n}: ${v} (${d})`), '', c.lancamento, '',
-    `${c.botao[0]}: ${c.botao[1]}`, '', `PS: ${c.ps}`, '',
+    `${c.botao[0]}: ${c.botao[1]}`, ...(c.link2 ? [`${c.link2[0]}: ${c.link2[1]}`] : []), '', `PS: ${c.ps}`, '',
     'Você recebe este e-mail porque tem cadastro no Mercado Macro. Para não receber mais novidades: ' + linkSair,
     'Conteúdo informativo, não é recomendação de investimento.'].join('\n');
   const td = 'font-family:Arial,Helvetica,sans-serif;color:#1f2937';
@@ -116,6 +118,7 @@ function montarOferta(c, nome, linkSair) {
 <p style="margin:0 0 14px">Olá, ${esc(p)}.</p>
 <p style="margin:0 0 20px;font-size:18px;line-height:1.45;font-weight:700;color:#0b1220">${esc(c.abertura)}</p>
 </td></tr>
+${c.foto ? `<tr><td style="padding:0 28px 22px"><a href="${SITE}/"><img src="${SITE}${c.foto[0]}" alt="${esc(c.foto[1])}" width="504" style="display:block;width:100%;max-width:504px;height:auto;border:1px solid #dfe5ee;border-radius:8px"></a></td></tr>` : ''}
 ${c.itens.map(([t, d]) => `<tr><td style="${td};padding:0 28px 14px"><table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>
 <td width="4" style="background:#f0b90b;border-radius:2px"></td>
 <td style="${td};padding:2px 0 2px 14px;font-size:14.5px;line-height:1.55"><b style="color:#0b1220">${esc(t)}</b><br><span style="color:#4a5568">${esc(d)}</span></td></tr></table></td></tr>`).join('\n')}
@@ -127,6 +130,7 @@ ${c.planos.map(([n, d, v], i) => `<tr><td style="${td};padding:9px 14px;font-siz
 <p style="margin:12px 0 0;color:#4a5568;font-size:13.5px;line-height:1.5">${esc(c.lancamento)}</p>
 </td></tr>
 <tr><td align="left" style="padding:22px 28px 6px"><a href="${esc(c.botao[1])}" style="background:#f0b90b;color:#111111;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:15px;padding:12px 22px;border-radius:8px;display:inline-block">${esc(c.botao[0])}</a></td></tr>
+${c.link2 ? `<tr><td style="${td};padding:10px 28px 0;font-size:14px"><a href="${esc(c.link2[1])}" style="color:#8a6d0b;font-weight:700">${esc(c.link2[0])} &rarr;</a></td></tr>` : ''}
 <tr><td style="${td};padding:18px 28px 26px;font-size:14px;color:#4a5568"><b>PS:</b> ${esc(c.ps)}</td></tr>
 <tr><td style="${td};padding:16px 28px 22px;background:#f5f7fb;font-size:12px;line-height:1.5;color:#6b7280">
 Você recebe este e-mail porque tem cadastro no Mercado Macro. <a href="${esc(linkSair)}" style="color:#6b7280">Não quero receber novidades</a>.<br>
