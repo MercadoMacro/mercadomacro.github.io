@@ -234,6 +234,12 @@ export default {
       if (p === '/api/resumo-semanal' && req.method === 'GET') {
         const r = await env.DB.prepare("SELECT valor FROM config WHERE chave = 'resumo_semanal'").first().catch(() => null);
         let v = null; try { v = r ? JSON.parse(r.valor) : null; } catch (e) { v = null; }
+        // ?hist=1: resumos de semanas anteriores (29/11/2026), do mais novo para o mais antigo
+        if (url.searchParams.get('hist') === '1') {
+          const h = await env.DB.prepare("SELECT valor FROM config WHERE chave = 'resumo_semanal_hist'").first().catch(() => null);
+          let itens = []; try { itens = h ? JSON.parse(h.valor) : []; } catch (e) { itens = []; }
+          return json({ itens: Array.isArray(itens) ? itens : [] }, 200, { 'Cache-Control': 'no-store' });
+        }
         return json(v && v.txt ? { txt: v.txt, ts: v.ts } : { txt: null }, 200, { 'Cache-Control': 'no-store' });
       }
       // pop-up de novidades (15/11/2026, src/popup-novidades.js): cada pessoa vê uma vez
@@ -1459,7 +1465,22 @@ async function apiAdmin(req, env, acao, eu) {
     if (!txt) return json({ erro: 'O texto está vazio.' }, 400);
     if (txt.length > 60000) return json({ erro: 'Texto grande demais.' }, 413);
     const ts = Date.now();
-    await salvarConfig(env, { resumo_semanal: JSON.stringify({ txt, ts }) });
+    // histórico (29/11/2026): ao publicar uma semana nova, a anterior vai para resumo_semanal_hist (12 semanas no máximo).
+    // Corrigir o texto da mesma semana (mesmo título) só troca o atual. Sem texto salvo no site, guarda o do arquivo que o site mostrava.
+    const tituloDe = (t) => (String(t).split('\n').find((l) => l.trim()) || '').trim();
+    const atualRow = await env.DB.prepare("SELECT valor FROM config WHERE chave = 'resumo_semanal'").first().catch(() => null);
+    let atual = null; try { atual = atualRow ? JSON.parse(atualRow.valor) : null; } catch (e) { atual = null; }
+    if (!(atual && atual.txt) && typeof b.anterior === 'string' && b.anterior.trim() && b.anterior.length <= 60000) atual = { txt: b.anterior.replace(/\r\n/g, '\n').trim(), ts: Number(b.anteriorTs) > 0 && Number(b.anteriorTs) < ts ? Number(b.anteriorTs) : ts - 1 };
+    const novo = { resumo_semanal: JSON.stringify({ txt, ts }) };
+    if (atual && atual.txt && tituloDe(atual.txt) !== tituloDe(txt)) {
+      const hr = await env.DB.prepare("SELECT valor FROM config WHERE chave = 'resumo_semanal_hist'").first().catch(() => null);
+      let hist = []; try { hist = hr ? JSON.parse(hr.valor) : []; } catch (e) { hist = []; }
+      if (!Array.isArray(hist)) hist = [];
+      hist = [{ txt: atual.txt, ts: atual.ts }, ...hist.filter((x) => x && tituloDe(x.txt) !== tituloDe(atual.txt) && tituloDe(x.txt) !== tituloDe(txt))].slice(0, 12);
+      while (hist.length > 1 && JSON.stringify(hist).length > 600000) hist.pop();
+      novo.resumo_semanal_hist = JSON.stringify(hist);
+    }
+    await salvarConfig(env, novo);
     return json({ ok: true, ts });
   }
   if (acao === 'fechamento-modo' && req.method === 'POST') {
