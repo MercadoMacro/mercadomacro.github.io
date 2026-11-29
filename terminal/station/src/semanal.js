@@ -23,6 +23,33 @@ export function nomeSemana(a, b) {
 // nomes de setor da CVM encurtados para caber no gráfico ("Construção Civil, Mat. Constr. e Decoração" → "Construção Civil")
 export const setorCurto = (n) => String(n || '').replace(/^Emp\. Adm\. Part\. - /i, '').replace(/^Serviços /i, '').split(',')[0].replace(/\s+/g, ' ').trim().slice(0, 28);
 
+// nomes dos eventos da agenda em português (a fonte vem em inglês)
+const EVENTOS = [
+  [/^Non Farm Payrolls/i, 'Payroll (vagas fora do setor agrícola)'], [/^Unemployment Rate/i, 'Taxa de desemprego'],
+  [/^JOLTs Job Openings/i, 'Vagas em aberto (JOLTS)'], [/^Initial Jobless Claims/i, 'Pedidos de seguro-desemprego'], [/^ADP Employment Change/i, 'Emprego privado ADP'],
+  [/^ISM Manufacturing PMI/i, 'PMI industrial ISM'], [/^ISM Services PMI/i, 'PMI de serviços ISM'], [/^ISM Non-Manufacturing PMI/i, 'PMI de serviços ISM'],
+  [/^S&P Global Services PMI/i, 'PMI de serviços S&P Global'], [/^S&P Global Manufacturing PMI/i, 'PMI industrial S&P Global'], [/^S&P Global Composite PMI/i, 'PMI composto S&P Global'],
+  [/^RatingDog Manufacturing PMI/i, 'PMI industrial RatingDog'], [/^RatingDog Services PMI/i, 'PMI de serviços RatingDog'], [/^NBS Manufacturing PMI/i, 'PMI industrial oficial'], [/^NBS Non Manufacturing PMI/i, 'PMI não industrial oficial'],
+  [/^Michigan Consumer Sentiment/i, 'Confiança do consumidor Michigan'], [/^CB Consumer Confidence/i, 'Confiança do consumidor Conference Board'],
+  [/^Core PCE Price Index/i, 'Núcleo do PCE'], [/^PCE Price Index/i, 'Inflação PCE'], [/^Core Inflation Rate/i, 'Núcleo da inflação'], [/^Inflation Rate/i, 'Inflação'], [/^Core CPI/i, 'Núcleo da inflação ao consumidor'], [/^CPI/i, 'Inflação ao consumidor'], [/^PPI/i, 'Inflação ao produtor'],
+  [/^IPC-Fipe Inflation/i, 'IPC-Fipe'], [/^IPCA-15/i, 'IPCA-15'], [/^IPCA/i, 'IPCA'], [/^IGP-M/i, 'IGP-M'],
+  [/^GDP Growth Rate/i, 'PIB'], [/^GDP/i, 'PIB'], [/^Industrial Production/i, 'Produção industrial'], [/^Retail Sales/i, 'Vendas no varejo'], [/^Balance of Trade/i, 'Balança comercial'], [/^Current Account/i, 'Conta corrente'],
+  [/^Fed Interest Rate Decision/i, 'Decisão de juros do Fed'], [/^ECB Interest Rate Decision/i, 'Decisão de juros do BCE'], [/^Interest Rate Decision/i, 'Decisão de juros'], [/^Selic|^BCB Interest Rate/i, 'Decisão da Selic (Copom)'],
+  [/^FOMC Minutes/i, 'Ata do Fomc'], [/^Copom Minutes/i, 'Ata do Copom'], [/^Fed Chair (.+) Speech/i, 'Discurso do presidente do Fed, $1'], [/^ECB President (.+) Speech/i, 'Discurso da presidente do BCE, $1'],
+  [/^Unemployment Rate/i, 'Taxa de desemprego'], [/^Caged|^Net Payrolls|Formal Job Creation/i, 'Caged (empregos formais)'], [/^Focus/i, 'Boletim Focus'],
+];
+export function eventoPt(t) {
+  const s = String(t || '').trim();
+  for (const [re, pt] of EVENTOS) {
+    if (re.test(s)) {
+      const resto = s.replace(re, '').trim();
+      const marca = [/\bMoM\b/.test(resto) && 'no mês', /\bYoY\b/.test(resto) && 'em 12 meses', /\bQoQ\b/.test(resto) && 'no trimestre', /\b(Flash|Prel)\b/i.test(resto) && 'prévia', /\bFinal\b/.test(resto) && 'final'].filter(Boolean);
+      return s.replace(re, pt).replace(resto, '').trim() + (marca.length ? ` (${marca.join(', ')})` : '');
+    }
+  }
+  return s;
+}
+
 /* ---------- gráficos ---------- */
 // barras horizontais: rows = [[rótulo, valor]], destaque = rótulo pintado de laranja
 export function barras(rows, { w = 520, linha = 22, destaque = null, sufixo = '%', cores = 'sinal', rotulo = 150 } = {}) {
@@ -215,7 +242,7 @@ ${fonte('B3, Boletim Diário do Mercado (participação dos investidores)')}</se
   const diasAg = ag ? Array.from({ length: 5 }, (_, i) => new Date(ms(ag.semana[0]) + i * 864e5).toISOString().slice(0, 10)) : [];
   const p5 = ag ? `<section class="pg">${cabecalho('O que esperar da próxima semana', `Semana de ${nomeSemana(ag.semana[0], ag.semana[1])}`, dataFim)}<div class="cp">
 ${txt ? (() => { const b = txt.blocos.find((x) => /o que esperar/i.test(x.h)); return b ? `<div class="txt">${b.p.map((p) => `<p>${esc(p)}</p>`).join('')}</div>` : ''; })() : ''}
-<div class="ag">${diasAg.map((d) => { const ev = ag.eventos.filter((e) => e[0] === d); return `<div><h4>${esc(nomeDia(d))}</h4>${ev.length ? `<ul>${ev.map((e) => `<li>${esc(pais[e[2]] || e[2])}: ${esc(e[3])} <span>${esc(e[1])}</span></li>`).join('')}</ul>` : '<ul><li><span>Sem eventos de alto impacto.</span></li></ul>'}</div>`; }).join('')}</div>
+<div class="ag">${diasAg.map((d) => { const ev = ag.eventos.filter((e) => e[0] === d); return `<div><h4>${esc(nomeDia(d))}</h4>${ev.length ? `<ul>${ev.map((e) => `<li>${esc(pais[e[2]] || e[2])}: ${esc(eventoPt(e[3]))} <span>${esc(e[1])}</span></li>`).join('')}</ul>` : '<ul><li><span>Sem eventos de alto impacto.</span></li></ul>'}</div>`; }).join('')}</div>
 <p class="aviso" style="margin-top:8px">Horários de Brasília. Datas e horários podem mudar; confira o calendário atualizado no terminal.</p></div>
 ${fonte('Mercado Macro, com dados do calendário econômico (Investing.com e TradingView)')}</section>` : '';
 
