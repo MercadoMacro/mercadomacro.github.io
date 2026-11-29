@@ -257,7 +257,7 @@ ${fonte('B3, Boletim Diário do Mercado (participação dos investidores)')}</se
   const pais = { BRL: 'Brasil', USD: 'EUA', EUR: 'Zona do Euro', CNY: 'China' };
   const diasAg = ag ? Array.from({ length: 5 }, (_, i) => new Date(ms(ag.semana[0]) + i * 864e5).toISOString().slice(0, 10)) : [];
   const p5 = ag ? `<section class="pg">${cabecalho('O que esperar da próxima semana', `Semana de ${nomeSemana(ag.semana[0], ag.semana[1])}`, dataFim)}<div class="cp">
-${txt ? (() => { const b = txt.blocos.find((x) => /o que esperar/i.test(x.h)); return b ? `<div class="txt">${b.p.map((p) => `<p>${esc(p)}</p>`).join('')}</div>` : ''; })() : ''}
+${txt ? (() => { const b = txt.blocos.find((x) => /o que esperar/i.test(x.h) && proximaNoTitulo(x.h, ag.semana[0])); return b ? `<div class="txt">${b.p.map((p) => `<p>${esc(p)}</p>`).join('')}</div>` : ''; })() : ''}
 <div class="ag">${diasAg.map((d) => { const ev = ag.eventos.filter((e) => e[0] === d); return `<div><h4>${esc(nomeDia(d))}</h4>${ev.length ? `<ul>${ev.map((e) => `<li>${esc(pais[e[2]] || e[2])}: ${esc(eventoPt(e[3]))} <span>${esc(e[1])}</span></li>`).join('')}</ul>` : '<ul><li><span>Sem eventos de alto impacto.</span></li></ul>'}</div>`; }).join('')}</div>
 <p class="aviso" style="margin-top:8px">Horários de Brasília. Datas e horários podem mudar; confira o calendário atualizado no terminal.</p></div>
 ${fonte('Mercado Macro, com dados do calendário econômico (Investing.com e TradingView)')}</section>` : '';
@@ -266,6 +266,12 @@ ${fonte('Mercado Macro, com dados do calendário econômico (Investing.com e Tra
 <p>${r.faltou?.length ? 'Nesta semana, faltaram dados de: ' + esc(r.faltou.join('; ')) + '.' : ''}</p><p><a href="/">Terminal Mercado Macro</a> · <a href="/jornal">Jornal Mercado Macro</a> · <a href="/jornal/sobre">Quem somos e política editorial</a></p></div></section>`;
 
   return { nome, dataFim, corpo: capa + p2 + p3 + p4 + p5 + aviso };
+}
+
+// o "O que esperar" só entra quando o título dele cita a segunda da semana seguinte, por exemplo "(30 de novembro a 4 de dezembro)".
+// Um resumo publicado no meio da semana fala dos dias que faltam DESTA semana, e não pode aparecer como a próxima.
+export function proximaNoTitulo(h, seg) {
+  return (String(h).match(/\d+/g) || []).map(Number).includes(Number(seg.slice(8, 10)));
 }
 
 export async function paginaSemana(req, env, p) {
