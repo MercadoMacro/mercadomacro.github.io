@@ -20,6 +20,9 @@ export function nomeSemana(a, b) {
   return ma === mb ? `${da} a ${db} de ${MESES[mb - 1]}` : `${da} de ${MESES[ma - 1]} a ${db} de ${MESES[mb - 1]}` + (ya !== yb ? ` de ${yb}` : '');
 }
 
+// nomes de setor da CVM encurtados para caber no gráfico ("Construção Civil, Mat. Constr. e Decoração" → "Construção Civil")
+export const setorCurto = (n) => String(n || '').replace(/^Emp\. Adm\. Part\. - /i, '').replace(/^Serviços /i, '').split(',')[0].replace(/\s+/g, ' ').trim().slice(0, 28);
+
 /* ---------- gráficos ---------- */
 // barras horizontais: rows = [[rótulo, valor]], destaque = rótulo pintado de laranja
 export function barras(rows, { w = 520, linha = 22, destaque = null, sufixo = '%', cores = 'sinal', rotulo = 150 } = {}) {
@@ -184,7 +187,7 @@ export function montarRelatorio(r, txt) {
 ${fonte('Mercado Macro, com dados da B3, Yahoo Finance e Tesouro Direto')}</section>`;
 
   const p2 = `<section class="pg">${cabecalho('Desempenho por setor e por ação', `Semana de ${nome}`, dataFim)}<div class="cp col2">
-<div><h3>Setores do Ibovespa (média das ações)</h3>${barras((r.setores || []).map((x) => [x[0], x[1]]), { rotulo: 190 })}</div>
+<div><h3>Setores do Ibovespa (média das ações)</h3>${barras((r.setores || []).map((x) => [setorCurto(x[0]), x[1]]), { rotulo: 170 })}</div>
 <div><h3>Melhores e piores ações do Ibovespa</h3>${barras(melhoresPiores, { rotulo: 70, linha: 20 })}</div></div>
 ${fonte(`Mercado Macro, com dados da B3 e do Yahoo Finance; setores da CVM. ${r.acoes?.n || 0} ações do Ibovespa acompanhadas; o setor é a média simples das ações dele`)}</section>`;
 
