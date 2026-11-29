@@ -17,6 +17,7 @@ import { PLANOS, planosVitrine, menorPorMes, perguntasVitrine, ligarAssinatura, 
 import { salvarFechamento, paginaFechamentoPublico, diasParaSitemap, completarJuros } from './fechamento-publico.js';
 import { ligarJornal, paginaJornal, apiAdminJornal, rodadaJornal, slugsParaSitemap, contarLeitura } from './jornal.js';
 import { paginaBalanca } from './balanca-publica.js';
+import { paginaSemana, JS_SEMANA } from './semanal.js';
 import { PAGINAS_HOJE, paginaHoje, JS_HOJE } from './paginas-hoje.js';
 import { fotografarFechamento } from './foto-fechamento.js';
 import { abrir, fechar, cifrarPendentes } from './cofre.js';
@@ -156,6 +157,8 @@ export default {
       if (p === '/api/publico/passe-chave') return json(await chavePublicaPasse(env), 200, { 'Cache-Control': 'public, max-age=3600' });
       // 27/11/2026 (SEO): dólar, Ibovespa, Selic e CDI hoje
       if (Object.hasOwn(PAGINAS_HOJE, p)) return await naBorda(req, ctx, () => paginaHoje(req, env, p));
+      // relatório semanal (29/11/2026, src/semanal.js): /semana leva à mais recente
+      if (p === '/semana' || /^\/semana\/\d{4}-\d{2}-\d{2}\/?$/.test(p)) return p === '/semana' ? await paginaSemana(req, env, p) : await naBorda(req, ctx, () => paginaSemana(req, env, p));
       if (p === '/fechamento-do-mercado' || p.startsWith('/fechamento-do-mercado/')) return await naBorda(req, ctx, () => paginaFechamentoPublico(req, env, ctx, p, dadosFechamento, jurosTesouro, () => paginaFixa(req, env, '/vitrine/404', 404)));
       // Jornal Mercado Macro (src/jornal.js): matérias aprovadas no /admin, públicas
       if (p.startsWith('/fonte-icone/') && req.method === 'GET') return await iconeFonte(req, ctx, p);
@@ -1952,7 +1955,7 @@ async function emailConfirmar(env, req, id, nome, email) {
 // scripts das páginas (ver JS_TEMA): [conteúdo, quem pode baixar]
 const SCRIPTS_PAGINA = () => ({
   tema: [JS_TEMA, 'todos'], esqueci: [JS_ESQUECI, 'todos'], 'nova-senha': [JS_NOVA_SENHA, 'todos'],
-  conta: [JS_CONTA, 'conta'], assinar: [SCRIPT_ASSINAR, 'conta'], admin: [JS_ADMIN, 'admin'], hoje: [JS_HOJE, 'todos'],
+  conta: [JS_CONTA, 'conta'], assinar: [SCRIPT_ASSINAR, 'conta'], admin: [JS_ADMIN, 'admin'], hoje: [JS_HOJE, 'todos'], semana: [JS_SEMANA, 'todos'],
 });
 // testes: os scripts das páginas precisam ser JavaScript válido (um \n errado num texto quebra o /admin inteiro)
 export const scriptsDasPaginas = () => Object.fromEntries(Object.entries(SCRIPTS_PAGINA()).map(([k, v]) => [k, v[0]]));
@@ -2155,7 +2158,7 @@ const ROBOS_AVISO = ['vigia.yml', 'resumo.yml', 'abertura.yml']; // robôs que p
 // robôs do GitHub que buscam dados no servidor de dados: trocam o token OIDC do GitHub (audience mercadomacro-passe)
 // por um passe "robo:<arquivo>" em /api/robo/passe. Nenhuma chave guardada: o GitHub assina o token.
 const GH_AUD_PASSE = 'mercadomacro-passe';
-const ROBOS_PASSE = ['vigia.yml', 'historico.yml', 'vitrine.yml'];
+const ROBOS_PASSE = ['vigia.yml', 'historico.yml', 'vitrine.yml', 'semanal.yml'];
 async function passeDoRobo(req, env) {
   if (req.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405);
   const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
@@ -2232,6 +2235,8 @@ const ROBOS_HORA = [
   ['fed.yml', '1-5', ['11:15', '16:15', '21:30']], ['fed.yml', '2-6', ['01:30']],
   ['fluxo.yml', '1-5', ['08:30', '10:30', '11:00', '12:30', '14:30', '17:15', '19:15', '21:30', '23:30']],
   ['historico.yml', '1-5', ['22:30']],
+  // relatório semanal (/semana): sexta depois do histórico; sábado de manhã como reserva
+  ['semanal.yml', '5', ['23:15']], ['semanal.yml', '6', ['12:15']],
   ['leiloes.yml', '1-5', ['11:15', '17:30', '18:30']],
   ['posicoes.yml', '5', ['21:00']], ['posicoes.yml', '1-6', ['12:00']],
   ['proventos.yml', '1-5', ['10:00', '22:00']],
@@ -2744,6 +2749,7 @@ const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
   <url><loc>https://mercadomacro.com.br/dolar-hoje</loc><changefreq>hourly</changefreq><priority>0.9</priority></url>
   <url><loc>https://mercadomacro.com.br/ibovespa-hoje</loc><changefreq>hourly</changefreq><priority>0.9</priority></url>
   <url><loc>https://mercadomacro.com.br/selic-e-cdi-hoje</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://mercadomacro.com.br/semana</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://mercadomacro.com.br/jornal/sobre</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
   <url><loc>https://mercadomacro.com.br/planos</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://mercadomacro.com.br/privacidade</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>

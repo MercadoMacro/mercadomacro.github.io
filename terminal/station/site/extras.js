@@ -713,6 +713,7 @@
         <span class="rs-kicker"><i class="fas fa-newspaper"></i> Resumo semanal</span>
         ${when ? `<span class="rs-tag">publicado em ${when}</span>` : ''}
         <span class="sp"></span>
+        <a class="rs-ic" href="/semana" target="_blank" rel="noopener" title="Relatório da semana com gráficos, para ler ou baixar em PDF"><i class="fas fa-chart-bar"></i><span>Relatório</span></a>
         <button type="button" class="rs-ic" data-rs="copy" title="Copiar no formato do WhatsApp"><i class="fab fa-whatsapp"></i><span>Copiar</span></button>
         ${rsAdmin() ? '<button type="button" class="rs-ic" data-rs="edit" title="Editar o texto da semana (só o administrador)"><i class="fas fa-pen"></i><span>Editar</span></button>' : ''}
       </div>
@@ -1045,7 +1046,7 @@
   .rs-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
   .rs-actions .btn-sm { display:inline-flex; align-items:center; gap:7px; }
   .rs-actions .rs-pri { color:var(--accent-ink); border-color:var(--accent-line); }
-  @media (max-width: 640px) { .rs-card { --rs-px:14px; padding:14px var(--rs-px); } .rs-ic span { display:none; } .rs-title { font-size:16.5px; } .rs-body { font-size:14px; } }
+  @media (max-width: 640px) { .rs-card { --rs-px:14px; padding:14px var(--rs-px); } .rs-ic span { display:none; } a.rs-ic { text-decoration:none; } .rs-title { font-size:16.5px; } .rs-body { font-size:14px; } }
   /* 29/11/2026: no celular, a data de publicação desce para a linha de baixo (antes o botão de editar quebrava sozinho numa linha);
      no tema Terminal, o título do resumo não fica em caixa alta (o tema põe todo h3 em maiúsculas e o título ocupava 3 linhas) */
   @media (max-width: 640px) { #rs-card > .rs-top::after { content:''; order:8; flex-basis:100%; } #rs-card > .rs-top > .rs-tag { order:9; } }
