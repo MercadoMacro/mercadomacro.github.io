@@ -154,3 +154,17 @@ test('capa nova: título sem prefixo, impacto e termômetro', async () => {
   assert.ok(t.nota >= 80 && t.rotulo === 'Apetite por risco' && t.vet.length === 3);
   assert.equal(termometro({ cards: { ibov: { ch: 1 } } }, null), null);
 });
+
+test('gráficos da matéria: [[grafico:N]] vira barras ou números, sem script; marcador sem gráfico some', async () => {
+  const { graficoHtml } = await import('../src/jornal.js');
+  const gs = [{ tipo: 'barras', titulo: 'Lucro', unidade: '%', itens: [{ rotulo: '2026', v: 36 }, { rotulo: '2027 <b>', v: 11, destaque: true }], fonte: 'Banco' },
+    { tipo: 'numeros', titulo: 'Projeções', itens: [{ valor: '4,6%', rotulo: 'Treasury' }] }];
+  const h = corpoComLinks(['Texto.', '[[grafico:0]]', '[[grafico:1]]', '[[grafico:9]]'], gs);
+  assert.match(h, /<figure class="graf sans" role="img"/);
+  assert.match(h, /width:100\.0%/);
+  assert.match(h, /<li class="on"><span class="gr">2027 &lt;b&gt;<\/span>/);
+  assert.match(h, /<div class="gnums"><div><b>4,6%<\/b>/);
+  assert.doesNotMatch(h, /grafico:9|<script/);
+  assert.equal(graficoHtml(null), '');
+  assert.equal(corpoComLinks(['[[grafico:0]]']), '');
+});
