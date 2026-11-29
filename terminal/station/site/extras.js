@@ -659,6 +659,7 @@
     return isNaN(dt) ? null : dt;
   }
   let rsTxt = '', rsSrc = '', rsDate = null, rsEdit = false, rsLoaded = false;
+  let rsHist = [], rsAnt = null, rsShownTitle = '';
   // só o administrador edita; o que ele publica vai para todos (07/11/2026)
   const rsAdmin = () => !!(window.__conta && window.__conta.admin);
   window.addEventListener('mm-conta', () => { if (rsLoaded && !rsEdit) rsRender(); });
@@ -692,13 +693,16 @@
       setTimeout(() => document.getElementById('rs-ta')?.focus(), 30);
       return;
     }
-    const d = rsParse(rsTxt);
-    const when = rsDate ? rsDate.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+    const ant = rsAnt != null ? rsHist[rsAnt] : null;   // resumo de uma semana anterior aberto pela lista
+    const d = rsParse(ant ? ant.txt : rsTxt);
+    const pubD = ant ? new Date(ant.ts) : rsDate;
+    const when = pubD ? pubD.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
     // idade do resumo: pela data do título; sem ela, pela data de publicação do arquivo
-    const ref = rsTitleDate(d.title) || rsDate;
+    const ref = rsTitleDate(d.title) || pubD;
     const refTxt = ref ? ref.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
     const dias = ref ? Math.floor((Date.now() - ref.getTime()) / 86400000) : null;
-    const velho = dias != null && dias > 10;
+    const velho = !ant && dias != null && dias > 10;
+    rsShownTitle = d.title;
     const body = `
       <div class="rs-body">
         ${d.intro.map((p) => `<p>${inline(p)}</p>`).join('')}
@@ -712,8 +716,10 @@
         <button type="button" class="rs-ic" data-rs="copy" title="Copiar no formato do WhatsApp"><i class="fab fa-whatsapp"></i><span>Copiar</span></button>
         ${rsAdmin() ? '<button type="button" class="rs-ic" data-rs="edit" title="Editar o texto da semana (só o administrador)"><i class="fas fa-pen"></i><span>Editar</span></button>' : ''}
       </div>
+      ${ant ? `<p class="rs-ant" role="note"><i class="fas fa-history"></i> Você está lendo um resumo anterior. <button type="button" class="rs-link" data-rs="atual">Voltar ao resumo atual</button></p>` : ''}
       <h3 class="rs-title">${inline(d.title || 'Resumo da semana')}</h3>
       ${velho ? `<p class="rs-old" role="note"><i class="fas fa-exclamation-triangle"></i> Resumo antigo: ${rsTitleDate(d.title) ? 'semana encerrada em' : 'publicado em'} ${refTxt}, há ${dias} dias. Não reflete o mercado desta semana.</p>` : ''}
+      <div id="rs-pl-slot">${plHTML(d.title)}</div>
       ${d.days.length ? `<div class="rs-days">${d.days.map((x) => `<button type="button" class="rs-day ${x.mood}" data-rsday="${x.i}"><i class="rs-dot ${x.mood}"></i>${esc(x.h.replace(/-feira/i, ''))}${x.date ? `<em>${esc(x.date)}</em>` : ''}</button>`).join('')}</div>` : ''}
       ${body}`;
   }
@@ -747,21 +753,262 @@
     if (!b) return;
     const a = b.dataset.rs;
     if (a === 'copy') {
-      const t = rsWhats(rsTxt);
+      const t = rsWhats(rsAnt != null ? rsHist[rsAnt].txt : rsTxt);
       (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say('Resumo semanal copiado no formato do WhatsApp', 'success'), () => say('Não foi possível copiar', 'danger'));
     }
-    else if (a === 'edit') { if (rsAdmin()) { rsEdit = true; rsRender(); } }
+    else if (a === 'edit') { if (rsAdmin()) { rsAnt = null; rsEdit = true; rsRender(); } }
+    else if (a === 'atual') { rsAnt = null; plWeek = null; rsRender(); rsBox.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    else if (a === 'plretry') { plState = 'idle'; plLoad(); }
+    else if (a === 'plweek') { plWeek = b.dataset.w; plSlot(); }
+    else if (a === 'plcopy') {
+      const t = plWhats();
+      if (!t) { say('Placar ainda não carregado', 'warning'); return; }
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => say('Placar copiado no formato do WhatsApp', 'success'), () => say('Não foi possível copiar', 'danger'));
+    }
     else if (a === 'cancel') { rsEdit = false; rsRender(); }
     else if (a === 'save') {
       const v = document.getElementById('rs-ta').value.trim();
       if (!v) { say('O texto está vazio', 'warning'); return; }
       b.disabled = true;
-      fetch('/api/admin/resumo-semanal', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ txt: v }) })
+      fetch('/api/admin/resumo-semanal', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rsSrc === 'file' && rsTxt && rsTxt !== v ? { txt: v, anterior: rsTxt, anteriorTs: rsDate ? rsDate.getTime() : null } : { txt: v }) })
         .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.erro || 'Não foi possível publicar'); return j; })
-        .then((j) => { rsTxt = v; rsSrc = 'conta'; rsDate = new Date(j.ts); rsEdit = false; rsRender(); say('Resumo publicado para todos', 'success'); })
+        .then((j) => { rsTxt = v; rsSrc = 'conta'; rsDate = new Date(j.ts); rsEdit = false; plWeek = null; rsRender(); hsLoad(true); say('Resumo publicado para todos', 'success'); })
         .catch((err) => { b.disabled = false; say(err.message || 'Não foi possível publicar', 'danger'); });
     }
   });
+  /* ---------------------------------------------------------
+     2b. COMPLEMENTOS DO RESUMO SEMANAL (29/11/2026)
+     Placar da semana: variação de Ibovespa, dólar, juros, bolsas lá fora e commodities, tirada dos
+       fechamentos diários (historico/fechamentos.json e curva.json, gravados pelo robô no GitHub).
+       Mostra a semana do título do resumo; se o resumo estiver antigo, oferece também a última semana.
+     Agenda da próxima semana: os eventos de alto impacto do calendário (mesmo feed da aba Calendário).
+     Semanas anteriores: os resumos que o administrador já publicou (guardados no servidor).
+     Tudo carrega só quando a aba é aberta, para não gastar chamadas à toa.
+     --------------------------------------------------------- */
+  const RS_RAW = 'https://raw.githubusercontent.com/MercadoMacro/mercadomacro.github.io/main/terminal/historico/';
+  // [símbolo, nome, grupo, tipo, casas, prefixo, sufixo]; tipo p = preço (variação em %), j = taxa em % (variação em pontos-base), b = nível em pontos-base
+  const PL_ITENS = [
+    ['^BVSP', 'Ibovespa', 'br', 'p', 0, '', ' pts'], ['BRL=X', 'Dólar', 'br', 'p', 4, 'R$ ', ''], ['IFIX.SA', 'IFIX', 'br', 'p', 0, '', ' pts'],
+    ['PRE', 'Prefixado', 'br', 'j', 2, '', '%'], ['CDS_BR_5A', 'CDS Brasil 5 anos', 'br', 'b', 0, '', ' pts'],
+    ['^GSPC', 'S&P 500', 'ex', 'p', 0, '', ' pts'], ['^IXIC', 'Nasdaq', 'ex', 'p', 0, '', ' pts'], ['^TNX', 'Treasury 10 anos', 'ex', 'j', 2, '', '%'], ['^VIX', 'VIX', 'ex', 'p', 1, '', ''],
+    ['BZ=F', 'Petróleo Brent', 'co', 'p', 2, 'US$ ', ''], ['GC=F', 'Ouro', 'co', 'p', 0, 'US$ ', ''], ['BTC-USD', 'Bitcoin', 'co', 'p', 0, 'US$ ', '']
+  ];
+  const PL_GRUPOS = [['br', 'Brasil'], ['ex', 'Lá fora'], ['co', 'Commodities e cripto']];
+  const SP = 'America/Sao_Paulo';
+  const hoje = () => new Date().toLocaleDateString('sv-SE', { timeZone: SP });
+  const addD = (k, n) => { const [y, m, d] = k.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n, 12)).toISOString().slice(0, 10); };
+  const segunda = (k) => addD(k, -((new Date(k + 'T12:00:00Z').getUTCDay() + 6) % 7));
+  const dm = (k) => `${k.slice(8, 10)}/${k.slice(5, 7)}`;
+  const isoLocal = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  const num = (v, c) => v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
+  let plSeries = null, plPre = '', plState = 'idle', plWeek = null, plView = null;
+
+  async function plLoad() {
+    if (plState !== 'idle') return;
+    plState = 'loading'; plSlot();
+    try {
+      const [f, c] = await Promise.all([
+        getJSON(`${RS_RAW}fechamentos.json?t=${Math.floor(Date.now() / 3600000)}`, 20000),
+        getJSON(`${RS_RAW}curva.json?t=${Math.floor(Date.now() / 3600000)}`, 25000).catch(() => null)
+      ]);
+      const s = { ...(f && f.s) };
+      // prefixado mais longo sem cupom que existe no último dia da curva (hoje, Prefixado 2032)
+      const dias = c && c.dias ? Object.keys(c.dias).sort() : [];
+      const ult = dias.length ? c.dias[dias[dias.length - 1]] : [];
+      const pre = ult.filter((x) => /^Tesouro Prefixado \d{4}$/.test(x[0])).sort((a, b) => a[0].localeCompare(b[0])).pop();
+      if (pre) {
+        plPre = pre[0].replace('Tesouro ', '');
+        s.PRE = dias.slice(-120).map((k) => [k, (c.dias[k].find((x) => x[0] === pre[0]) || [])[1]]).filter((x) => isFinite(x[1]));
+      }
+      plSeries = s; plState = 'ok';
+    } catch (e) { plState = 'erro'; }
+    plSlot();
+  }
+  // variação de cada item na semana que contém o dia "fim": último fechamento da semana contra o último da semana anterior
+  function plCalc(fim) {
+    const mon = segunda(fim), sun = addD(mon, 6);
+    const out = [];
+    for (const [sym, nome, g, tipo, casas, pre, suf] of PL_ITENS) {
+      const pts = (plSeries[sym] || []).filter((x) => x && isFinite(x[1]));
+      const sem = pts.filter((x) => x[0] >= mon && x[0] <= sun);
+      const base = pts.filter((x) => x[0] < mon).pop();
+      if (!sem.length || !base) continue;
+      const fimV = sem[sem.length - 1][1], b = base[1];
+      const chg = tipo === 'p' ? (fimV / b - 1) * 100 : tipo === 'j' ? (fimV - b) * 100 : fimV - b;
+      out.push({ sym, nome: sym === 'PRE' ? plPre : nome, g, tipo, casas, pre, suf, v: fimV, chg, spark: [b, ...sem.map((x) => x[1])] });
+    }
+    const ib = (plSeries['^BVSP'] || []).filter((x) => x[0] >= mon && x[0] <= sun);
+    const d0 = ib.length ? ib[0][0] : mon, d1 = ib.length ? ib[ib.length - 1][0] : addD(mon, 4);
+    const parcial = d1 < addD(mon, 4) && hoje() <= addD(mon, 4);
+    return { mon, d0, d1, parcial, itens: out };
+  }
+  const chgTxt = (x) => {
+    const sg = x.chg > 0 ? '+' : x.chg < 0 ? '−' : '';
+    const a = Math.abs(x.chg);
+    return x.tipo === 'p' ? `${sg}${num(a, 1)}%` : `${sg}${num(a, 0)} pb`;
+  };
+  function sparkSVG(v) {
+    const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
+    const pts = v.map((y, i) => `${(i / (v.length - 1 || 1) * 60).toFixed(1)},${(17 - (y - lo) / r * 16).toFixed(1)}`).join(' ');
+    return `<svg class="rs-sp" viewBox="0 0 60 18" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  }
+  function plHTML(title) {
+    if (plState === 'idle' || plState === 'loading') return '<div class="rs-pl rs-pl-boot">Carregando o placar da semana…</div>';
+    if (plState === 'erro' || !plSeries) return '<div class="rs-pl rs-pl-boot">Não foi possível carregar o placar agora. <button type="button" class="rs-link" data-rs="plretry">Tentar de novo</button></div>';
+    const ultimo = ((plSeries['^BVSP'] || []).slice(-1)[0] || [])[0];
+    if (!ultimo) return '';
+    const td = rsTitleDate(title);
+    const semTitulo = td ? segunda(isoLocal(td)) : null;
+    const temTitulo = semTitulo && (plSeries['^BVSP'] || []).some((x) => x[0] < semTitulo) && semTitulo <= ultimo;
+    if (rsAnt != null && !temTitulo) return '';   // resumo anterior a todos os fechamentos guardados
+    const semUlt = segunda(ultimo);
+    const opcoes = [];
+    if (temTitulo) opcoes.push(['t', addD(semTitulo, 6), 'Semana do resumo']);
+    if (!temTitulo || semTitulo !== semUlt) opcoes.push(['u', ultimo, 'Última semana']);
+    // resumo atual e antigo: começa pela última semana; resumo da semana ou um anterior aberto: pela semana do texto
+    const velho = td && rsAnt == null && (Date.now() - td.getTime()) / 86400000 > 10;
+    const esc1 = opcoes.find((o) => o[0] === plWeek) || (velho ? opcoes.find((o) => o[0] === 'u') : null) || opcoes[0];
+    const r = plCalc(esc1[1]);
+    plView = r;
+    if (!r.itens.length) return '';
+    const chips = opcoes.length > 1 ? `<div class="rs-pl-ws" role="group" aria-label="Semana do placar">${opcoes.map((o) => {
+      const s = plCalc(o[1]);
+      return `<button type="button" class="rs-pl-w${o === esc1 ? ' on' : ''}" data-rs="plweek" data-w="${o[0]}" aria-pressed="${o === esc1}">${esc(o[2])} <em>${dm(s.d0)} a ${dm(s.d1)}</em></button>`;
+    }).join('')}</div>` : '';
+    const grupos = PL_GRUPOS.map(([g, nomeG]) => {
+      const it = r.itens.filter((x) => x.g === g);
+      if (!it.length) return '';
+      return `<div class="rs-pl-g"><h5>${esc(nomeG)}</h5><div class="rs-pl-row">${it.map((x) => {
+        const cls = x.chg > 0 ? 'up' : x.chg < 0 ? 'dn' : '';
+        return `<div class="rs-pl-it ${cls}"><span class="n">${esc(x.nome)}</span><span class="v">${esc(x.pre)}${num(x.v, x.casas)}${esc(x.suf)}</span><span class="c">${chgTxt(x)}</span>${sparkSVG(x.spark)}</div>`;
+      }).join('')}</div></div>`;
+    }).join('');
+    return `<div class="rs-pl">
+      <div class="rs-pl-h"><span class="rs-pl-t">Placar da semana</span><span class="rs-tag">${dm(r.d0)} a ${dm(r.d1)}${r.parcial ? ' · parcial' : ''}</span><span class="sp"></span>
+        <button type="button" class="rs-ic" data-rs="plcopy" title="Copiar o placar no formato do WhatsApp"><i class="fab fa-whatsapp"></i><span>Copiar placar</span></button></div>
+      ${chips}${grupos}
+      <p class="rs-pl-f">Fechamento do último pregão da semana contra o da semana anterior. Juros e CDS em pontos-base (pb). Fontes: Yahoo Finance, Tesouro Direto e Investing.</p>
+    </div>`;
+  }
+  function plSlot() { const el = document.getElementById('rs-pl-slot'); if (el) el.innerHTML = plHTML(rsShownTitle); }
+  function plWhats() {
+    if (!plView || !plView.itens.length) return '';
+    const r = plView;
+    const blocos = PL_GRUPOS.map(([g, nomeG]) => {
+      const it = r.itens.filter((x) => x.g === g);
+      return it.length ? `*${nomeG}*\n${it.map((x) => `${x.chg > 0 ? '▲' : x.chg < 0 ? '▼' : '•'} ${x.nome}: ${x.pre}${num(x.v, x.casas)}${x.suf} (${chgTxt(x)})`).join('\n')}` : '';
+    }).filter(Boolean);
+    return `*Placar da semana* (${dm(r.d0)} a ${dm(r.d1)}${r.parcial ? ', parcial' : ''})\n\n${blocos.join('\n\n')}\n\n_Variação contra o fechamento da semana anterior. Juros em pontos-base._`;
+  }
+
+  // agenda: o mesmo feed da aba Calendário (app.js); só eventos de alto impacto e os de médio impacto do Brasil
+  const AG_PAIS = { BRL: 'Brasil', USD: 'EUA', EUR: 'Europa', CNY: 'China' };
+  let agState = 'idle', agDias = [], agTs = 0;
+  async function agLoad() {
+    if (agState === 'loading') return;
+    if (typeof loadCalendarFeed !== 'function') { agState = 'erro'; agRender(); return; }
+    agState = 'loading'; agRender();
+    try {
+      const feed = await loadCalendarFeed();
+      const h = hoje();
+      const dias = [];
+      for (let i = 0; i < 8; i++) { const k = addD(h, i); if (![0, 6].includes(new Date(k + 'T12:00:00Z').getUTCDay())) dias.push(k); }
+      // feriado na B3 ou em Nova York (feriados.js)
+      const fer = (k) => {
+        const F = window.MMFeriados; if (!F) return '';
+        const b3 = F.b3(k), ny = F.nyse(k);
+        return [b3 && `B3: ${b3.abre ? `${b3.nome}, abre às ${b3.abre}` : `${b3.nome}, fechada`}`, ny && `NY: ${ny.abre ? `${ny.nome}, abre às ${ny.abre}` : `${ny.nome}, fechada`}`].filter(Boolean).join(' · ');
+      };
+      agDias = dias.slice(0, 5).map((k) => {
+        const vistos = new Set();
+        const ev = (Array.isArray(feed) ? feed : [])
+          .filter((e) => e && e.date && new Date(e.date).toLocaleDateString('sv-SE', { timeZone: SP }) === k && AG_PAIS[e.country]
+            && (e.impact === 'High' || (e.impact === 'Medium' && e.country === 'BRL')) && !(typeof calIgnored === 'function' && calIgnored(e)))
+          .map((e) => {
+            const t = (typeof calTitle === 'function' ? calTitle(e.country, e.title) : e.title).replace(/\s*\((Mensal|Anual|Trimestral|ano a ano|[a-z]{3})\)/gi, '').trim();
+            const hr = /T00:00:00-/.test(e.date) ? '' : new Date(e.date).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: SP });
+            return { hr, pais: AG_PAIS[e.country], t, proj: e.forecast || '', alto: e.impact === 'High' };
+          })
+          .filter((x) => { const c = x.pais + x.t; if (vistos.has(c)) return false; vistos.add(c); return true; })
+          .sort((a, b) => (a.hr || '99').localeCompare(b.hr || '99'));
+        if (typeof COPOM_DECISIONS !== 'undefined' && COPOM_DECISIONS.includes(k) && !ev.some((x) => /copom|selic/i.test(x.t))) ev.push({ hr: '18:30', pais: 'Brasil', t: 'Decisão do Copom (Selic)', proj: '', alto: true });
+        return { k, ev: ev.slice(0, 7), mais: Math.max(0, ev.length - 7), fer: fer(k) };
+      });
+      agState = 'ok';
+    } catch (e) { agState = 'erro'; }
+    agRender();
+  }
+  function agRender() {
+    const el = document.getElementById('rs-ag');
+    if (!el) return;
+    const top = `<div class="rs-top"><span class="rs-kicker"><i class="fas fa-calendar-week"></i> Agenda dos próximos dias</span><span class="sp"></span>
+      <button type="button" class="rs-ic" data-ag="copy" title="Copiar a agenda no formato do WhatsApp"><i class="fab fa-whatsapp"></i><span>Copiar</span></button>
+      <button type="button" class="rs-ic" data-ag="cal" title="Abrir a aba Calendário"><i class="fas fa-calendar-alt"></i><span>Calendário</span></button></div>`;
+    if (agState !== 'ok') { el.innerHTML = top + `<p class="rs-lead">${agState === 'erro' ? 'Não foi possível carregar a agenda agora.' : 'Carregando a agenda…'}</p>`; return; }
+    const com = agDias.filter((d) => d.ev.length);
+    if (!com.length) { el.innerHTML = top + '<p class="rs-lead">Nenhum evento de alto impacto nos próximos dias. A agenda da semana seguinte sai no domingo.</p>'; return; }
+    const lbl = (k) => { const s = new Date(k + 'T12:00:00Z').toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'UTC' }); return s.charAt(0).toUpperCase() + s.slice(1); };
+    el.innerHTML = top + `<div class="rs-ag-dias">${agDias.map((d) => `<div class="rs-ag-d"><h5>${esc(lbl(d.k))} <em>${dm(d.k)}</em>${d.fer ? ` <span class="rs-ag-f">${esc(d.fer)}</span>` : ''}</h5>
+      ${d.ev.length ? `<ul>${d.ev.map((x) => `<li${x.alto ? ' class="alto"' : ''}><span class="h">${esc(x.hr || 'Dia')}</span><span class="p">${esc(x.pais)}</span><span class="t">${esc(x.t)}${x.proj ? ` <em>proj. ${esc(x.proj)}</em>` : ''}</span></li>`).join('')}</ul>${d.mais ? `<p class="rs-ag-m">e mais ${d.mais} no Calendário</p>` : ''}` : '<p class="rs-ag-m">Sem eventos de alto impacto.</p>'}</div>`).join('')}</div>
+      <p class="rs-pl-f">Horário de Brasília. Alto impacto do Brasil, EUA, Europa e China, mais os de médio impacto do Brasil.</p>`;
+  }
+
+  // semanas anteriores: guardadas no servidor a cada publicação de uma semana nova
+  let hsState = 'idle';
+  async function hsLoad(force = false) {
+    if (hsState === 'loading' || (hsState === 'ok' && !force)) return;
+    hsState = 'loading'; hsRender();
+    try {
+      const r = await fetchT('/api/resumo-semanal?hist=1', { credentials: 'same-origin', cache: 'no-store' }, 10000);
+      const j = r.ok ? await r.json() : null;
+      rsHist = j && Array.isArray(j.itens) ? j.itens.filter((x) => x && typeof x.txt === 'string' && x.txt.trim()) : [];
+      hsState = 'ok';
+    } catch (e) { rsHist = []; hsState = 'erro'; }
+    hsRender();
+  }
+  function hsRender() {
+    const el = document.getElementById('rs-hs');
+    if (!el) return;
+    const top = '<div class="rs-top"><span class="rs-kicker"><i class="fas fa-history"></i> Semanas anteriores</span></div>';
+    if (hsState !== 'ok') { el.innerHTML = top + `<p class="rs-lead">${hsState === 'erro' ? 'Não foi possível carregar os resumos anteriores.' : 'Carregando…'}</p>`; return; }
+    const atual = rsParse(rsTxt).title;
+    const lista = rsHist.map((x, i) => ({ i, t: rsParse(x.txt).title || 'Resumo da semana', ts: x.ts })).filter((x) => x.t !== atual);
+    el.innerHTML = top + (lista.length
+      ? `<ul class="rs-hs-l">${lista.map((x) => `<li><button type="button" data-hs="${x.i}"${rsAnt === x.i ? ' aria-current="true"' : ''}><span class="t">${inline(x.t)}</span><span class="d">publicado em ${new Date(x.ts).toLocaleDateString('pt-BR')}</span></button></li>`).join('')}</ul>`
+      : '<p class="rs-lead">Os resumos aparecem aqui conforme as próximas semanas forem publicadas.</p>');
+  }
+
+  let rsSide = null;
+  if (rsRoot) {
+    rsSide = document.createElement('div');
+    rsSide.className = 'rs-side';
+    rsSide.innerHTML = '<section class="rs-card rs-mini" id="rs-ag"></section><section class="rs-card rs-mini" id="rs-hs"></section>';
+    rsRoot.appendChild(rsSide);
+    agRender(); hsRender();
+    rsSide.addEventListener('click', (e) => {
+      const h = e.target.closest('[data-hs]');
+      if (h) { rsAnt = +h.dataset.hs; plWeek = null; rsEdit = false; rsRender(); hsRender(); rsBox?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      const b = e.target.closest('[data-ag]');
+      if (!b) return;
+      if (b.dataset.ag === 'cal') { document.getElementById('tab-calendar-panel')?.click(); return; }
+      if (b.dataset.ag === 'copy') {
+        if (typeof buildWeekAgendaText !== 'function') { say('Agenda indisponível', 'danger'); return; }
+        // o clipboard precisa ser pedido no clique: o texto vai num ClipboardItem que espera a agenda
+        const p = buildWeekAgendaText();
+        const ok = () => say('Agenda copiada no formato do WhatsApp', 'success'), no = () => say('Não foi possível copiar', 'danger');
+        if (window.ClipboardItem && navigator.clipboard?.write) navigator.clipboard.write([new ClipboardItem({ 'text/plain': p.then((t) => new Blob([t], { type: 'text/plain' })) })]).then(ok, () => p.then((t) => navigator.clipboard.writeText(t)).then(ok, no));
+        else p.then((t) => navigator.clipboard.writeText(t)).then(ok, no);
+      }
+    });
+    // carrega placar, agenda e semanas anteriores só quando a aba aparece
+    const io = new IntersectionObserver((ents) => {
+      if (!ents.some((x) => x.isIntersecting)) return;
+      plLoad(); hsLoad();
+      if (agState !== 'ok' || Date.now() - agTs > 30 * 60000) { agTs = Date.now(); agLoad(); }
+    });
+    io.observe(rsRoot);
+  }
+
   rsLoad();
 
   css.textContent += `
@@ -799,6 +1046,52 @@
   .rs-actions .btn-sm { display:inline-flex; align-items:center; gap:7px; }
   .rs-actions .rs-pri { color:var(--accent-ink); border-color:var(--accent-line); }
   @media (max-width: 640px) { .rs-card { --rs-px:14px; padding:14px var(--rs-px); } .rs-ic span { display:none; } .rs-title { font-size:16.5px; } .rs-body { font-size:14px; } }
+
+  /* complementos: placar, agenda e semanas anteriores (29/11/2026) */
+  .rs-ant { margin:10px 0 0; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface-2); font-size:12.5px; color:var(--text-2); }
+  .rs-ant i { color:var(--accent-ink); margin-right:4px; }
+  .rs-link { border:0; background:none; padding:0; font:inherit; font-weight:600; color:var(--accent-ink); cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
+  .rs-pl { margin:14px 0 0; padding:14px 0 2px; border-top:1px solid var(--line); }
+  .rs-pl-boot { font-size:12.5px; color:var(--text-3); padding-bottom:8px; }
+  .rs-pl-h { display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; }
+  .rs-pl-h .sp { flex:1; }
+  .rs-pl-t { font-size:13px; font-weight:700; color:var(--text); }
+  .rs-pl-ws { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .rs-pl-w { border:1px solid var(--line); background:var(--surface-2); color:var(--text-2); font:inherit; font-size:12px; font-weight:600; padding:5px 10px; border-radius:99px; cursor:pointer; }
+  .rs-pl-w em { font-style:normal; font:11px 'JetBrains Mono', monospace; color:var(--text-3); margin-left:4px; }
+  .rs-pl-w.on { border-color:var(--accent-line); color:var(--accent-ink); background:var(--accent-soft); }
+  .rs-pl-g { margin-top:12px; }
+  .rs-pl-g h5 { margin:0 0 6px; font-size:11.5px; font-weight:600; color:var(--text-3); }
+  .rs-pl-row { display:grid; grid-template-columns:repeat(auto-fill, minmax(172px, 1fr)); gap:8px; }
+  .rs-pl-it { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:'n n' 'v c' 'sp sp'; gap:3px 8px; align-items:baseline; padding:9px 11px 8px; border:1px solid var(--line); border-radius:11px; background:var(--surface-2); }
+  .rs-pl-it .n { grid-area:n; font-size:12px; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rs-pl-it .v { grid-area:v; font:12.5px 'JetBrains Mono', monospace; color:var(--text); white-space:nowrap; }
+  .rs-pl-it .c { grid-area:c; font:600 12.5px 'JetBrains Mono', monospace; white-space:nowrap; justify-self:end; color:var(--text-2); }
+  .rs-pl-it .rs-sp { grid-area:sp; width:100%; height:16px; margin-top:3px; color:var(--text-3); }
+  .rs-pl-it.up .c, .rs-pl-it.up .rs-sp { color:var(--pos); }
+  .rs-pl-it.dn .c, .rs-pl-it.dn .rs-sp { color:var(--neg); }
+  .rs-pl-f { margin:10px 0 0; font-size:11.5px; line-height:1.5; color:var(--text-3); }
+  .rs-side { max-width:980px; margin:0 auto 16px; display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:16px; align-items:start; }
+  .rs-side .rs-card { margin:0; max-width:none; background:var(--surface); }
+  .rs-ag-dias { margin-top:10px; display:grid; gap:12px; }
+  .rs-ag-d h5 { margin:0 0 6px; font-size:13px; color:var(--text); display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; }
+  .rs-ag-d h5 em { font-style:normal; font:11px 'JetBrains Mono', monospace; color:var(--text-3); }
+  .rs-ag-f { font-size:11px; font-weight:600; color:var(--accent-ink); }
+  .rs-ag-d ul { list-style:none; margin:0; padding:0; }
+  .rs-ag-d li { display:grid; grid-template-columns:44px 52px minmax(0,1fr); gap:8px; padding:5px 0; border-bottom:1px dashed var(--line); font-size:13px; color:var(--text-2); }
+  .rs-ag-d li:last-child { border-bottom:0; }
+  .rs-ag-d li.alto .t { color:var(--text); font-weight:600; }
+  .rs-ag-d .h { font:12px 'JetBrains Mono', monospace; color:var(--text-3); white-space:nowrap; }
+  .rs-ag-d .p { font-size:11.5px; color:var(--text-3); white-space:nowrap; }
+  .rs-ag-d .t em { font-style:normal; font-weight:400; font-size:11.5px; color:var(--text-3); white-space:nowrap; }
+  .rs-ag-m { margin:4px 0 0; font-size:12px; color:var(--text-3); }
+  .rs-hs-l { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:6px; }
+  .rs-hs-l button { width:100%; text-align:left; display:grid; gap:2px; padding:9px 11px; border:1px solid var(--line); border-radius:10px; background:var(--surface-2); color:var(--text); font:inherit; cursor:pointer; }
+  .rs-hs-l button:hover, .rs-hs-l button[aria-current] { border-color:var(--accent-line); }
+  .rs-hs-l .t { font-size:13px; line-height:1.4; }
+  .rs-hs-l .d { font-size:11.5px; color:var(--text-3); }
+  @media (max-width: 760px) { .rs-side { grid-template-columns:minmax(0,1fr); } }
+  @media (max-width: 640px) { .rs-side .rs-card { padding:14px; } .rs-pl-row { grid-template-columns:repeat(2, minmax(0,1fr)); } .rs-pl-it { padding:8px 9px 7px; } .rs-pl-it .v, .rs-pl-it .c { font-size:11.5px; } .rs-pl-h .rs-ic span { display:none; } }
   `;
 
   /* =========================================================
