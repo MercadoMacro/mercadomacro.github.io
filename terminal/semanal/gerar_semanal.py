@@ -239,12 +239,15 @@ def main():
         ultimo_dia = max(d['data'] for d in fx['dias'] if d['data'] <= fim) if any(d['data'] <= fim for d in fx['dias']) else None
         meses = sorted(fx.get('meses', {}))[-12:]
         ano = fim[:4]
-        ac = fx.get('acum', {})
-        ini = max([k for k in ac if k < ano + '-01-01'] or [None]) if any(k < ano + '-01-01' for k in ac) else None
-        serie_ano = []
-        if ini:
-            for k in sorted(k for k in ac if k >= ano + '-01-01' and k <= fim):
-                serie_ano.append([k] + [r1(((ac[k][t][0] - ac[k][t][1]) - (ac[ini][t][0] - ac[ini][t][1])) / 1e6, 2) for t in tipos])
+        # acumulado do ano: soma dos saldos mensais (fim de cada mês) e, no mês corrente, dia a dia
+        serie_ano, soma = [[f'{int(ano) - 1}-12-31'] + [0] * len(tipos)], [0.0] * len(tipos)
+        for m in sorted(k for k in fx.get('meses', {}) if k.startswith(ano) and k < fim[:7]):
+            soma = [soma[i] + ((fx['meses'][m]['tipos'].get(t) or {}).get('saldo', 0) or 0) / 1e6 for i, t in enumerate(tipos)]
+            fim_mes = (date.fromisoformat(m + '-01') + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+            serie_ano.append([fim_mes.isoformat()] + [r1(v, 2) for v in soma])
+        for d in sorted((x for x in fx['dias'] if x['data'][:7] == fim[:7] and x['data'] <= fim), key=lambda x: x['data']):
+            soma = [soma[i] + ((d['tipos'].get(t) or {}).get('saldo', 0) or 0) / 1e6 for i, t in enumerate(tipos)]
+            serie_ano.append([d['data']] + [r1(v, 2) for v in soma])
         rel['fluxo'] = {'ate': ultimo_dia, 'tipos': tipos,
                         'semanas': [[k] + [r1(sem[k][t] / 1e3, 0) for t in tipos] for k in ult],
                         'meses': [[m] + [r1(fx['meses'][m]['tipos'][t]['saldo'] / 1e6, 1) for t in tipos] for m in meses],

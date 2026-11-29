@@ -21,7 +21,21 @@ export function nomeSemana(a, b) {
 }
 
 // nomes de setor da CVM encurtados para caber no gráfico ("Construção Civil, Mat. Constr. e Decoração" → "Construção Civil")
-export const setorCurto = (n) => String(n || '').replace(/^Emp\. Adm\. Part\. - /i, '').replace(/^Serviços /i, '').split(',')[0].replace(/\s+/g, ' ').trim().slice(0, 28);
+export const setorCurto = (n) => { const t = String(n || '').replace(/^Emp\. Adm\. Part\. - /i, '').split(',')[0].replace(/\s+/g, ' ').trim().slice(0, 28); return t.charAt(0).toUpperCase() + t.slice(1); };
+// setores com o mesmo nome curto viram um só (média ponderada pelo número de ações)
+export function juntarSetores(lista) {
+  const g = new Map();
+  for (const [nome, v, n = 1] of lista || []) { const k = setorCurto(nome), a = g.get(k) || [0, 0]; g.set(k, [a[0] + v * n, a[1] + n]); }
+  return [...g].map(([k, [soma, n]]) => [k, Math.round(soma / n * 100) / 100]).sort((a, b) => b[1] - a[1]);
+}
+// tópico da capa: no máximo duas frases e uns 300 caracteres, para a capa caber numa página
+export function encurtar(t, max = 300) {
+  const f = String(t || '').match(/[^.!?]+[.!?]+(\s|$)/g) || [String(t || '')];
+  let o = '';
+  for (const x of f.slice(0, 2)) { if ((o + x).length > max && o) break; o += x; }
+  o = o.trim();
+  return o.length > max ? o.slice(0, max - 1).replace(/\s+\S*$/, '') + '…' : o;
+}
 
 // nomes dos eventos da agenda em português (a fonte vem em inglês)
 const EVENTOS = [
@@ -196,7 +210,7 @@ export function montarRelatorio(r, txt) {
   if (txt) {
     const pega = (re) => txt.blocos.find((b) => re.test(b.h));
     const itens = [txt.intro[0], pega(/^ibovespa/i)?.p[0], pega(/juros|d[óo]lar/i)?.p[0], pega(/l[áa] fora/i)?.p[0], pega(/resumo da semana/i)?.p[0]].filter(Boolean);
-    topicos = itens.map((p) => `<li>${esc(p)}</li>`).join('');
+    topicos = itens.slice(0, 4).map((p) => `<li>${esc(encurtar(p))}</li>`).join('');
   } else {
     const m = r.acoes?.melhores?.[0], p = r.acoes?.piores?.at(-1);
     topicos = [`<li>O Ibovespa fechou a semana ${ib.sem >= 0 ? 'em alta' : 'em queda'} de ${num(Math.abs(ib.sem), 1)}%, aos ${num(ib.v, 0)} pontos${ib.usd != null ? `; em dólares, ${pct(ib.usd)}` : ''}.</li>`,
@@ -214,7 +228,7 @@ export function montarRelatorio(r, txt) {
 ${fonte('Mercado Macro, com dados da B3, Yahoo Finance e Tesouro Direto')}</section>`;
 
   const p2 = `<section class="pg">${cabecalho('Desempenho por setor e por ação', `Semana de ${nome}`, dataFim)}<div class="cp col2">
-<div><h3>Setores do Ibovespa (média das ações)</h3>${barras((r.setores || []).map((x) => [setorCurto(x[0]), x[1]]), { rotulo: 170 })}</div>
+<div><h3>Setores do Ibovespa (média das ações)</h3>${barras(juntarSetores(r.setores), { rotulo: 170, linha: 19 })}</div>
 <div><h3>Melhores e piores ações do Ibovespa</h3>${barras(melhoresPiores, { rotulo: 70, linha: 20 })}</div></div>
 ${fonte(`Mercado Macro, com dados da B3 e do Yahoo Finance; setores da CVM. ${r.acoes?.n || 0} ações do Ibovespa acompanhadas; o setor é a média simples das ações dele`)}</section>`;
 
@@ -233,7 +247,7 @@ ${fonte('Mercado Macro, com dados do Yahoo Finance (dólar) e do Tesouro Direto 
   const p4 = fx ? `<section class="pg">${cabecalho('Fluxo na B3 por tipo de investidor', `Dados até ${dm(fx.ate || fim)} (a B3 divulga com dois dias de atraso)`, dataFim)}<div class="cp col2">
 <div><h3>Saldo acumulado em ${fim.slice(0, 4)} (R$ bilhões)</h3>${linhas(fx.tipos.map((t, i) => ({ nome: nomeTipo[t], cor: corTipo[t], pts: (fx.ano || []).map((l) => [l[0], l[i + 1]]) })), { h: 260, fmt: (v) => num(v, 0) })}</div>
 <div><h3>Saldo por semana (R$ milhões, semana até a sexta)</h3>${tabela(fx.semanas.map((l) => [dm(l[0]), ...l.slice(1)]).reverse(), 'Semana', (v) => num(v, 0))}
-<h3 style="margin-top:14px">Saldo por mês (R$ bilhões)</h3>${tabela(fx.meses.map((l) => [`${MES3[Number(l[0].slice(5, 7)) - 1]}/${l[0].slice(2, 4)}`, ...l.slice(1)]).reverse(), 'Mês', (v) => num(v, 1))}</div></div>
+<h3 style="margin-top:14px">Saldo por mês, últimos seis (R$ bilhões)</h3>${tabela(fx.meses.slice(-6).map((l) => [`${MES3[Number(l[0].slice(5, 7)) - 1]}/${l[0].slice(2, 4)}`, ...l.slice(1)]).reverse(), 'Mês', (v) => num(v, 1))}</div></div>
 ${fonte('B3, Boletim Diário do Mercado (participação dos investidores)')}</section>` : '';
 
   const ag = r.agenda;
