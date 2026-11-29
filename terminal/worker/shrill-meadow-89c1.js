@@ -289,9 +289,26 @@ async function buildCalendar(ctx) {
   const srcs = [['inv', fetchInvesting], ['tv', fetchTradingView], ['ff', fetchForexFactory]];
   const res = await Promise.allSettled(srcs.map(([, fn]) => fn()));
   const errors = [];
+  // 29/11/2026: o Investing só traz a semana corrente; no fim de semana a "semana" ainda é a que passou e a
+  // agenda dos próximos dias ficava vazia. Os dias que a fonte principal não cobre vêm das outras (TradingView: até 9 dias à frente).
+  const diaBR = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+  const completar = (base, i0) => {
+    const dias = new Set(base.map((e) => diaBR(e.date)));
+    const hoje = diaBR(Date.now());
+    const extra = [];
+    for (let j = i0 + 1; j < srcs.length; j++) {
+      const r = res[j];
+      if (r.status !== 'fulfilled' || !Array.isArray(r.value)) continue;
+      const novos = r.value.filter((e) => e && e.date && !isNaN(Date.parse(e.date)) && diaBR(e.date) >= hoje && !dias.has(diaBR(e.date)));
+      novos.forEach((e) => extra.push(e));
+      novos.forEach((e) => dias.add(diaBR(e.date)));
+    }
+    return extra.length ? [...base, ...extra].sort((x, y) => Date.parse(x.date) - Date.parse(y.date)) : base;
+  };
   for (let i = 0; i < srcs.length; i++) {
     const r = res[i], name = srcs[i][0];
     if (r.status === 'fulfilled' && r.value.length) {
+      r.value = completar(r.value, i);
       const body = JSON.stringify(r.value);
       const put = (key, ttl) => cache.put(new Request(key), new Response(body, {
         headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttl}` }
