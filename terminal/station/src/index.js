@@ -1467,7 +1467,9 @@ async function apiAdmin(req, env, acao, eu) {
     const ts = Date.now();
     // histórico (29/11/2026): ao publicar uma semana nova, a anterior vai para resumo_semanal_hist (12 semanas no máximo).
     // Corrigir o texto da mesma semana (mesmo título) só troca o atual. Sem texto salvo no site, guarda o do arquivo que o site mostrava.
-    const tituloDe = (t) => (String(t).split('\n').find((l) => l.trim()) || '').trim();
+    // 29/11/2026: a mesma semana é reconhecida pelas datas do título ("Semana de 23 a 27 de novembro de 2026"), assim
+    // trocar o resumo parcial pelo completo (título diferente) não manda o parcial para "Semanas anteriores"
+    const tituloDe = (t) => { const l = (String(t).split('\n').find((x) => x.trim()) || '').replace(/\*/g, '').trim(); const m = l.match(/semana de .*?\d{4}/i); return (m ? m[0] : l).toLowerCase(); };
     const atualRow = await env.DB.prepare("SELECT valor FROM config WHERE chave = 'resumo_semanal'").first().catch(() => null);
     let atual = null; try { atual = atualRow ? JSON.parse(atualRow.valor) : null; } catch (e) { atual = null; }
     if (!(atual && atual.txt) && typeof b.anterior === 'string' && b.anterior.trim() && b.anterior.length <= 60000) atual = { txt: b.anterior.replace(/\r\n/g, '\n').trim(), ts: Number(b.anteriorTs) > 0 && Number(b.anteriorTs) < ts ? Number(b.anteriorTs) : ts - 1 };
