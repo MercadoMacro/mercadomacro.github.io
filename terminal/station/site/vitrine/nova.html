@@ -33,7 +33,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" data-mm-letra>
 <script src="/vitrine/letras.js?v=1" defer></script>
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="/vitrine/nova.css?v=1">
+<link rel="stylesheet" href="/vitrine/nova.css?v=2">
 <link rel="stylesheet" href="/vitrine/ajuda.css?v=2">
 </head>
 <body>
@@ -44,6 +44,8 @@
   <nav class="nv-nav" aria-label="Seções">
     <a href="#ao-vivo">Ao vivo</a>
     <a href="#por-dentro">Por dentro</a>
+    <a href="#perfis">Para quem</a>
+    <a href="#jade">Jade</a>
     <a href="#planos">Planos</a>
     <a href="#gratis">Grátis</a>
   </nav>
@@ -61,7 +63,7 @@
     <p class="nv-sub">Cotações ao vivo, notícias traduzidas e explicadas, fluxo da B3, curva de juros e opções. Brasil, EUA e Europa num só terminal, em português.</p>
     <div class="nv-cta">
       <button type="button" class="nv-bt grande" data-ir="cadastrar">Testar grátis por 48 horas <span aria-hidden="true">→</span></button>
-      <p>Sem cartão de crédito · Cancele quando quiser</p>
+      <p>Sem cartão de crédito · Ativa em 1 minuto · Cancele quando quiser</p>
     </div>
 
     <div class="nv-focos" id="focos" aria-live="polite">
@@ -78,6 +80,14 @@
     <ul><li>Banco Central</li><li>IBGE</li><li>CVM</li><li>B3</li><li>Tesouro Direto</li><li>FRED</li><li>SEC (13F)</li><li>CFTC</li><li>TradingView</li></ul>
   </section>
 
+  <!-- momento da economia: uma leitura de uma linha, feita com os números abaixo -->
+  <section class="nv-sec nv-momento" id="momento" aria-live="polite">
+    <p class="nv-kicker">O momento da economia</p>
+    <h2 id="momento-txt"><span class="sk">Lendo os números de hoje para resumir o momento</span></h2>
+    <ul class="nv-chips" id="momento-chips"></ul>
+    <p class="nv-fino">Leitura automática dos números do terminal (Banco Central, IBGE e B3). Não é recomendação de investimento.</p>
+  </section>
+
   <!-- 3. ao vivo, em três colunas -->
   <section class="nv-sec" id="ao-vivo">
     <div class="nv-cab">
@@ -92,6 +102,23 @@
     </div>
     <div class="nv-macro" id="macro"></div>
     <p class="nv-fino" id="hora-dados"></p>
+  </section>
+
+  <!-- para cada tipo de investidor -->
+  <section class="nv-sec" id="perfis">
+    <div class="nv-cab">
+      <p class="nv-kicker">Para cada investidor</p>
+      <h2>Do seu jeito de investir. No mesmo terminal.</h2>
+      <p>Toque numa ferramenta para ver a tela de verdade.</p>
+    </div>
+    <div class="nv-perfis">
+      <article class="nv-pf"><h3>Acompanha o dia</h3><p>Abre o terminal de manhã e quer bater o olho em tudo: bolsa, dólar, juros e o que está saindo agora.</p><div class="nv-pf-ch"><button type="button" data-tela="mesa">Mesa</button><button type="button" data-tela="mapa">Mapa de calor</button><button type="button" data-tela="noticias">Notícias</button><button type="button" data-tela="mercado">Mercado</button></div></article>
+      <article class="nv-pf"><h3>Investe em empresas</h3><p>Olha balanço, margem, dívida e dividendos antes de comprar uma ação, aqui e nos EUA.</p><div class="nv-pf-ch"><button type="button" data-tela="fundamentos">Fundamentos</button><button type="button" data-tela="calendario">Balanços e proventos</button><button type="button" data-tela="analises">Insiders e 13F</button></div></article>
+      <article class="nv-pf"><h3>Pensa em macro</h3><p>Quer entender juros, inflação, Copom, Fed e para onde vai o dinheiro dos grandes investidores.</p><div class="nv-pf-ch"><button type="button" data-tela="indicadores">Indicadores</button><button type="button" data-tela="analises">Fluxo e CFTC</button><button type="button" data-tela="mesa">Curva de juros</button><button type="button" data-tela="calendario">Agenda econômica</button></div></article>
+      <article class="nv-pf"><h3>Opera opções</h3><p>Monta travas, borboletas e financiamentos e quer ver resultado, gregas e chance de lucro antes de montar.</p><div class="nv-pf-ch"><button type="button" data-tela="opcoes">Montador de estratégias</button><button type="button" data-tela="opcoes">Gregas e cenários</button></div></article>
+      <article class="nv-pf"><h3>Está começando</h3><p>Quer aprender o básico com calma, fazer as contas do próprio dinheiro e tirar dúvidas sem vergonha.</p><div class="nv-pf-ch"><button type="button" data-tela="calculadora">Calculadoras</button><span>Educação com trilhas</span><a href="#jade">Jade, a assistente</a></div></article>
+    </div>
+    <div class="nv-cta"><button type="button" class="nv-bt" data-ir="cadastrar">Testar grátis por 48 horas →</button></div>
   </section>
 
   <!-- 4. por dentro: telas reais do terminal -->
@@ -159,6 +186,26 @@
     </div>
   </section>
 
+  <!-- Jade: perguntas e respostas de verdade, geradas com os dados do dia -->
+  <section class="nv-sec" id="jade">
+    <div class="nv-cab">
+      <p class="nv-kicker">Pergunte à Jade</p>
+      <h2>A assistente de IA que conhece os números de hoje</h2>
+      <p>Pergunte em português, do seu jeito. A Jade consulta as cotações, as notícias, o fluxo da B3 e as aulas do terminal antes de responder.</p>
+    </div>
+    <div class="nv-jade">
+      <ul class="nv-jade-q" id="jade-q" role="tablist" aria-label="Perguntas de exemplo"></ul>
+      <div class="nv-jade-r" id="jade-r" aria-live="polite"><div class="sk-l"></div><div class="sk-l"></div></div>
+    </div>
+    <ul class="nv-jade-f">
+      <li><b>Entende você</b><span>Linguagem do dia a dia, sem precisar de termo técnico</span></li>
+      <li><b>Busca os dados</b><span>Cotações, notícias, indicadores e fluxo da B3 de agora</span></li>
+      <li><b>Ensina</b><span>Cita as aulas da Educação quando o assunto é conceito</span></li>
+      <li><b>Não recomenda</b><span>Explica o mercado; não diz o que comprar ou vender</span></li>
+    </ul>
+    <p class="nv-fino" id="jade-f"></p>
+  </section>
+
   <!-- 6. antes e depois -->
   <section class="nv-sec nv-antes">
     <div class="nv-ad">
@@ -180,7 +227,7 @@
     <div class="nv-cab">
       <p class="nv-kicker">Preço transparente</p>
       <h2>Comece grátis. Depois, a partir de <!--APARTIR--> por mês.</h2>
-      <p>48 horas grátis, sem cartão. Se gostar, escolha um plano: Pix, Pix Automático ou cartão.</p>
+      <p>48 horas grátis, sem cartão. Se gostar, a partir de <b><!--PORDIA--> por dia</b>: menos que um cafezinho. Pix, Pix Automático ou cartão.</p>
     </div>
     <ul class="vt-planos nv-planos">
 <!--PLANOS-->
@@ -228,7 +275,7 @@
 
   <section class="nv-final">
     <h2>Pronto para ver tudo por dentro?</h2>
-    <p>Crie a conta em menos de um minuto e teste grátis por 48 horas.</p>
+    <p>Sem cartão · Ativa em 1 minuto · Cancele quando quiser.</p>
     <button type="button" class="nv-bt grande" data-ir="cadastrar">Testar grátis <span aria-hidden="true">→</span></button>
   </section>
 </main>
@@ -294,7 +341,7 @@
 </div>
 
 <script src="/vitrine/assinatura-ads.js?v=3"></script>
-<script src="/vitrine/nova.js?v=1"></script>
+<script src="/vitrine/nova.js?v=2"></script>
 <script defer src="/vitrine/ajuda-conteudo.js?v=4"></script>
 <script defer src="/vitrine/ajuda.js?v=3"></script>
 </body>
