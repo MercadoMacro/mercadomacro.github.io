@@ -42,11 +42,19 @@ export async function tabelas(env) {
   await env.DB.batch([
     env.DB.prepare('CREATE TABLE IF NOT EXISTS traducao_ia (id TEXT PRIMARY KEY, titulo TEXT, trecho TEXT, modelo TEXT, ts INTEGER NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS ia_uso (dia TEXT PRIMARY KEY, neuronios INTEGER NOT NULL DEFAULT 0, itens INTEGER NOT NULL DEFAULT 0)'),
+    // 29/11/2026: glossário que cresce sozinho (origem base, auto = aprendido na revisão, dante = posto no admin)
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS glossario_ia (en TEXT PRIMARY KEY, pt TEXT NOT NULL, origem TEXT NOT NULL, vezes INTEGER NOT NULL DEFAULT 1, ts INTEGER NOT NULL)'),
+    // 29/11/2026: memória de manchetes repetidas, com os números trocados por marcadores
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS memoria_ia (chave TEXT PRIMARY KEY, pt TEXT NOT NULL, vezes INTEGER NOT NULL DEFAULT 0, ts INTEGER NOT NULL)'),
   ]);
+  if (!colunasRev) {
+    for (const c of ['orig_txt TEXT', 'suspeita TEXT', 'revisado INTEGER']) await env.DB.prepare('ALTER TABLE traducao_ia ADD COLUMN ' + c).run().catch(() => {});
+    colunasRev = true;
+  }
   // 19/11/2026: a manchete em inglês de onde a tradução veio (a fonte às vezes troca a manchete mantendo o mesmo link)
   if (!colunaOrig) { await env.DB.prepare('ALTER TABLE traducao_ia ADD COLUMN orig TEXT').run().catch(() => {}); colunaOrig = true; }
 }
-let colunaOrig = false;
+let colunaOrig = false, colunasRev = false;
 const chaveOrig = (t) => String(t || '').replace(/^FinancialJuice:\s*/i, '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 200);
 export async function usoHoje(env) {
   const r = await env.DB.prepare('SELECT neuronios, itens FROM ia_uso WHERE dia = ?').bind(hojeUTC()).first().catch(() => null);
@@ -59,7 +67,7 @@ export async function somarUso(env, neuronios, itens) {
 const custo = (m, ent, sai) => (ent * MODELOS[m].ent + sai * MODELOS[m].sai) / 1e6;
 
 // traduz uma lista de textos curtos (inglês -> português do Brasil). Devolve { textos, neuronios }
-export async function traduzir(env, textos, modelo = MODELO_PADRAO) {
+export async function traduzir(env, textos, modelo = MODELO_PADRAO, dica = '') {
   const M = MODELOS[modelo];
   if (!env.AI || !M) throw new Error('IA indisponível');
   if (modelo === 'm2m') {
@@ -102,7 +110,7 @@ export async function traduzir(env, textos, modelo = MODELO_PADRAO) {
     + 'Quando a manchete começa com "Fulano (cargo): frase" ou "Cargo Fulano: frase", traduza no formato "Fulano (cargo): frase", sem "afirma que" '
     + '(ex.: "BoJ Governor Ueda: inflation may exceed 3%" = "Ueda (BoJ): inflação pode passar de 3%"). '
     + 'Responda só com as traduções, uma por linha, com o mesmo número na frente, sem comentários.';
-  const pedido = { messages: [{ role: 'system', content: sistema }, { role: 'user', content: linhas }], max_tokens: Math.min(6000, 200 + pedacos(linhas) * 2), temperature: 0.1 };
+  const pedido = { messages: [{ role: 'system', content: sistema + (dica ? ' ' + dica : '') }, { role: 'user', content: linhas }], max_tokens: Math.min(6000, 200 + pedacos(linhas) * 2), temperature: 0.1 };
   if (M.esforco) pedido.reasoning_effort = 'low'; // modelos que pensam antes: pensar pouco (o pensamento também é cobrado)
   const r = await env.AI.run(M.id, pedido);
   const resp = textoDaResposta(r);
@@ -228,21 +236,199 @@ export async function aplicarTraducoes(env, ctx, lista) {
 
 async function traduzirPendentes(env, itens) {
   const modelo = await modeloAtual(env);
-  for (let i = 0; i < itens.length; i += LOTE) {
+  const gl = await glossario(env);
+  // manchetes repetidas (dados, PMI, taxa de referência): a memória resolve sem chamar a IA
+  const agora0 = Date.now(), daMemoria = [];
+  const resto = [];
+  for (const n of itens) {
+    const tre = String(n.trecho || '').trim();
+    const m = mascara(limpaTit(n.titulo));
+    const pronto = (!tre || chaveOrig(tre) === chaveOrig(n.titulo)) && m.chave ? await lerMemoria(env, m) : null;
+    if (pronto) daMemoria.push(env.DB.prepare('INSERT OR REPLACE INTO traducao_ia (id, titulo, trecho, modelo, ts, orig, orig_txt, suspeita, revisado) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL)')
+      .bind(n.id, pronto.slice(0, 400), '', 'memoria', agora0, chaveOrig(n.titulo), limpaTit(n.titulo).slice(0, 400)));
+    else resto.push(n);
+  }
+  if (daMemoria.length) { await env.DB.batch(daMemoria); await somarUso(env, 0, daMemoria.length); }
+  for (let i = 0; i < resto.length; i += LOTE) {
     const uso = await usoHoje(env);
     if (uso.neuronios >= LIMITE_DIA) return; // limitador: acabou a cota do dia
-    const lote = itens.slice(i, i + LOTE);
+    const lote = resto.slice(i, i + LOTE);
     const textos = [];
     lote.forEach((n) => { textos.push(limpaTit(n.titulo)); textos.push(String(n.trecho || '').replace(/\s+/g, ' ').trim()); });
-    const r = await traduzir(env, textos, modelo);
+    const r = await traduzir(env, textos, modelo, dicaGlossario(gl, textos.join(' ')));
     const agora = Date.now(), st = [];
     lote.forEach((n, k) => {
-      const tit = r.textos[k * 2], tre = r.textos[k * 2 + 1];
-      if (tit) st.push(env.DB.prepare('INSERT OR REPLACE INTO traducao_ia (id, titulo, trecho, modelo, ts, orig) VALUES (?, ?, ?, ?, ?, ?)').bind(n.id, tit.slice(0, 400), (tre || '').slice(0, 600), modelo, agora, chaveOrig(n.titulo)));
+      let tit = r.textos[k * 2];
+      const tre = r.textos[k * 2 + 1], en = limpaTit(n.titulo);
+      if (!tit) return;
+      tit = aplicarGlossario(gl, tit, en);
+      const susp = suspeita(en, tit);
+      st.push(env.DB.prepare('INSERT OR REPLACE INTO traducao_ia (id, titulo, trecho, modelo, ts, orig, orig_txt, suspeita, revisado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)')
+        .bind(n.id, tit.slice(0, 400), (tre || '').slice(0, 600), modelo, agora, chaveOrig(n.titulo), en.slice(0, 400), susp.length ? susp.join(',') : null));
+      if (!susp.length) { const g = gravarMemoria(env, en, tit, agora); if (g) st.push(g); }
     });
     if (st.length) await env.DB.batch(st);
-    await somarUso(env, r.neuronios, st.length);
+    await somarUso(env, r.neuronios, lote.length);
   }
+}
+
+/* ---------- 29/11/2026: aprender sozinho ----------
+   1. Glossário: termos guardados no banco vão junto nas instruções quando aparecem na notícia.
+   2. Memória: manchete com o mesmo formato (só os números mudam) reaproveita a tradução, sem IA.
+   3. Revisão: a cada hora um modelo maior revê as traduções suspeitas (número faltando, palavra em inglês, tamanho
+      estranho) e uma amostra das outras; corrige no banco e ensina termos novos ao glossário (vale depois de 2 vezes). */
+let cacheGl = null, cacheGlTs = 0;
+export async function glossario(env, fresco = false) {
+  if (!fresco && cacheGl && Date.now() - cacheGlTs < 10 * 60e3) return cacheGl;
+  try {
+    const r = await env.DB.prepare("SELECT en, pt, origem, vezes FROM glossario_ia WHERE origem <> 'auto' OR vezes >= 2").all();
+    cacheGl = (r.results || []).filter((x) => x.en && x.pt); cacheGlTs = Date.now();
+  } catch (e) { cacheGl = cacheGl || []; }
+  return cacheGl;
+}
+const reTermo = (en) => new RegExp(`(?<![\\p{L}])${en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'iu');
+export function dicaGlossario(gl, texto) {
+  const usados = (gl || []).filter((g) => reTermo(g.en).test(texto)).slice(0, 25);
+  return usados.length ? 'Glossário desta notícia (obrigatório): ' + usados.map((g) => `"${g.en}" = ${g.pt}`).join('; ') + '.' : '';
+}
+// termo do glossário que ficou em inglês na tradução é trocado (só quando o termo aparece no original)
+export function aplicarGlossario(gl, pt, en) {
+  let t = String(pt || '');
+  for (const g of gl || []) if (reTermo(g.en).test(en) && reTermo(g.en).test(t) && !reTermo(g.pt).test(t)) t = t.replace(new RegExp(reTermo(g.en).source, 'giu'), g.pt);
+  return t;
+}
+
+// números: "49.4" no inglês vira "49,4" no português; "1,0835" (milhar em inglês) vira "1.0835"
+const RE_NUM = /[-+]?\$?\d[\d.,]*%?/g;
+export function numeroPt(s) {
+  const m = String(s).match(/^([-+]?\$?)([\d.,]*\d)(%?)$/);
+  if (!m) return s;
+  let n = m[2];
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(n)) n = n.replace(/,/g, '§').replace(/\./g, ',').replace(/§/g, '.');
+  else if (/^\d+\.\d+$/.test(n)) n = n.replace('.', ',');
+  return m[1] + n + m[3];
+}
+export function mascara(en) {
+  const nums = String(en || '').match(RE_NUM) || [];
+  if (!nums.length) return { chave: '', nums };
+  let k = 0;
+  const chave = chaveOrig(String(en).replace(RE_NUM, () => `{${k++}}`));
+  return { chave: chave.replace(/\{\d+\}/g, '').replace(/[^\p{L}]/gu, '').length >= 12 ? chave : '', nums };
+}
+async function lerMemoria(env, m) {
+  const r = await env.DB.prepare('SELECT pt FROM memoria_ia WHERE chave = ?').bind(m.chave).first().catch(() => null);
+  if (!r) return null;
+  const pt = r.pt.replace(/\{(\d+)\}/g, (x, i) => (m.nums[+i] != null ? numeroPt(m.nums[+i]) : x));
+  if (/\{\d+\}/.test(pt)) return null;
+  env.DB.prepare('UPDATE memoria_ia SET vezes = vezes + 1 WHERE chave = ?').bind(m.chave).run().catch(() => {});
+  return pt;
+}
+// guarda o formato quando cada número do inglês aparece uma vez na tradução (já no jeito brasileiro)
+export function modeloDeMemoria(en, pt) {
+  const m = mascara(en);
+  if (!m.chave) return null;
+  let t = String(pt);
+  for (let i = 0; i < m.nums.length; i++) {
+    const n = numeroPt(m.nums[i]).replace(/^\+/, '');
+    const re = new RegExp(`(?<![\\d.,])${n.replace(/[.*+?^${}()|[\]\\$]/g, '\\$&')}(?![\\d]|[.,]\\d)`);
+    const achou = t.match(new RegExp(re.source, 'g'));
+    if (!achou || achou.length !== 1) return null;
+    t = t.replace(re, `{${i}}`);
+  }
+  return { chave: m.chave, pt: t };
+}
+function gravarMemoria(env, en, pt, agora) {
+  const m = modeloDeMemoria(en, pt);
+  return m ? env.DB.prepare('INSERT INTO memoria_ia (chave, pt, vezes, ts) VALUES (?, ?, 0, ?) ON CONFLICT(chave) DO UPDATE SET pt = excluded.pt, ts = excluded.ts').bind(m.chave, m.pt.slice(0, 400), agora) : null;
+}
+
+// sinais de tradução ruim, sem IA
+const INGLES = new Set(('the and of to with amid after before as for from into over under while but bulls bears stocks shares yields bonds '
+  + 'rises falls gains drops says said will would could should may might expects expected outlook ahead despite since than '
+  + 'their its his her this that these those which who week month year market markets rate rates data').split(' '));
+export function suspeita(en, pt) {
+  const r = [], t = String(pt || '');
+  if (!t.trim()) return ['vazia'];
+  const nums = (String(en).match(RE_NUM) || []).map((n) => numeroPt(n).replace(/^[+$]+/, '').replace(/%$/, ''));
+  if (nums.some((n) => !t.replace(/\s/g, '').includes(n))) r.push('numero');
+  const pal = t.toLowerCase().match(/\p{L}+/gu) || [];
+  if (pal.filter((w) => INGLES.has(w)).length >= 2 || /\b(bulls|bears)\b/i.test(t)) r.push('ingles');
+  const razao = t.length / Math.max(1, String(en).length);
+  if (razao > 2.1 || razao < 0.45) r.push('tamanho');
+  if (/\b(bulls?|bullish)\b/i.test(en) && /urso/i.test(t)) r.push('sentido');
+  if (/\b(bears?|bearish)\b/i.test(en) && /touro/i.test(t)) r.push('sentido');
+  return r;
+}
+
+const REVISORES = ['gemma4', 'mistral', 'gptoss'];
+export async function revisarTraducoes(env) {
+  await tabelas(env);
+  const uso = await usoHoje(env);
+  if (uso.neuronios >= LIMITE_DIA * 0.75) return { revisadas: 0, motivo: 'cota' }; // a revisão usa só a sobra da cota
+  const desde = Date.now() - 2 * 864e5;
+  const susp = await env.DB.prepare('SELECT id, titulo, orig, orig_txt FROM traducao_ia WHERE suspeita IS NOT NULL AND revisado IS NULL AND ts > ? ORDER BY ts DESC LIMIT 10').bind(desde).all();
+  const amostra = await env.DB.prepare("SELECT id, titulo, orig, orig_txt FROM traducao_ia WHERE suspeita IS NULL AND revisado IS NULL AND modelo <> 'memoria' AND ts > ? ORDER BY RANDOM() LIMIT 6").bind(desde).all();
+  const itens = [...(susp.results || []), ...(amostra.results || [])];
+  if (!itens.length) return { revisadas: 0 };
+  const linhas = itens.map((x, i) => `${i + 1}. EN: ${x.orig_txt || x.orig}\n${i + 1}. PT: ${x.titulo}`).join('\n');
+  const sistema = 'Você revisa traduções de manchetes financeiras do inglês para o português do Brasil, para um terminal de mercado. '
+    + 'Para cada item, confira sentido, números, termos do mercado brasileiro e se sobrou inglês. Corrija só o que estiver errado; se estiver certo, repita igual. '
+    + 'Estilo: direto, sem ponto final, só a primeira palavra e nomes próprios com maiúscula, falas no formato "Fulano (cargo): frase". '
+    + 'Quando a correção envolver um termo do mercado que pode se repetir, informe o par em "termos" (inglês em minúsculas, até 4 palavras). '
+    + 'Responda só com JSON: {"itens":[{"n":1,"pt":"tradução final","termos":[["supply concerns","preocupações com a oferta"]]}]}';
+  let r = null, usado = null;
+  for (const m of REVISORES) {
+    try {
+      const M = MODELOS[m];
+      const pedido = { messages: [{ role: 'system', content: sistema }, { role: 'user', content: linhas }], max_tokens: 3000, temperature: 0.1 };
+      if (M.esforco) pedido.reasoning_effort = 'low';
+      const out = await env.AI.run(M.id, pedido);
+      const txt = textoDaResposta(out), j = JSON.parse((txt.match(/\{[\s\S]*\}/) || ['{}'])[0]);
+      if (!Array.isArray(j.itens)) throw new Error('resposta sem itens');
+      const u = out && out.usage;
+      r = { itens: j.itens, neuronios: custo(m, u?.prompt_tokens ?? pedacos(sistema + linhas), u?.completion_tokens ?? pedacos(txt)) };
+      usado = m; break;
+    } catch (e) { /* tenta o próximo revisor */ }
+  }
+  if (!r) return { revisadas: 0, motivo: 'revisor indisponível' };
+  const st = [], agora = Date.now();
+  let mudou = 0;
+  for (const x of r.itens) {
+    const it = itens[(x.n | 0) - 1];
+    if (!it) continue;
+    const en = it.orig_txt || it.orig, pt = String(x.pt || '').trim().replace(/\.$/, '');
+    const ok = pt && !suspeita(en, pt).includes('numero') && pt.length < 400;
+    if (ok && pt !== it.titulo) { mudou++; st.push(env.DB.prepare('UPDATE traducao_ia SET titulo = ?, suspeita = NULL, revisado = 1, modelo = modelo || ? WHERE id = ?').bind(pt, '+' + usado, it.id)); }
+    else st.push(env.DB.prepare('UPDATE traducao_ia SET revisado = 1 WHERE id = ?').bind(it.id));
+    if (ok && it.orig_txt) { const g = gravarMemoria(env, it.orig_txt, pt, agora); if (g) st.push(g); }
+    for (const par of Array.isArray(x.termos) ? x.termos.slice(0, 3) : []) {
+      const a = String(par?.[0] || '').toLowerCase().trim(), b = String(par?.[1] || '').trim();
+      if (!a || !b || a === b.toLowerCase() || a.split(/\s+/).length > 4 || b.length > 60 || !reTermo(a).test(en)) continue;
+      // termo aprendido: conta as vezes; só entra nas traduções a partir da segunda vez (e nunca troca um termo do Dante)
+      st.push(env.DB.prepare("INSERT INTO glossario_ia (en, pt, origem, vezes, ts) VALUES (?, ?, 'auto', 1, ?) ON CONFLICT(en) DO UPDATE SET vezes = CASE WHEN glossario_ia.origem = 'auto' AND glossario_ia.pt = excluded.pt THEN glossario_ia.vezes + 1 ELSE glossario_ia.vezes END, pt = CASE WHEN glossario_ia.origem = 'auto' AND glossario_ia.vezes < 2 THEN excluded.pt ELSE glossario_ia.pt END, ts = excluded.ts").bind(a, b, agora));
+    }
+  }
+  if (st.length) await env.DB.batch(st);
+  await somarUso(env, r.neuronios, 0);
+  cacheGl = null;
+  return { revisadas: itens.length, corrigidas: mudou, revisor: usado, neuronios: Math.round(r.neuronios) };
+}
+
+// admin: o glossário (os aprendidos e os do Dante) e o que a revisão fez
+export async function painelGlossario(env) {
+  await tabelas(env);
+  const g = await env.DB.prepare('SELECT en, pt, origem, vezes FROM glossario_ia ORDER BY ts DESC LIMIT 300').all();
+  const mem = await env.DB.prepare('SELECT COUNT(*) AS n, SUM(vezes) AS usos FROM memoria_ia').first();
+  const rev = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN modelo LIKE '%+%' THEN 1 ELSE 0 END) AS corr FROM traducao_ia WHERE revisado = 1 AND ts > ?").bind(Date.now() - 7 * 864e5).first();
+  return { termos: g.results || [], memoria: { formatos: mem?.n || 0, usos: mem?.usos || 0 }, revisao: { revisadas: rev?.n || 0, corrigidas: rev?.corr || 0 } };
+}
+export async function salvarTermo(env, en, pt, apagar) {
+  await tabelas(env);
+  const a = String(en || '').toLowerCase().trim().slice(0, 60);
+  if (!a) throw new Error('Termo vazio');
+  if (apagar) await env.DB.prepare('DELETE FROM glossario_ia WHERE en = ?').bind(a).run();
+  else await env.DB.prepare("INSERT INTO glossario_ia (en, pt, origem, vezes, ts) VALUES (?, ?, 'dante', 1, ?) ON CONFLICT(en) DO UPDATE SET pt = excluded.pt, origem = 'dante', ts = excluded.ts").bind(a, String(pt || '').trim().slice(0, 60), Date.now()).run();
+  cacheGl = null;
 }
 
 // limpeza: traduções com mais de 30 dias saem do banco (as notícias já saíram da lista)
@@ -250,4 +436,5 @@ export async function limparTraducoes(env) {
   await tabelas(env);
   await env.DB.prepare('DELETE FROM traducao_ia WHERE ts < ?').bind(Date.now() - 30 * 864e5).run();
   await env.DB.prepare("DELETE FROM ia_uso WHERE dia < date('now', '-90 day')").run();
+  await env.DB.prepare('DELETE FROM memoria_ia WHERE ts < ? AND vezes = 0').bind(Date.now() - 30 * 864e5).run().catch(() => {});
 }
