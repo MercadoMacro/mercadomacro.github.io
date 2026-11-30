@@ -1278,7 +1278,7 @@ async function apiAuth(req, env, acao, ctx) {
     if (senha.length < 8) return json({ erro: 'A senha precisa ter pelo menos 8 caracteres.' }, 400);
     if (senha.length > 200) return json({ erro: 'Senha longa demais.' }, 400);
     const celular = normalizarCelular(b.celular);
-    if (celular === null) return json({ erro: 'Celular inválido. Digite com DDD, por exemplo (11) 91234-5678, ou deixe em branco.' }, 400);
+    if (celular === null) return json({ erro: 'Celular inválido. Digite com DDD, por exemplo (11) 91234-5678. Se for de fora do Brasil, comece com + e o código do país, por exemplo +1 407 738-6470.' }, 400);
     await garantirAssinatura(env);
     // cadastros que não confirmaram o e-mail em 7 dias são apagados
     await env.DB.prepare(`DELETE FROM usuarios WHERE status = 'confirmar' AND criado < ?`).bind(new Date(Date.now() - 7 * 864e5).toISOString()).run();
@@ -1321,7 +1321,7 @@ async function apiAuth(req, env, acao, ctx) {
     await garantirAssinatura(env);
     if (b.ler) return json({ celular: (await env.DB.prepare('SELECT celular FROM usuarios WHERE id = ?').bind(eu.id).first()).celular || '' });
     const celular = normalizarCelular(b.celular);
-    if (celular === null) return json({ erro: 'Celular inválido. Digite com DDD, por exemplo (11) 91234-5678.' }, 400);
+    if (celular === null) return json({ erro: 'Celular inválido. Digite com DDD, por exemplo (11) 91234-5678. Se for de fora do Brasil, comece com + e o código do país.' }, 400);
     await env.DB.prepare('UPDATE usuarios SET celular = ? WHERE id = ?').bind(celular || null, eu.id).run();
     return json({ ok: true, celular });
   }
@@ -3293,7 +3293,7 @@ const JS_ADMIN = `(function(){
     }).catch(function(j){ m.textContent = (j && j.erro) || 'Não foi possível. Tente de novo.'; }).then(function(){ b.disabled = false; });
   });
   // celular 5511912345678 -> (11) 91234-5678
-  function celFmt(c){ var d = String(c || '').slice(2); return d.length === 11 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7) : d.length === 10 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6) : c; }
+  function celFmt(c){ var s = String(c || ''); if (s && !/^55\d{10,11}$/.test(s)) return '+' + s; var d = s.slice(2); return d.length === 11 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7) : d.length === 10 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6) : c; }
   // WhatsApp com a mensagem pronta conforme a situação da pessoa
   function zap(id){
     var u = US.filter(function(x){ return x.id === id; })[0]; if (!u || !u.celular) return;
@@ -4510,7 +4510,7 @@ const JS_CONTA = `(function(){
       .then(function(){ b.disabled = false; });
   });
   var fc = document.getElementById('fc'), mc = document.getElementById('msgc');
-  function cel(c){ var d = String(c || '').slice(2); return d.length === 11 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7) : d.length === 10 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6) : ''; }
+  function cel(c){ var s = String(c || ''); if (s && !/^55\d{10,11}$/.test(s)) return '+' + s; var d = s.slice(2); return d.length === 11 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7) : d.length === 10 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6) : ''; }
   function pc(corpo){ return fetch('/api/auth/celular', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }).then(function(r){ return r.json().then(function(j){ if (!r.ok) throw j; return j; }); }); }
   pc({ ler: 1 }).then(function(j){ fc.cel.value = cel(j.celular); }).catch(function(){});
   fc.addEventListener('submit', function(e){
@@ -4558,7 +4558,7 @@ button.del{background:transparent;color:var(--neg);border:1px solid var(--neg)}
 <header><h1>Minha conta</h1><a class="vol" href="/">Voltar ao site</a></header>
 <h2>Celular (opcional)</h2>
 <form id="fc" novalidate>
-  <label for="cel">Celular com DDD, para avisos sobre seu acesso pelo WhatsApp</label><input id="cel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678" maxlength="20">
+  <label for="cel">Celular com DDD, para avisos sobre seu acesso pelo WhatsApp (de fora do Brasil, comece com + e o código do país)</label><input id="cel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678" maxlength="20">
   <button type="submit">Salvar celular</button>
   <p class="msg" id="msgc" role="status" aria-live="polite"></p>
   <p class="nota">Usado só para avisar sobre o vencimento e a renovação do acesso. Deixe em branco e salve para apagar.</p>

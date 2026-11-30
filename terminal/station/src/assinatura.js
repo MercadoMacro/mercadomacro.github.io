@@ -101,13 +101,22 @@ export async function contaDaSessao(req, env) {
 export function registrar(env, uid, texto) {
   return env.DB.prepare('INSERT INTO historico (usuario_id, quando, texto) VALUES (?, ?, ?)').bind(uid, new Date().toISOString(), String(texto).slice(0, 300)).run().catch(() => null);
 }
-// celular do Brasil: aceita com ou sem 55, com DDD; devolve 55DDDNÚMERO, '' (vazio) ou null (inválido)
+// celular: do Brasil (com ou sem 55, com DDD) ou de fora, começando com + e o código do país (30/11/2026: um cliente dos EUA
+// digitou o número sem o +1 e ele virou "(40) 7738-6470", com um DDD que não existe). Devolve só dígitos com o código do país
+// (55DDDNÚMERO ou, de fora, 1XXXXXXXXXX), '' (vazio) ou null (inválido)
+const DDD_BR = new Set(('11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 '
+  + '71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99').split(' '));
 export function normalizarCelular(v) {
-  let d = String(v || '').replace(/\D/g, '');
+  const t = String(v || '').trim();
+  let d = t.replace(/\D/g, '');
   if (!d) return '';
+  const internacional = /^(\+|00)/.test(t);
+  if (internacional && t.startsWith('00')) d = d.slice(2);
+  if (internacional && !d.startsWith('55')) return d.length >= 8 && d.length <= 15 && d[0] !== '0' ? d : null;
   if (d.length >= 12 && d.startsWith('55')) d = d.slice(2);
   if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
-  if (!(d.length === 10 || d.length === 11) || Number(d.slice(0, 2)) < 11) return null;
+  if (!(d.length === 10 || d.length === 11) || !DDD_BR.has(d.slice(0, 2))) return null;
+  if (d.length === 11 && d[2] !== '9') return null; // celular com 11 dígitos começa com 9 depois do DDD
   return '55' + d;
 }
 
