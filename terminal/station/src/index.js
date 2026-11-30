@@ -1525,6 +1525,14 @@ async function apiAdmin(req, env, acao, eu) {
     const sem = await env.DB.prepare("SELECT COALESCE(SUM(neuronios), 0) n, COALESCE(SUM(itens), 0) i FROM ia_uso WHERE dia >= date('now', '-6 day')").first().catch(() => null);
     return json({ ...uso, guardadas: tot ? tot.n : 0, semana: sem ? { neuronios: sem.n, itens: sem.i } : null, modelo: T.MODELOS[T.MODELO_PADRAO].id }, 200, { 'Cache-Control': 'no-store' });
   }
+  // 29/11/2026: o Dante escolhe no admin o modelo da tradução, depois de comparar
+  if (acao === 'ia-modelo' && req.method === 'POST') {
+    const { MODELOS } = await import('./traducao-ia.js');
+    const b = await req.json().catch(() => ({}));
+    if (!MODELOS[b.modelo] || b.modelo === 'm2m') return json({ erro: 'Modelo inválido' }, 400);
+    await env.DB.prepare("INSERT INTO config (chave, valor) VALUES ('traducao_modelo', ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor").bind(b.modelo).run();
+    return json({ ok: true, modelo: b.modelo });
+  }
   if (acao === 'ia-teste' && req.method === 'GET') { const { testeAdmin } = await import('./traducao-ia.js'); return json(await testeAdmin(env, FONTES_BR_IA), 200, { 'Cache-Control': 'no-store' }); }
   if (acao === 'ia-grupos' && req.method === 'GET') { const { testeGrupos } = await import('./grupos-ia.js'); const u = new URL(req.url); return json(await testeGrupos(env, Number(u.searchParams.get('limiar')) || undefined, Number(u.searchParams.get('horas')) || 12), 200, { 'Cache-Control': 'no-store' }); }
   if (acao === 'feeds-diag' && req.method === 'GET') { const { diagnosticoFeeds } = await import('./noticias.js'); return json({ colo: req.cf?.colo || '', feeds: await diagnosticoFeeds() }, 200, { 'Cache-Control': 'no-store' }); }
@@ -3795,6 +3803,37 @@ const JS_ADMIN = `(function(){
     }).catch(function(){ el.innerHTML = '<p class="vazio">Não foi possível carregar.</p>'; });
   }
   iaAdm();
+  // comparação de modelos de tradução (29/11/2026): as mesmas notícias em cada modelo, com o gasto; o botão escolhe o modelo
+  function iaComparar(){
+    var el = document.getElementById('ia-cf'); if (!el) return;
+    var caixa = document.createElement('div'); caixa.style.marginTop = '12px';
+    caixa.innerHTML = '<button type="button" class="bt" id="ia-cmp">Comparar modelos de tradução</button><div id="ia-cmp-res"></div>';
+    el.parentNode.insertBefore(caixa, el.nextSibling);
+    var e = function(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    document.getElementById('ia-cmp').addEventListener('click', function(){
+      var out = document.getElementById('ia-cmp-res'), bt = this; bt.disabled = true;
+      out.innerHTML = '<p class="d">Traduzindo as mesmas notícias em cada modelo. Leva uns 30 a 60 segundos…</p>';
+      fetch('/api/admin/ia-teste', { credentials: 'same-origin' }).then(function(r){ if (!r.ok) throw r; return r.json(); }).then(function(j){
+        bt.disabled = false;
+        var ms = Object.keys(j.res);
+        var h = '<p class="d" style="margin:10px 0">Modelo em uso: <b>' + e((j.res[j.atual] || {}).nome || j.atual) + '</b>. Média: ' + j.porDia + ' notícias por dia. Cota grátis: 10.000 neurônios por dia; acima disso a Cloudflare cobra US$ 0,011 a cada 1.000.</p>';
+        h += '<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:0 0 12px">' + ms.map(function(m){ var x = j.res[m];
+          var extra = x.porDia ? Math.max(0, x.porDia - 10000) : 0;
+          return '<div style="border:1px solid var(--border);border-radius:8px;padding:10px"><b>' + e(x.nome) + '</b>' + (x.erro ? '<p class="d" style="color:var(--erro,#ef4444)">Erro: ' + e(x.erro) + '</p>'
+            : '<p class="d" style="margin:4px 0">≈ ' + x.porDia.toLocaleString('pt-BR') + ' neurônios por dia · ' + (extra ? '≈ US$ ' + (extra * 0.011 / 1000 * 30).toFixed(2) + ' por mês além da cota' : 'dentro da cota grátis') + ' · ' + (x.ms / 1000).toFixed(1) + ' s</p>'
+            + (m === j.atual ? '<span class="d">Em uso</span>' : '<button type="button" class="bt" data-usar="' + e(m) + '">Usar este</button>')) + '</div>'; }).join('') + '</div>';
+        h += j.originais.map(function(o, i){ return '<div style="border-top:1px solid var(--border);padding:8px 0"><p style="margin:0 0 4px"><b>' + e(o) + '</b> <span class="d">' + e(j.fontes[i]) + '</span></p>'
+          + ms.filter(function(m){ return !j.res[m].erro; }).map(function(m){ return '<p style="margin:2px 0"><span class="d">' + e(j.res[m].nome.split(' (')[0]) + ':</span> ' + e(j.res[m].titulos[i]) + '</p>'; }).join('') + '</div>'; }).join('');
+        out.innerHTML = h;
+        out.querySelectorAll('[data-usar]').forEach(function(b){ b.addEventListener('click', function(){
+          var m = b.getAttribute('data-usar'); b.disabled = true;
+          fetch('/api/admin/ia-modelo', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modelo: m }) })
+            .then(function(r){ if (!r.ok) throw r; b.outerHTML = '<span class="d">Em uso a partir das próximas notícias</span>'; }).catch(function(){ b.disabled = false; b.textContent = 'Falhou, tente de novo'; });
+        }); });
+      }).catch(function(){ bt.disabled = false; out.innerHTML = '<p class="vazio">O teste falhou. Tente de novo em um minuto.</p>'; });
+    });
+  }
+  iaComparar();
   // proteção do cadastro contra robôs (Turnstile, 16/11/2026): as duas chaves são coladas aqui pelo Dante
   function tsAdm(){
     var el = document.getElementById('ts-adm'); if (!el) return;
