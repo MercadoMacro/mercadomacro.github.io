@@ -33,7 +33,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" data-mm-letra>
 <script src="/vitrine/letras.js?v=1" defer></script>
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="/vitrine/nova.css?v=2">
+<link rel="stylesheet" href="/vitrine/nova.css?v=3">
 <link rel="stylesheet" href="/vitrine/ajuda.css?v=2">
 </head>
 <body>
@@ -45,7 +45,7 @@
     <a href="#ao-vivo">Ao vivo</a>
     <a href="#por-dentro">Por dentro</a>
     <a href="#perfis">Para quem</a>
-    <a href="#jade">Jade</a>
+    <a href="#ia">IA</a>
     <a href="#planos">Planos</a>
     <a href="#gratis">Grátis</a>
   </nav>
@@ -116,7 +116,7 @@
       <article class="nv-pf"><h3>Investe em empresas</h3><p>Olha balanço, margem, dívida e dividendos antes de comprar uma ação, aqui e nos EUA.</p><div class="nv-pf-ch"><button type="button" data-tela="fundamentos">Fundamentos</button><button type="button" data-tela="calendario">Balanços e proventos</button><button type="button" data-tela="analises">Insiders e 13F</button></div></article>
       <article class="nv-pf"><h3>Pensa em macro</h3><p>Quer entender juros, inflação, Copom, Fed e para onde vai o dinheiro dos grandes investidores.</p><div class="nv-pf-ch"><button type="button" data-tela="indicadores">Indicadores</button><button type="button" data-tela="analises">Fluxo e CFTC</button><button type="button" data-tela="mesa">Curva de juros</button><button type="button" data-tela="calendario">Agenda econômica</button></div></article>
       <article class="nv-pf"><h3>Opera opções</h3><p>Monta travas, borboletas e financiamentos e quer ver resultado, gregas e chance de lucro antes de montar.</p><div class="nv-pf-ch"><button type="button" data-tela="opcoes">Montador de estratégias</button><button type="button" data-tela="opcoes">Gregas e cenários</button></div></article>
-      <article class="nv-pf"><h3>Está começando</h3><p>Quer aprender o básico com calma, fazer as contas do próprio dinheiro e tirar dúvidas sem vergonha.</p><div class="nv-pf-ch"><button type="button" data-tela="calculadora">Calculadoras</button><span>Educação com trilhas</span><a href="#jade">Jade, a assistente</a></div></article>
+      <article class="nv-pf"><h3>Está começando</h3><p>Quer aprender o básico com calma, fazer as contas do próprio dinheiro e tirar dúvidas sem vergonha.</p><div class="nv-pf-ch"><button type="button" data-tela="calculadora">Calculadoras</button><span>Educação com trilhas</span><a href="#ia">Assistente de IA</a></div></article>
     </div>
     <div class="nv-cta"><button type="button" class="nv-bt" data-ir="cadastrar">Testar grátis por 48 horas →</button></div>
   </section>
@@ -186,24 +186,20 @@
     </div>
   </section>
 
-  <!-- Jade: perguntas e respostas de verdade, geradas com os dados do dia -->
-  <section class="nv-sec" id="jade">
+  <!-- assistente de IA em blocos com conversa de exemplo (ideia do terminalapp.ai); o nome da assistente fica só dentro do terminal -->
+  <section class="nv-sec" id="ia">
     <div class="nv-cab">
-      <p class="nv-kicker">Pergunte à Jade</p>
-      <h2>A assistente de IA que conhece os números de hoje</h2>
-      <p>Pergunte em português, do seu jeito. A Jade consulta as cotações, as notícias, o fluxo da B3 e as aulas do terminal antes de responder.</p>
+      <p class="nv-kicker">Inteligência financeira</p>
+      <h2>Um assistente de IA que conhece os números de hoje</h2>
+      <p>Feito para entender o mercado, explicar o movimento do dia e buscar os dados por você. As conversas abaixo foram geradas pelo próprio assistente, com os dados do terminal.</p>
     </div>
-    <div class="nv-jade">
-      <ul class="nv-jade-q" id="jade-q" role="tablist" aria-label="Perguntas de exemplo"></ul>
-      <div class="nv-jade-r" id="jade-r" aria-live="polite"><div class="sk-l"></div><div class="sk-l"></div></div>
+    <div class="nv-ia" id="ia-blocos">
+      <article class="nv-ia-b" data-q="0"><div class="nv-ia-t"><p class="nv-b-k">Entende você</p><h3>Pergunte do seu jeito.</h3><p>Em português, com as suas palavras. Não precisa saber o nome do indicador nem o código da ação.</p></div><div class="nv-ia-c"><div class="sk-l"></div></div></article>
+      <article class="nv-ia-b" data-q="1"><div class="nv-ia-t"><p class="nv-b-k">Explica o porquê</p><h3>O movimento, com a causa.</h3><p>Cruza cotações e notícias do momento para explicar o que mexeu com o preço, citando as fontes.</p></div><div class="nv-ia-c"><div class="sk-l"></div></div></article>
+      <article class="nv-ia-b" data-q="2"><div class="nv-ia-t"><p class="nv-b-k">Busca os dados</p><h3>O número certo, com data.</h3><p>Fluxo da B3, indicadores, agenda e balanços: o assistente consulta o terminal e diz de quando é cada dado.</p></div><div class="nv-ia-c"><div class="sk-l"></div></div></article>
+      <article class="nv-ia-b nv-ia-fim"><div class="nv-ia-t"><p class="nv-b-k">Ensina, sem recomendar</p><h3>Para você decidir melhor.</h3><p>Quando o assunto é conceito, cita as aulas da Educação. Explica o mercado; não diz o que comprar ou vender.</p></div></article>
     </div>
-    <ul class="nv-jade-f">
-      <li><b>Entende você</b><span>Linguagem do dia a dia, sem precisar de termo técnico</span></li>
-      <li><b>Busca os dados</b><span>Cotações, notícias, indicadores e fluxo da B3 de agora</span></li>
-      <li><b>Ensina</b><span>Cita as aulas da Educação quando o assunto é conceito</span></li>
-      <li><b>Não recomenda</b><span>Explica o mercado; não diz o que comprar ou vender</span></li>
-    </ul>
-    <p class="nv-fino" id="jade-f"></p>
+    <p class="nv-fino" id="ia-f"></p>
   </section>
 
   <!-- 6. antes e depois -->
@@ -341,7 +337,7 @@
 </div>
 
 <script src="/vitrine/assinatura-ads.js?v=3"></script>
-<script src="/vitrine/nova.js?v=2"></script>
+<script src="/vitrine/nova.js?v=3"></script>
 <script defer src="/vitrine/ajuda-conteudo.js?v=4"></script>
 <script defer src="/vitrine/ajuda.js?v=3"></script>
 </body>

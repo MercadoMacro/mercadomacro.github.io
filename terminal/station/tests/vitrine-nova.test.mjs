@@ -24,7 +24,7 @@ test('vitrine nova: perfis abrem telas que existem no tour', () => {
   assert.ok(telas.length >= 10);
   for (const t of telas) assert.match(js, new RegExp(`\\['${t}', '`), t);
 });
-test('vitrine nova: Jade com respostas reais e preço por dia do mesmo lugar', () => {
+test('vitrine nova: assistente com respostas reais e preço por dia do mesmo lugar', () => {
   const s = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.match(s, /p === '\/api\/publico\/jade'/);
   assert.match(s, /apiAssistente\(req, env, \{ id: 0, admin: 1/);

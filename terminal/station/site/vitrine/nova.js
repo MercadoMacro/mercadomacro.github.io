@@ -503,7 +503,7 @@
   var desenharMacro0 = desenharMacro;
   desenharMacro = function () { desenharMacro0(); momento(); };
 
-  /* ---------------- Jade: respostas de verdade, geradas com os dados do dia ---------------- */
+  /* ---------------- assistente de IA: conversas de verdade, geradas com os dados do dia ---------------- */
   function md(t) {
     var linhas = esc(String(t || '')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n+/), out = '', lista = false;
     linhas.forEach(function (l) {
@@ -515,17 +515,17 @@
     return out + (lista ? '</ul>' : '');
   }
   fetch('/api/publico/jade').then(okJson).then(function (j) {
-    var it = (j.itens || []).filter(function (x) { return x.p && x.r; });
-    if (!it.length) throw new Error();
-    $('jade-q').innerHTML = it.map(function (x, i) { return '<li><button type="button" role="tab" aria-selected="' + (i === 0) + '" data-j="' + i + '">' + esc(x.p) + '</button></li>'; }).join('');
-    function mostra(i) {
-      $('jade-q').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', +b.dataset.j === i); });
-      $('jade-r').innerHTML = '<div class="nv-msg-p">' + esc(it[i].p) + '</div><div class="nv-msg-r curta"><span class="quem">Jade</span>' + md(it[i].r) + '</div><button type="button" class="nv-mais">Ler a resposta inteira</button>';
-      var r = $('jade-r').querySelector('.nv-msg-r'), b = $('jade-r').querySelector('.nv-mais');
-      if (r.scrollHeight <= 330) { r.classList.remove('curta'); b.remove(); } else b.onclick = function () { r.classList.remove('curta'); b.remove(); };
-    }
-    $('jade-q').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) mostra(+b.dataset.j); });
-    mostra(0);
-    if (j.ts) $('jade-f').textContent = 'Respostas reais da Jade, geradas em ' + new Date(j.ts).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + new Date(j.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' com os dados do terminal. Conteúdo informativo, não é recomendação.';
-  }).catch(function () { $('jade').hidden = true; });
+    var it = j.itens || [];
+    document.querySelectorAll('.nv-ia-b[data-q]').forEach(function (b) {
+      var x = it[+b.dataset.q], c = b.querySelector('.nv-ia-c');
+      if (!x) { b.classList.add('nv-ia-fim'); c.remove(); return; }
+      c.innerHTML = '<div class="nv-msg-p">' + esc(x.p) + '</div><div class="nv-msg-r curta"><span class="quem">Assistente Mercado Macro</span>' + md(x.r) + '</div><button type="button" class="nv-mais">Ler a resposta inteira</button>';
+      var r = c.querySelector('.nv-msg-r'), m = c.querySelector('.nv-mais');
+      if (r.scrollHeight <= 300) { r.classList.remove('curta'); m.remove(); } else m.onclick = function () { r.classList.remove('curta'); m.remove(); };
+    });
+    if (j.ts && it.length) $('ia-f').textContent = 'Conversas geradas pelo assistente em ' + new Date(j.ts).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + new Date(j.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ', com os dados do terminal. Conteúdo informativo, não é recomendação.';
+  }).catch(function () {
+    // sem as conversas, os blocos ficam só com o texto
+    document.querySelectorAll('.nv-ia-c').forEach(function (c) { c.closest('.nv-ia-b').classList.add('nv-ia-fim'); c.remove(); });
+  });
 })();

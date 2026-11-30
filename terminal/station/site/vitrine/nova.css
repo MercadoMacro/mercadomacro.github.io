@@ -354,3 +354,14 @@ img { max-width: 100%; display: block; }
 @media (max-width: 1100px) { .nv-perfis { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 980px) { .nv-jade { grid-template-columns: 1fr; } .nv-jade-q { grid-template-columns: 1fr 1fr 1fr; } .nv-jade-f { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .nv-perfis { grid-template-columns: 1fr; } .nv-jade-q { grid-template-columns: 1fr; } .nv-jade-f { grid-template-columns: 1fr; } }
+
+/* assistente de IA em blocos (30/11/2026) */
+.nv-ia { display: grid; gap: 14px; }
+.nv-ia-b { display: grid; grid-template-columns: 340px 1fr; gap: 22px; align-items: start; background: var(--sup); border: 1px solid var(--fio); border-radius: 20px; padding: 24px; }
+.nv-ia-b:nth-child(even) { grid-template-columns: 1fr 340px; }
+.nv-ia-b:nth-child(even) .nv-ia-t { order: 2; }
+.nv-ia-b.nv-ia-fim { grid-template-columns: 1fr; }
+.nv-ia-t h3 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.015em; }
+.nv-ia-t p:not(.nv-b-k) { margin: 0; color: var(--tx-2); font-size: 14.5px; }
+.nv-ia-c { display: grid; gap: 10px; }
+@media (max-width: 860px) { .nv-ia-b, .nv-ia-b:nth-child(even) { grid-template-columns: 1fr; } .nv-ia-b:nth-child(even) .nv-ia-t { order: 0; } }
