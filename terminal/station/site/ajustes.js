@@ -119,7 +119,7 @@
       ${C && C.logado ? `<section class="aj-sec">
         <h3>Celular</h3>
         <form class="aj-form" data-form="celular" novalidate>
-          <label for="aj-cel">Celular com DDD, para avisos sobre seu acesso pelo WhatsApp (opcional)</label>
+          <label for="aj-cel">Celular com DDD, para avisos sobre seu acesso pelo WhatsApp (opcional; de fora do Brasil, comece com + e o código do país)</label>
           <div class="aj-url"><input id="aj-cel" name="cel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678" maxlength="20" value="${esc(celularFmt(celular))}"><button type="submit" class="btn-sm">Salvar</button></div>
           <p class="aj-msg" role="status" aria-live="polite"></p>
           <p class="aj-note">Usado só para avisar sobre o vencimento e a renovação do acesso. Deixe em branco e salve para apagar.</p>
@@ -306,7 +306,7 @@
 
   // Minha conta dentro dos Ajustes (03/11/2026): mesmas rotas da página /conta, que continua para quem está com o acesso vencido
   let celular = null, celularLido = false;
-  function celularFmt(c) { const d = String(c || '').slice(2); return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : ''; }
+  function celularFmt(c) { const s = String(c || ''); if (s && !/^55\d{10,11}$/.test(s)) return '+' + s; const d = s.slice(2); return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : ''; }
   function postConta(url, corpo) {
     return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
       .then(r => r.json().catch(() => ({})).then(j => { if (!r.ok) throw j; return j; }));

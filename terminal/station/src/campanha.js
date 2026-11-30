@@ -53,7 +53,8 @@ const primeiroNome = (n) => {
 const numeroWa = (c) => {
   const d = String(c || '').replace(/\D/g, '');
   if (!d) return '';
-  return d.startsWith('55') && d.length >= 12 ? d : (d.length === 10 || d.length === 11 ? '55' + d : d);
+  // o celular guardado já vem com o código do país (55... ou, de fora, 1... etc.); só número antigo sem código ganha o 55
+  return d.startsWith('55') && d.length >= 12 ? d : (d.length === 10 ? '55' + d : d);
 };
 
 async function tabela(env) {
