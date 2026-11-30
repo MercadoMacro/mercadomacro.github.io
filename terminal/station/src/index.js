@@ -1275,6 +1275,7 @@ async function apiAuth(req, env, acao, ctx) {
     const nome = String(b.nome || '').trim().replace(/\s+/g, ' ').slice(0, 80);
     if (nome.length < 2) return json({ erro: 'Digite seu nome.' }, 400);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ erro: 'E-mail inválido.' }, 400);
+    if (emailTemporario(email)) return json({ erro: 'E-mails temporários não são aceitos. Use seu e-mail pessoal ou do trabalho.' }, 400);
     if (senha.length < 8) return json({ erro: 'A senha precisa ter pelo menos 8 caracteres.' }, 400);
     if (senha.length > 200) return json({ erro: 'Senha longa demais.' }, 400);
     const celular = normalizarCelular(b.celular);
@@ -2635,6 +2636,17 @@ async function conferirSenha(senha, guardado) {
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
   return d === 0;
+}
+// 30/11/2026: e-mails temporários (caixas descartáveis) usados para repetir as 48 horas grátis
+const DOMINIOS_TEMPORARIOS = new Set(('tuamaeaquelaursa.com mailinator.com guerrillamail.com guerrillamail.net sharklasers.com grr.la yopmail.com yopmail.net '
+  + 'temp-mail.org tempmail.com tempmail.net tempmailo.com 10minutemail.com 10minutemail.net 20minutemail.com minutemail.com dispostable.com '
+  + 'getnada.com nada.email mailnesia.com maildrop.cc trashmail.com trashmail.de throwawaymail.com fakeinbox.com mohmal.com emailondeck.com '
+  + 'mailcatch.com mintemail.com spamgourmet.com tempr.email discard.email 33mail.com burnermail.io inboxkitten.com mail.tm mail.gw '
+  + 'emailfake.com fakemail.net mytemp.email tempinbox.com moakt.com tmail.ws tmpmail.org tmpmail.net linshiyouxiang.net '
+  + 'emailtemporario.com.br emailtemporario.com tempemail.com.br email-temporario.com 1secmail.com 1secmail.net 1secmail.org esiix.com wwjmp.com').split(' '));
+function emailTemporario(email) {
+  const d = String(email || '').toLowerCase().split('@')[1] || '';
+  return [...DOMINIOS_TEMPORARIOS].some((t) => d === t || d.endsWith('.' + t));
 }
 function json(o, status = 200, extra = {}) {
   return new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra } });

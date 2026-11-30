@@ -254,9 +254,28 @@ async function jaUsouDegustacao(env, uid) {
   // a degustação é para quem nunca pagou: some depois de qualquer pagamento enviado ou aprovado
   return !!(await env.DB.prepare(`SELECT 1 FROM pagamentos WHERE usuario_id = ? AND status IN ('enviado', 'aprovado')`).bind(uid).first());
 }
+// 30/11/2026: as 48 horas grátis também valem uma vez por aparelho. Apareceram contas com e-mail temporário e dados gerados
+// (Lara Amorim e Isadora, @tuamaeaquelaursa.com, celulares quase iguais) para repetir o teste. O aparelho é reconhecido por um
+// cookie posto quando o teste começa e, por 7 dias, pelo endereço de internet com o navegador (guardados só como resumo, sem o IP)
+const COOKIE_TESTE = 'mm_t';
+async function marcaAparelho(req) {
+  const ip = req.headers.get('CF-Connecting-IP') || '', ua = req.headers.get('User-Agent') || '';
+  if (!ip) return null;
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mm-teste|' + ip + '|' + ua));
+  return [...new Uint8Array(h)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function aparelhoJaTestou(env, req, conta) {
+  if (!req) return false;
+  if (/(?:^|;\s*)mm_t=/.test(req.headers.get('Cookie') || '')) return true;
+  const m = await marcaAparelho(req);
+  if (!m) return false;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS testes_aparelho (marca TEXT NOT NULL, usuario_id INTEGER NOT NULL, ts INTEGER NOT NULL)').run();
+  return !!(await env.DB.prepare('SELECT 1 FROM testes_aparelho WHERE marca = ? AND usuario_id != ? AND ts > ?').bind(m, conta.id, Date.now() - 7 * 864e5).first());
+}
 // as 48 horas grátis: uma vez por conta, só para quem nunca pagou
-async function podeGratis(env, conta) {
+async function podeGratis(env, conta, req = null) {
   if (conta.admin) return false;
+  if (await aparelhoJaTestou(env, req, conta).catch(() => false)) return false;
   if (await jaUsouDegustacao(env, conta.id)) return false;
   return !(await env.DB.prepare(`SELECT 1 FROM usuarios WHERE id = ? AND plano = 'gratis'`).bind(conta.id).first())
     && !(await env.DB.prepare(`SELECT 1 FROM historico WHERE usuario_id = ? AND texto LIKE 'Ativou o plano grátis%'`).bind(conta.id).first());
@@ -271,7 +290,7 @@ export async function apiAssinatura(req, env, conta, acao) {
   if (acao === '' && req.method === 'GET') {
     const pags = (await env.DB.prepare('SELECT id, plano, valor, status, criado, enviado, decidido, validade FROM pagamentos WHERE usuario_id = ? ORDER BY id DESC LIMIT 20').bind(conta.id).all()).results;
     const deg = await jaUsouDegustacao(env, conta.id);
-    const gratis = await podeGratis(env, conta);
+    const gratis = await podeGratis(env, conta, req);
     const sit = situacaoCartao ? await situacaoCartao(env, conta.id).catch(() => ({})) : {};
     const pixStripe = pixStripeDisponivel ? await pixStripeDisponivel(env).catch(() => false) : false;
     return json({
@@ -289,7 +308,7 @@ export async function apiAssinatura(req, env, conta, acao) {
   if (req.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405);
   if (!mesmaOrigem(req)) return json({ erro: 'Origem não permitida.' }, 403);
   if (acao === 'gratis') {
-    if (!(await podeGratis(env, conta))) return json({ erro: 'As 48 horas grátis são só para quem ainda não usou nem assinou. Escolha um plano.' }, 400);
+    if (!(await podeGratis(env, conta, req))) return json({ erro: 'As 48 horas grátis são uma vez por pessoa e por aparelho, para quem ainda não usou nem assinou. Escolha um plano.' }, 400);
     if (!(await dentroDoLimite(env, 'gratis:' + conta.id, 3, 3600))) return json({ erro: 'Muitas tentativas. Tente de novo mais tarde.' }, 429);
     const agora = new Date().toISOString();
     const validade = somarPeriodo(baseValidade(conta.status === 'ativo' ? conta.expira : null), PLANOS.gratis);
@@ -301,7 +320,10 @@ export async function apiAssinatura(req, env, conta, acao) {
     limparCacheSessao();
     await registrar(env, conta.id, `Ativou o plano grátis de 48 horas, acesso até ${new Date(validade).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })}`);
     await avisar(env, 'Plano grátis ativado', `${conta.nome} começou as 48 horas grátis.`).catch(() => {});
-    return json({ ok: true, expira: validade });
+    const marca = await marcaAparelho(req).catch(() => null);
+    if (marca) await env.DB.prepare('INSERT INTO testes_aparelho (marca, usuario_id, ts) VALUES (?, ?, ?)').bind(marca, conta.id, Date.now()).run().catch(() => {});
+    await env.DB.prepare('DELETE FROM testes_aparelho WHERE ts < ?').bind(Date.now() - 30 * 864e5).run().catch(() => {});
+    return json({ ok: true, expira: validade }, 200, { 'Set-Cookie': `${COOKIE_TESTE}=1; Max-Age=31536000; Path=/; Secure; HttpOnly; SameSite=Lax` });
   }
   if (acao === 'pedido') {
     const b = await req.json().catch(() => ({}));
