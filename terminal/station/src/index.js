@@ -94,6 +94,8 @@ export default {
       if (mUtc === 30 && hUtc === 22) ctx.waitUntil(conferirRobos(env).catch((e) => console.error('conferir robôs:', e.message)));
       // Jornal Mercado Macro: 8h15, 12h30, 15h30 e 18h45 (Brasília) em dia útil, só com o jornal ligado no /admin
       ctx.waitUntil(rodadaJornal(env, quando, diaUtil).catch((e) => console.error('jornal:', e.message)));
+      // 29/11/2026: a cada hora (aos 45 min) um modelo maior revê as traduções suspeitas e ensina o glossário (src/traducao-ia.js)
+      if (mUtc === 45 && env.AI) ctx.waitUntil(import('./traducao-ia.js').then((m) => m.revisarTraducoes(env)).catch((e) => console.error('revisão das traduções:', e.message)));
       if (quando.getUTCMinutes() !== 15) return;
       ctx.waitUntil(dispararRobo(env, 'vigia.yml', {}));
       ctx.waitUntil(cifrarPendentes(env).catch((e) => console.error('cofre:', e.message))); // chaves ainda em texto puro no D1
@@ -1526,6 +1528,12 @@ async function apiAdmin(req, env, acao, eu) {
     return json({ ...uso, guardadas: tot ? tot.n : 0, semana: sem ? { neuronios: sem.n, itens: sem.i } : null, modelo: T.MODELOS[T.MODELO_PADRAO].id }, 200, { 'Cache-Control': 'no-store' });
   }
   // 29/11/2026: o Dante escolhe no admin o modelo da tradução, depois de comparar
+  if (acao === 'ia-glossario') {
+    const m = await import('./traducao-ia.js');
+    if (req.method === 'POST') { const b = await req.json().catch(() => ({})); try { await m.salvarTermo(env, b.en, b.pt, !!b.apagar); } catch (e) { return json({ erro: e.message }, 400); } return json({ ok: true }); }
+    if (req.method === 'GET') return json(await m.painelGlossario(env), 200, { 'Cache-Control': 'no-store' });
+  }
+  if (acao === 'ia-revisar' && req.method === 'POST') { const m = await import('./traducao-ia.js'); return json(await m.revisarTraducoes(env)); }
   if (acao === 'ia-modelo' && req.method === 'POST') {
     const { MODELOS } = await import('./traducao-ia.js');
     const b = await req.json().catch(() => ({}));
@@ -3834,6 +3842,32 @@ const JS_ADMIN = `(function(){
     });
   }
   iaComparar();
+  // glossário que cresce sozinho (29/11/2026): o que a revisão aprendeu, o que o Dante pôs, e a memória de manchetes
+  function iaGlossario(){
+    var el = document.getElementById('ia-cf'); if (!el) return;
+    var cx = document.createElement('details'); cx.style.marginTop = '12px';
+    cx.innerHTML = '<summary style="cursor:pointer;font-weight:600">Glossário e revisão automática</summary><div id="ia-gl"><p class="d">Carregando…</p></div>';
+    el.parentNode.appendChild(cx);
+    var e = function(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    function carregar(){
+      fetch('/api/admin/ia-glossario', { credentials: 'same-origin' }).then(function(r){ if (!r.ok) throw r; return r.json(); }).then(function(j){
+        var box = document.getElementById('ia-gl');
+        var orig = { auto: 'aprendido', dante: 'seu', base: 'base' };
+        box.innerHTML = '<p class="d" style="margin:8px 0">Funciona sozinho: a cada hora um modelo maior revê as traduções suspeitas e uma amostra das outras, corrige e ensina termos novos (um termo aprendido passa a valer na segunda vez). Últimos 7 dias: <b>' + j.revisao.revisadas + '</b> revisadas, <b>' + j.revisao.corrigidas + '</b> corrigidas. Memória de manchetes: <b>' + j.memoria.formatos + '</b> formatos, usados <b>' + (j.memoria.usos || 0) + '</b> vezes sem gastar IA.</p>'
+          + '<p class="d" style="margin:0 0 6px">Se quiser, adicione um termo (opcional):</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px"><input id="gl-en" placeholder="em inglês" style="flex:1;min-width:120px"><input id="gl-pt" placeholder="em português" style="flex:1;min-width:120px"><button type="button" id="gl-add" style="width:auto;margin:0;padding:8px 14px">Adicionar</button></div>'
+          + (j.termos.length ? '<table style="width:100%;font-size:13px;border-collapse:collapse">' + j.termos.map(function(t){ return '<tr style="border-top:1px solid var(--border)"><td style="padding:4px">' + e(t.en) + '</td><td style="padding:4px">' + e(t.pt) + '</td><td class="d" style="padding:4px">' + e(orig[t.origem] || t.origem) + (t.origem === 'auto' ? ' (' + t.vezes + 'x' + (t.vezes < 2 ? ', ainda não vale' : '') + ')' : '') + '</td><td style="padding:4px;text-align:right"><a href="#" data-apagar="' + e(t.en) + '">apagar</a></td></tr>'; }).join('') + '</table>' : '<p class="d">Nenhum termo ainda. A revisão automática vai preenchendo.</p>');
+        document.getElementById('gl-add').addEventListener('click', function(){
+          var en = document.getElementById('gl-en').value, pt = document.getElementById('gl-pt').value; if (!en.trim() || !pt.trim()) return;
+          fetch('/api/admin/ia-glossario', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ en: en, pt: pt }) }).then(carregar);
+        });
+        box.querySelectorAll('[data-apagar]').forEach(function(a){ a.addEventListener('click', function(ev){ ev.preventDefault();
+          fetch('/api/admin/ia-glossario', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ en: a.getAttribute('data-apagar'), apagar: true }) }).then(carregar);
+        }); });
+      }).catch(function(){ document.getElementById('ia-gl').innerHTML = '<p class="vazio">Não foi possível carregar.</p>'; });
+    }
+    cx.addEventListener('toggle', function(){ if (cx.open) carregar(); });
+  }
+  iaGlossario();
   // proteção do cadastro contra robôs (Turnstile, 16/11/2026): as duas chaves são coladas aqui pelo Dante
   function tsAdm(){
     var el = document.getElementById('ts-adm'); if (!el) return;
