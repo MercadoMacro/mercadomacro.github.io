@@ -19,3 +19,14 @@ test('vitrine nova: sem script dentro da página e sem traço de cotação indis
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>/);
   assert.doesNotMatch(html + js, /onclick=|indisponíveis no momento|em preparação/);
 });
+test('vitrine nova: perfis abrem telas que existem no tour', () => {
+  const telas = [...html.matchAll(/data-tela="(\w+)"/g)].map((m) => m[1]);
+  assert.ok(telas.length >= 10);
+  for (const t of telas) assert.match(js, new RegExp(`\\['${t}', '`), t);
+});
+test('vitrine nova: Jade com respostas reais e preço por dia do mesmo lugar', () => {
+  const s = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(s, /p === '\/api\/publico\/jade'/);
+  assert.match(s, /apiAssistente\(req, env, \{ id: 0, admin: 1/);
+  assert.ok(html.includes('<!--PORDIA-->'));
+});

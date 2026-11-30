@@ -580,6 +580,12 @@ export function menorPorMes(cartao = false) {
     .map((p) => Math.round(((cartao && p.valorCartao) || p.valor) / p.meses));
   return reais(Math.min(...v));
 }
+// vitrine nova (30/11/2026): o menor preço por dia, para comparar com um cafezinho
+export function menorPorDia(cartao = false) {
+  const v = Object.values(PLANOS).filter((p) => !p.oculto && p.meses && !(p.soCartao && !cartao))
+    .map((p) => ((cartao && p.valorCartao) || p.valor) / p.meses);
+  return reais(Math.ceil(Math.min(...v) / 30));
+}
 export function perguntasVitrine(cartao = false) {
   // sem preços na página inicial por enquanto (15/11/2026, pedido do Dante): eles aparecem depois do cadastro e em /planos
   return [

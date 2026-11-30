@@ -468,4 +468,64 @@
   }
   document.querySelectorAll('img[data-src]').forEach(function (im) { if (im.closest('#tour-img')) return; lazy(im, function () { im.src = im.dataset.src; }); });
   lazy($('phone'), function () { var c = new Image(); c.onload = function () { $('phone').style.backgroundImage = 'url(/vitrine/fotos/celular.jpg)'; }; c.src = '/vitrine/fotos/celular.jpg'; });
+  /* ---------------- perfis: a ferramenta abre a tela de verdade ---------------- */
+  document.querySelectorAll('[data-tela]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var i = -1; TOUR.forEach(function (t, k) { if (t[0] === b.dataset.tela) i = k; });
+      if (i < 0) return;
+      mexeu = true; perto = true; ir(i);
+      $('por-dentro').scrollIntoView({ behavior: reduz ? 'auto' : 'smooth', block: 'start' });
+    });
+  });
+
+  /* ---------------- momento da economia: leitura de uma linha com os números reais ---------------- */
+  var ibovMes = null;
+  fetch(RAW + 'historico/fechamentos.json').then(okJson).then(function (d) {
+    var l = (d.s || {})['^BVSP'] || [];
+    if (l.length < 2) return;
+    var u = l[l.length - 1], alvo = new Date(Date.parse(u[0]) - 30 * 864e5).toISOString().slice(0, 10), base = null;
+    l.forEach(function (x) { if (x[0] <= alvo) base = x; });
+    if (base) ibovMes = (u[1] / base[1] - 1) * 100;
+    momento();
+  }).catch(function () {});
+  function momento() {
+    var m = macro, partes = [], chips = [];
+    if (m.selic) { partes.push(m.selic.v >= 12 ? 'juros <em>altos</em>' : m.selic.v >= 8 ? 'juros <em>moderados</em>' : 'juros <em>baixos</em>'); chips.push(['Selic', num(m.selic.v, 2) + '%']); }
+    if (m.ipca) { partes.push(m.ipca.v > 4.5 ? 'inflação <em>acima do teto da meta</em>' : m.ipca.v > 3 ? 'inflação <em>acima do centro da meta</em>' : 'inflação <em>na meta</em>'); chips.push(['IPCA 12 meses', num(m.ipca.v, 2) + '%']); }
+    if (m.selic && m.ipca) chips.push(['Juro real aproximado', num(m.selic.v - m.ipca.v, 1) + '%']);
+    if (m.fluxoMes) { partes.push('estrangeiro <em>' + (m.fluxoMes.v >= 0 ? 'comprando' : 'vendendo') + '</em> na B3 no mês'); chips.push(['Estrangeiro no mês', bi(m.fluxoMes.v)]); }
+    if (ibovMes != null) { partes.push('Ibovespa <em>' + (ibovMes >= 0 ? 'em alta' : 'em queda') + '</em> em 30 dias'); chips.push(['Ibovespa em 30 dias', pct(ibovMes)]); }
+    if (partes.length < 2) return;
+    var t = partes.slice(0, -1).join(', ') + ' e ' + partes[partes.length - 1];
+    $('momento-txt').innerHTML = t.charAt(0).toUpperCase() + t.slice(1) + '.';
+    $('momento-chips').innerHTML = chips.map(function (c) { return '<li>' + esc(c[0]) + '<b>' + esc(c[1]) + '</b></li>'; }).join('');
+  }
+  var desenharMacro0 = desenharMacro;
+  desenharMacro = function () { desenharMacro0(); momento(); };
+
+  /* ---------------- Jade: respostas de verdade, geradas com os dados do dia ---------------- */
+  function md(t) {
+    var linhas = esc(String(t || '')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n+/), out = '', lista = false;
+    linhas.forEach(function (l) {
+      var it = l.match(/^\s*(?:[-*•]|\d+\.)\s+(.*)$/);
+      if (it) { if (!lista) { out += '<ul>'; lista = true; } out += '<li>' + it[1] + '</li>'; return; }
+      if (lista) { out += '</ul>'; lista = false; }
+      if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>';
+    });
+    return out + (lista ? '</ul>' : '');
+  }
+  fetch('/api/publico/jade').then(okJson).then(function (j) {
+    var it = (j.itens || []).filter(function (x) { return x.p && x.r; });
+    if (!it.length) throw new Error();
+    $('jade-q').innerHTML = it.map(function (x, i) { return '<li><button type="button" role="tab" aria-selected="' + (i === 0) + '" data-j="' + i + '">' + esc(x.p) + '</button></li>'; }).join('');
+    function mostra(i) {
+      $('jade-q').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', +b.dataset.j === i); });
+      $('jade-r').innerHTML = '<div class="nv-msg-p">' + esc(it[i].p) + '</div><div class="nv-msg-r curta"><span class="quem">Jade</span>' + md(it[i].r) + '</div><button type="button" class="nv-mais">Ler a resposta inteira</button>';
+      var r = $('jade-r').querySelector('.nv-msg-r'), b = $('jade-r').querySelector('.nv-mais');
+      if (r.scrollHeight <= 330) { r.classList.remove('curta'); b.remove(); } else b.onclick = function () { r.classList.remove('curta'); b.remove(); };
+    }
+    $('jade-q').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) mostra(+b.dataset.j); });
+    mostra(0);
+    if (j.ts) $('jade-f').textContent = 'Respostas reais da Jade, geradas em ' + new Date(j.ts).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + new Date(j.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' com os dados do terminal. Conteúdo informativo, não é recomendação.';
+  }).catch(function () { $('jade').hidden = true; });
 })();
