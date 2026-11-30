@@ -3320,7 +3320,8 @@ const JS_ADMIN = `(function(){
     fetch('/api/admin/historico?id=' + id, { credentials: 'same-origin' }).then(function(r){ if (!r.ok) throw r; return r.json(); }).then(function(j){
       var u = j.usuario, ev = [];
       ev.push({ q: u.criado, t: 'Pediu acesso (cadastro)' });
-      if (u.ultimo_acesso) ev.push({ q: u.ultimo_acesso, t: 'Último acesso ao site' });
+      // 30/11/2026: usava só o último login (ultimo_acesso); quem continua logado aparecia parado no dia do login. Agora o mais recente entre login e uso (visto)
+      if (ultimo(u)) ev.push({ q: ultimo(u), t: 'Último acesso ao site' });
       j.pagamentos.forEach(function(p){
         ev.push({ q: p.criado, t: 'Gerou o Pix do plano ' + esc(p.nome_plano) + ' (' + reais(p.valor) + ')' + (p.enviado ? '' : ' · ' + (STP[p.status] || p.status)), c: 'pg' });
       });
@@ -3351,7 +3352,7 @@ const JS_ADMIN = `(function(){
   var num = function(c){ return (c / 100).toFixed(2).replace('.', ','); };
   document.getElementById('csv-pessoas').addEventListener('click', function(){
     baixarCsv('pessoas', ['Nome', 'E-mail', 'Celular', 'Situação', 'Plano', 'Válido até', 'Cadastro', 'Último acesso'], US.filter(function(u){ return !u.admin; }).map(function(u){
-      return [u.nome, u.email, u.celular ? celFmt(u.celular) : '', SIT[u.status] || u.status, plano(u), u.expira ? dia(u.expira) : (u.status === 'ativo' ? 'sem validade' : ''), dia(u.criado), u.ultimo_acesso ? data(u.ultimo_acesso) : ''];
+      return [u.nome, u.email, u.celular ? celFmt(u.celular) : '', SIT[u.status] || u.status, plano(u), u.expira ? dia(u.expira) : (u.status === 'ativo' ? 'sem validade' : ''), dia(u.criado), ultimo(u) ? data(ultimo(u)) : ''];
     }));
   });
   document.getElementById('csv-pags').addEventListener('click', function(){
