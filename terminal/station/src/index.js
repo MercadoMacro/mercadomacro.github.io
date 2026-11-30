@@ -158,6 +158,9 @@ export default {
       if (p === '/sitemap.xml') return await naBorda(req, ctx, async () => texto(await sitemap(env), 'application/xml'));
       if (p === '/api/publico/selic') return await respostaSelic(req, ctx);
       if (p === '/api/publico/serie') return await serieCincoDias(req, ctx);
+      // 30/11/2026: vitrine nova em prévia, aberta mesmo para quem está logado (para o Dante aprovar)
+      if ((p === '/vitrine-nova' || p === '/vitrine-nova/') && navegacao(req)) return await paginaEntrar(req, env, true, true);
+      if (p === '/api/publico/curva') return await curvaResumo(ctx);
       if (p === '/api/publico/passe-chave') return json(await chavePublicaPasse(env), 200, { 'Cache-Control': 'public, max-age=3600' });
       // 27/11/2026 (SEO): dólar, Ibovespa, Selic e CDI hoje
       if (Object.hasOwn(PAGINAS_HOJE, p)) return await naBorda(req, ctx, () => paginaHoje(req, env, p));
@@ -351,7 +354,8 @@ async function naBorda(req, ctx, gerar) {
   const u = new URL(req.url);
   // 28/11/2026: o filtro de editoria do Jornal (?secao=) é outra página; os demais parâmetros (utm, de=terminal) não mudam a página
   const sec = u.searchParams.get('secao');
-  const chave = new Request(u.origin + u.pathname + (sec ? '?secao=' + encodeURIComponent(sec) : ''));
+  // 30/11/2026: /jornal/hoje.json?ultimas=1 (vitrine nova) também é outra resposta
+  const chave = new Request(u.origin + u.pathname + (sec ? '?secao=' + encodeURIComponent(sec) : '') + (u.searchParams.get('ultimas') === '1' ? (sec ? '&' : '?') + 'ultimas=1' : ''));
   const salvo = await caches.default.match(chave);
   if (salvo) return salvo;
   const r = await gerar();
@@ -2710,6 +2714,26 @@ async function serieCincoDias(req, ctx) {
   } catch (e) { return json({ erro: 'Fonte indisponível.' }, 502); }
 }
 
+// curva prefixada do Tesouro para a vitrine (30/11/2026): só o último dia e o de um mês antes, em vez do arquivo inteiro (400 KB)
+async function curvaResumo(ctx) {
+  const chave = new Request('https://cache.local/curva-resumo-v3');
+  const hit = await caches.default.match(chave);
+  if (hit) return hit;
+  try {
+    const r = await fetch('https://raw.githubusercontent.com/MercadoMacro/mercadomacro.github.io/main/terminal/historico/curva.json', { cf: { cacheTtl: 3600, cacheEverything: true } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = (await r.json()).dias || {}, ks = Object.keys(d).sort();
+    if (!ks.length) throw new Error('vazio');
+    const pre = (k) => (d[k] || []).filter((x) => /Prefixado/.test(x[0])).map((x) => [Number(String(x[2]).slice(-4)), x[1]]).sort((a, b) => a[0] - b[0]).filter((x, i, l) => !i || x[0] !== l[i - 1][0]);
+    const hoje = ks[ks.length - 1], alvo = new Date(Date.parse(hoje) - 30 * 864e5).toISOString().slice(0, 10);
+    const mes = ks.filter((k) => k <= alvo).pop();
+    const br = (k) => k ? k.slice(8, 10) + '/' + k.slice(5, 7) : null;
+    const out = new Response(JSON.stringify({ hoje: pre(hoje), mes: mes ? pre(mes) : [], dataHoje: br(hoje), dataMes: br(mes) }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=1800' } });
+    ctx.waitUntil(caches.default.put(chave, out.clone()));
+    return out;
+  } catch (e) { return json({ erro: 'Fonte indisponível.' }, 502); }
+}
+
 // destino do ?volta= só vale se continuar neste site ("/\\x", "/<tab>/x" e parecidos viram outro site no navegador)
 function voltaSegura(v, base) {
   try {
@@ -2719,18 +2743,20 @@ function voltaSegura(v, base) {
   } catch (_) { return '/'; }
 }
 
-async function paginaEntrar(req, env, jaSemLogin) {
-  if (!jaSemLogin) {
+// 30/11/2026: nova = vitrine nova em prévia (/vitrine-nova, fora do Google), com os mesmos planos, perguntas e proteção do cadastro
+async function paginaEntrar(req, env, jaSemLogin, nova = false) {
+  if (!jaSemLogin && !nova) {
     // já logado (ativo ou com o acesso vencido): vai direto para onde o link pedia (ex.: botão Ver os planos do e-mail)
     const v = new URL(req.url).searchParams.get('volta') || '';
     const destino = voltaSegura(v, req.url);
     if (await usuarioDaSessao(req, env)) return redirect(destino);
     if (destino !== '/' && (await contaDaSessao(req, env))) return redirect(destino);
   }
-  const r = await env.ASSETS.fetch(new Request(new URL('/vitrine/', req.url)));
+  const r = await env.ASSETS.fetch(new Request(new URL(nova ? '/vitrine/nova' : '/vitrine/', req.url)));
   let corpo = await r.text();
+  corpo = corpo.replace('<!--ROBOTS-->', nova ? 'noindex, nofollow' : 'index, follow, max-image-preview:large');
   // o estilo vai dentro da página: o navegador desenha sem esperar outro arquivo
-  const m = corpo.match(/<link rel="stylesheet" href="(\/vitrine\/vitrine\.css[^"]*)">/);
+  const m = corpo.match(/<link rel="stylesheet" href="(\/vitrine\/(?:vitrine|nova)\.css[^"]*)">/);
   if (m) {
     const css = await env.ASSETS.fetch(new Request(new URL(m[1], req.url)));
     if (css.ok) { const texto = await css.text(); corpo = corpo.replace(m[0], () => '<style>' + texto + '</style>'); }

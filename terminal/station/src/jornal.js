@@ -701,7 +701,11 @@ ${canal}`;
   if (p === '/jornal/hoje.json') {
     const agora = Date.now(), br = new Date(agora - 3 * 3600e3);
     const inicio = Date.UTC(br.getUTCFullYear(), br.getUTCMonth(), br.getUTCDate()) + 3 * 3600e3;
-    const rs = (await env.DB.prepare("SELECT slug, tipo, secao, titulo, linha_fina, publicado FROM jornal WHERE status = 'publicada' AND publicado >= ? ORDER BY publicado ASC LIMIT 6").bind(inicio).all()).results;
+    // ?ultimas=1 (vitrine nova, 30/11/2026): as 4 últimas publicadas, de qualquer dia, da mais nova para a mais velha
+    const ultimas = new URL(req.url).searchParams.get('ultimas') === '1';
+    const rs = (ultimas
+      ? await env.DB.prepare("SELECT slug, tipo, secao, titulo, linha_fina, publicado FROM jornal WHERE status = 'publicada' ORDER BY publicado DESC LIMIT 4").all()
+      : await env.DB.prepare("SELECT slug, tipo, secao, titulo, linha_fina, publicado FROM jornal WHERE status = 'publicada' AND publicado >= ? ORDER BY publicado ASC LIMIT 6").bind(inicio).all()).results;
     const itens = rs.map((r) => ({ slug: r.slug, tipo: TIPOS[r.tipo] || r.tipo, secao: r.secao, titulo: r.titulo, linha_fina: r.linha_fina, publicado: r.publicado }));
     return new Response(JSON.stringify({ itens }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
   }
