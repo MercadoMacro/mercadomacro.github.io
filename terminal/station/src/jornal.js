@@ -97,6 +97,12 @@ export function lerMateria(texto, ms) {
     .filter((x) => /^https?:\/\//i.test(x.link || ''));
   return { secao: SECOES.includes(j.secao) ? j.secao : 'Mercados', titulo: titulo.slice(0, 120), linha_fina: linha.slice(0, 260), paragrafos: pars, fontes, impacto: lerImpacto(j.impacto) };
 }
+// abertura que trata o pregão de hoje como se já tivesse começado
+export function aberturaFalaDoPregao(m) {
+  const t = [m.titulo, m.linha_fina, ...(m.paragrafos || [])].join(' ');
+  return /\b(ibovespa|bolsa brasileira|b3|ibov)\b[^.]{0,40}\b(abre|abriu|opera|operava|inicia o pregão|começa o dia)\b/i.test(t)
+    || /\b(abre|abriu)\s+(em|o dia em)\s+(alta|baixa|queda)\b/i.test(m.titulo);
+}
 // 28/11/2026: selo "Impacto: Bolsa ↑ · Dólar ↓ · Juros ↓" (só alta/queda; o resto é ignorado)
 export function lerImpacto(x) {
   const o = {};
@@ -122,12 +128,14 @@ export function dadosParaFechamento(d) {
 
 // quadro "Números do terminal" guardado com a matéria (valores do momento em que ela foi escrita)
 const CASAS = { dolar: 3, tnx: 3, euro: 3, ibov: 0, btc: 0 };
-export function quadroDosDados(d, rotulo) {
+export function quadroDosDados(d, rotulo, abertura = false) {
   const itens = Object.entries(d?.cards || {}).filter(([, c]) => c && c.v != null && isFinite(c.v))
-    .map(([k, c]) => ({ nome: String(c.nome || k), v: Number(c.v), ch: c.ch != null && isFinite(c.ch) ? Number(c.ch) : null, cas: CASAS[k] ?? 2 })).slice(0, 12);
+    .map(([k, c]) => ({ k, nome: String(c.nome || k), v: Number(c.v), ch: c.ch != null && isFinite(c.ch) ? Number(c.ch) : null, cas: CASAS[k] ?? 2, dia: c.dia || null })).slice(0, abertura ? 20 : 12);
   const acoes = (l) => (Array.isArray(l) ? l : []).filter((a) => a && a.t && isFinite(a.ch)).slice(0, 5).map((a) => ({ t: String(a.t), ch: Number(a.ch) }));
   if (!itens.length) return null;
-  return { rotulo, itens, altas: acoes(d.altas), baixas: acoes(d.baixas) };
+  // 30/11/2026: na abertura o quadro vira o "Panorama antes da abertura", com a agenda de hoje
+  const ag = abertura ? (d.agendaCanal && d.agendaCanal.length ? d.agendaCanal : d.agenda || []).slice(0, 10).map((a) => ({ hora: a.hora, pais: a.pais, titulo: a.titulo, proj: a.proj || '' })) : null;
+  return { rotulo, itens, altas: acoes(d.altas), baixas: acoes(d.baixas), ...(abertura ? { abertura: true, agenda: ag } : {}) };
 }
 
 export const MODELO_RESERVA = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
@@ -157,7 +165,7 @@ export async function gerarMateria(env, tipo, { agora = Date.now(), chave = null
   if (tipo === 'abertura' || tipo === 'tema') {
     // 23/11/2026: o assunto do dia também recebe os números de agora (e guarda o quadro com a matéria)
     const d = await deps.dadosAbertura(env).catch(() => null);
-    if (d) { if (tipo === 'abertura') dados = dadosParaManha(d); else dados = dadosParaFechamento({ ...d, pregaoDia: 'agora' }).replace(/^Fechamento do pregão de agora/, `Números do terminal às ${horaBR(agora)}`); quadro = quadroDosDados(d, tipo === 'abertura' ? 'Como os mercados chegam ao dia' : `Números do terminal às ${horaBR(agora)}`); }
+    if (d) { if (tipo === 'abertura') dados = dadosParaManha(d); else dados = dadosParaFechamento({ ...d, pregaoDia: 'agora' }).replace(/^Fechamento do pregão de agora/, `Números do terminal às ${horaBR(agora)}`); quadro = quadroDosDados(d, tipo === 'abertura' ? 'Panorama antes da abertura' : `Números do terminal às ${horaBR(agora)}`, tipo === 'abertura'); }
   }
   if (tipo === 'fechamento') {
     const d = await deps.dadosFechamento(env);
@@ -169,7 +177,10 @@ export async function gerarMateria(env, tipo, { agora = Date.now(), chave = null
   const hoje = (await env.DB.prepare("SELECT titulo FROM jornal WHERE criado >= ? AND status != 'recusada'").bind(agora - 14 * 3600000).all()).results.map((r) => r.titulo);
   const pedido = [
     `Tipo de matéria: ${{
-      abertura: 'ABERTURA. Como os mercados chegam ao dia (Ásia, Europa, futuros dos EUA, dólar, commodities), o que pesa no Brasil e a agenda de hoje com horários. Título sobre o fato mais forte da manhã.',
+      abertura: 'ABERTURA. Como os mercados chegam ao dia (Ásia, Europa, futuros dos EUA, dólar, commodities), o que pesa no Brasil e a agenda de hoje com horários. Título sobre o fato mais forte da manhã. '
+        + 'ATENÇÃO: esta matéria sai às 8h15, ANTES da abertura da B3 (10h) e do mercado de câmbio. O Ibovespa e o dólar dos dados são do FECHAMENTO do pregão anterior: '
+        + 'escreva "o Ibovespa fechou a sexta (ou o último pregão) em..." e nunca que o Ibovespa abre, abriu, opera, sobe ou cai hoje. O título não pode afirmar direção do Ibovespa hoje. '
+        + 'Na agenda, cite só os eventos da lista "Agenda de hoje" dos dados, com o horário dela; não acrescente indicadores que não estejam lá.',
       tema: 'ASSUNTO DO DIA. Escolha o assunto mais importante para o mercado brasileiro nas manchetes abaixo, de preferência um que apareça em várias fontes, e explique o que aconteceu, por que importa e o que vem pela frente.',
       fechamento: 'FECHAMENTO. Como fechou o pregão: Ibovespa, dólar, juros, bolsas de Nova York, commodities, maiores altas e baixas e o que explicou o dia segundo as manchetes.',
     }[tipo]}`,
@@ -183,8 +194,17 @@ export async function gerarMateria(env, tipo, { agora = Date.now(), chave = null
   // a matéria sai pela IA da Cloudflare (Llama 3.3 70B). Você aprova do mesmo jeito; o modelo fica anotado na matéria
   if (!r.ok && env.AI) r = await reservaCloudflare(env, pedido).catch((e) => ({ ok: false, erro: r.erro + ' · reserva: ' + e.message }));
   if (!r.ok) return { erro: r.erro || 'a IA não respondeu' };
-  const m = lerMateria(r.texto, ms);
+  let m = lerMateria(r.texto, ms);
   if (!m) return { erro: 'a IA respondeu fora do formato' };
+  // 30/11/2026: a abertura de 30/11 saiu como "Ibovespa abre em baixa" às 8h15, antes de a B3 abrir. Agora isso volta para a IA
+  // uma vez com o aviso; se insistir, a matéria não é gravada (melhor sem abertura que com um fato falso)
+  if (tipo === 'abertura' && aberturaFalaDoPregao(m)) {
+    const r2 = await escreverIA(env, pedido + '\n\nSua versão anterior disse que o Ibovespa abriu ou está operando hoje. Isso é falso: a B3 ainda não abriu. Reescreva.', INSTRUCOES_JORNAL, 60000);
+    const m2 = r2.ok ? lerMateria(r2.texto, ms) : null;
+    if (!m2 || aberturaFalaDoPregao(m2)) return { erro: 'a abertura falou do pregão de hoje antes de a B3 abrir' };
+    m = m2; r = r2;
+  }
+  if (tipo === 'abertura') m.impacto = null;
   let slug = `${dia}-${slugify(m.titulo)}`;
   if (await env.DB.prepare('SELECT 1 FROM jornal WHERE slug = ?').bind(slug).first()) slug += '-' + String(agora).slice(-4);
   const ins = await env.DB.prepare(`INSERT OR IGNORE INTO jornal (slug, chave, tipo, secao, titulo, linha_fina, corpo, fontes, status, criado, modelo, dados, impacto)
@@ -396,6 +416,11 @@ section.cta-capa b{color:#fff}section.cta-capa div:first-child{max-width:640px}s
 .quadro{border-top:2px solid var(--tinta);margin:26px 0;font:14px/1.45 Inter,system-ui,sans-serif}
 .quadro h2,.leia h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:10px 0 8px}
 .quadro table{width:100%;border-collapse:collapse}.quadro th,.quadro td{padding:6px 4px;border-bottom:1px solid var(--fio);text-align:right;font-variant-numeric:tabular-nums}
+.pan{border:1px solid var(--fio);border-top:3px solid var(--tinta);border-radius:6px;margin:18px 0 22px;padding:12px 14px;font:14px/1.45 Inter,system-ui,sans-serif}
+.pan h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 10px}.pan h3{font-size:12px;margin:0 0 4px;color:var(--cinza);text-transform:uppercase;letter-spacing:.06em}
+.pgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 18px}.pan table{width:100%;border-collapse:collapse}
+.pan th,.pan td{padding:4px 2px;border-bottom:1px solid var(--fio);text-align:right;font-variant-numeric:tabular-nums}.pan th{text-align:left;font-weight:500}
+.pag{margin-top:12px}.pag ul{margin:0;padding-left:18px}.pag li{margin:3px 0}.pag span{color:var(--cinza)}.pan .qn{color:var(--cinza);font-size:12.5px;margin:10px 0 0}.pan .qn a{text-decoration:underline}
 .quadro th{text-align:left;font-weight:600}.quadro .qa{margin:10px 0 0}.quadro .qn{color:var(--cinza);font-size:12.5px;margin:10px 0 0}.quadro .qn a{text-decoration:underline}
 .leia{border-top:2px solid var(--tinta);margin:26px 0;font:15px/1.4 Inter,system-ui,sans-serif}.leia ul{margin:0;padding:0}.leia li{list-style:none;padding:8px 0;border-bottom:1px solid var(--fio)}.leia li a{font:700 17px/1.3 Georgia,serif}
 .fontes{font:14px/1.5 Inter,system-ui,sans-serif;border-top:2px solid var(--tinta);padding-top:12px;margin-top:26px}
@@ -495,6 +520,20 @@ export function graficoHtml(g) {
 }
 const num = (v, c) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
 const varp = (ch) => (ch == null ? '' : `<span class="${ch >= 0 ? 'up' : 'dn'}">${ch > 0 ? '+' : ''}${num(ch, 2)}%</span>`);
+const GRUPOS_PAN = [['Brasil', ['ibov', 'ewz', 'dolar']], ['Estados Unidos', ['spf', 'nqf', 'dowf', 'tnx', 'dxy']], ['Europa', ['stoxx', 'dax', 'ftse']],
+  ['Ásia', ['nikkei', 'hsi', 'xangai']], ['Commodities e cripto', ['brent', 'ouro', 'btc']]];
+const DOM = (d) => (d ? `${Number(d.slice(8, 10))}/${d.slice(5, 7)}` : '');
+// 30/11/2026: panorama da abertura, no topo da matéria: os mercados por região e a agenda de hoje
+export function panoramaHtml(q) {
+  if (!q || !q.abertura || !Array.isArray(q.itens)) return '';
+  const por = Object.fromEntries(q.itens.map((i) => [i.k, i]));
+  const linha = (i) => `<tr><th scope="row">${esc(i.k === 'ibov' || i.k === 'dolar' ? `${i.nome}${i.dia ? ` (fech. ${DOM(i.dia)})` : ''}` : i.nome)}</th><td>${num(i.v, i.cas ?? 2)}</td><td>${varp(i.ch)}</td></tr>`;
+  const grupos = GRUPOS_PAN.map(([g, ks]) => { const l = ks.map((k) => por[k]).filter(Boolean); return l.length ? `<div class="pgr"><h3>${esc(g)}</h3><table><tbody>${l.map(linha).join('')}</tbody></table></div>` : ''; }).join('');
+  const ag = Array.isArray(q.agenda) ? q.agenda : [];
+  return `<section class="pan sans"><h2>${esc(q.rotulo || 'Panorama antes da abertura')}</h2><div class="pgs">${grupos}</div>
+<div class="pag"><h3>Agenda de hoje</h3>${ag.length ? `<ul>${ag.map((a) => `<li><b>${esc(a.hora)}</b> ${esc(a.pais)}: ${esc(a.titulo)}${a.proj ? ` <span>(projeção ${esc(a.proj)})</span>` : ''}</li>`).join('')}</ul>` : '<p>Sem eventos de alto impacto no Brasil e nos EUA.</p>'}</div>
+<p class="qn">A B3 abre às 10h; Ibovespa e dólar são do último fechamento. Futuros e bolsas lá fora no momento da matéria, com variação contra o fechamento anterior. <a href="/indicadores-hoje">Ver indicadores de agora</a></p></section>`;
+}
 export function quadroHtml(q) {
   if (!q || !Array.isArray(q.itens) || !q.itens.length) return '';
   const acoes = (t, l) => (l && l.length ? `<p class="qa"><b>${t}:</b> ${l.map((a) => `${esc(a.t)} ${varp(a.ch)}`).join(' · ')}</p>` : '');
@@ -603,11 +642,11 @@ export function paginaMateria(m, previa = false, outras = []) {
     author: { '@type': 'Organization', name: 'Redação Mercado Macro', url: `${SITE}/jornal/sobre` },
     publisher: { '@type': 'NewsMediaOrganization', name: 'Mercado Macro', url: SITE, publishingPrinciples: `${SITE}/jornal/sobre`, logo: { '@type': 'ImageObject', url: `${SITE}/logo-mercado-macro.png` } } };
   const corpo = `<article class="mat">${previa ? '<div class="previa">Prévia: esta matéria ainda não foi publicada.</div>' : ''}
-<p class="kick">${esc(etiqueta(m))}${m.tipo === 'tema' ? '' : ` · ${esc(m.secao)}`}</p><h1>${esc(tituloLimpo(m.titulo))}</h1><p class="lf">${esc(m.linha_fina)}</p>${seloImpacto(m)}
+<p class="kick">${esc(etiqueta(m))}${m.tipo === 'tema' ? '' : ` · ${esc(m.secao)}`}</p><h1>${esc(tituloLimpo(m.titulo))}</h1><p class="lf">${esc(m.linha_fina)}</p>${seloImpacto(m)}${m.dados && m.dados.abertura ? panoramaHtml(m.dados) : ''}
 <img class="foto" src="${imagem.replace(SITE, '')}" alt="" width="1200" height="630" decoding="async" fetchpriority="high">
 <p class="assin">Por <b>Redação Mercado Macro</b> · ${esc(dataCurta(quando))}${mudou ? ` · atualizado ${esc(dataCurta(mudou))}` : ''} · ${minutosLeitura(m)} min de leitura<br>Texto produzido com apoio de inteligência artificial a partir dos dados do terminal e de notícias de vários veículos, e revisado antes de publicar. <a href="/jornal/sobre">Como fazemos</a></p>
 <div class="corpo">${corpoComLinks(m.corpo, m.graficos)}</div>
-${quadroHtml(m.dados)}
+${m.dados && m.dados.abertura ? '' : quadroHtml(m.dados)}
 ${m.fontes.length ? `<section class="fontes"><h2>Fontes</h2><ul>${m.fontes.map((f) => `<li>${esc(f.f)}: <a href="${esc(f.link)}" rel="noopener nofollow" target="_blank">${esc(f.t)}</a></li>`).join('')}</ul></section>` : ''}
 <div class="part"><a href="https://wa.me/?text=${enc(m.titulo + ' ' + url)}" target="_blank" rel="noopener">Compartilhar no WhatsApp</a><a href="https://t.me/share/url?url=${enc(url)}&amp;text=${enc(m.titulo)}" target="_blank" rel="noopener">Telegram</a><a href="https://twitter.com/intent/tweet?url=${enc(url)}&amp;text=${enc(m.titulo)}" target="_blank" rel="noopener">X</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}" target="_blank" rel="noopener">LinkedIn</a></div>
 <div class="cta"><b>Acompanhe o mercado ao vivo</b>Cotações, notícias traduzidas na hora, agenda econômica e a Jade, assistente de IA, num só terminal. Teste grátis por 48 horas, sem cartão.<br><a href="/entrar?origem=jornal">Testar grátis</a></div>
