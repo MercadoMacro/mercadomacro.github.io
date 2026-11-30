@@ -5,13 +5,36 @@
    O gasto é estimado pelo tamanho do texto (a IA não devolve a conta): ~4 letras por pedaço de texto em inglês. */
 
 export const LIMITE_DIA = 9000;
-// modelos e quanto cada um gasta, em neurônios por milhão de pedaços de texto (tabela de preços da Cloudflare)
+// modelos e quanto cada um gasta, em neurônios por milhão de pedaços de texto (tabela de preços da Cloudflare, 29/11/2026)
 export const MODELOS = {
-  m2m: { id: '@cf/meta/m2m100-1.2b', ent: 31050, sai: 31050 },
-  llama: { id: '@cf/meta/llama-3.1-8b-instruct-fast', ent: 4119, sai: 34868 },
+  m2m: { id: '@cf/meta/m2m100-1.2b', ent: 31050, sai: 31050, nome: 'M2M100 (tradutor simples)' },
+  llama: { id: '@cf/meta/llama-3.1-8b-instruct-fast', ent: 4119, sai: 34868, nome: 'Llama 3.1 8B (o atual até 29/11)' },
+  // 29/11/2026: candidatos maiores, comparados no admin antes de trocar
+  gemma4: { id: '@cf/google/gemma-4-26b-a4b-it', ent: 9091, sai: 27273, nome: 'Gemma 4 26B (Google)', esforco: true },
+  mistral: { id: '@cf/mistralai/mistral-small-3.1-24b-instruct', ent: 31876, sai: 50488, nome: 'Mistral Small 3.1 24B' },
+  gptoss: { id: '@cf/openai/gpt-oss-120b', ent: 31818, sai: 68182, nome: 'GPT-OSS 120B (OpenAI)', esforco: true },
+  llama70: { id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', ent: 26668, sai: 204805, nome: 'Llama 3.3 70B' },
 };
 export const MODELO_PADRAO = 'llama';
-
+export const MODELOS_TESTE = ['llama', 'gemma4', 'mistral', 'gptoss', 'llama70'];
+const LOTE = 8; // notícias por chamada (cada uma com manchete e trecho); lotes maiores o modelo se perde mais
+// o modelo escolhido no admin fica na config; sem escolha, o padrão
+export async function modeloAtual(env) {
+  try { const r = await env.DB.prepare("SELECT valor FROM config WHERE chave = 'traducao_modelo'").first(); return r && MODELOS[r.valor] ? r.valor : MODELO_PADRAO; } catch (e) { return MODELO_PADRAO; }
+}
+// a resposta muda de formato conforme o modelo (Workers AI antigo, Chat Completions ou Responses)
+export function textoDaResposta(r) {
+  if (!r) return '';
+  if (typeof r === 'string') return r;
+  if (typeof r.response === 'string') return r.response;
+  if (typeof r.result?.response === 'string') return r.result.response;
+  const c = r.choices?.[0]?.message?.content;
+  if (typeof c === 'string') return c;
+  if (typeof r.output_text === 'string') return r.output_text;
+  if (Array.isArray(r.output)) return r.output.filter((o) => o.type === 'message').flatMap((o) => o.content || []).map((x) => x.text || '').join('\n');
+  return '';
+}
+const limpaTit = (t) => String(t || '').replace(/^FinancialJuice:\s*/i, '').trim();
 const pedacos = (t) => Math.ceil(String(t || '').length / 4);
 const hojeUTC = () => new Date().toISOString().slice(0, 10);
 
@@ -69,30 +92,51 @@ export async function traduzir(env, textos, modelo = MODELO_PADRAO) {
     + '"public debt" ou "government debt" = dívida pública; "two more rate hikes" = mais duas altas de juros; o Fed é masculino (o Fed, do Fed). '
     + 'Escreva sempre em português do Brasil, nunca de Portugal (varejo e não retalho; ações e não acções; Irã e não Irão; econômico e não económico; fato e não facto). '
     + 'Estilo de manchete: direto, sem acrescentar palavras, sem ponto final no fim; em português só a primeira palavra e os nomes próprios começam com maiúscula (não copie as maiúsculas do inglês). '
+    + 'Fidelidade: traduza exatamente o que está escrito, sem acrescentar nem tirar informação, sem explicar e sem trocar um nome por outro (Tehran = Teerã, não Irã); '
+    + 'mantenha "expectedly" (como esperado) e "unexpectedly" (inesperadamente). '
+    + 'Mais termos: "supply concerns" = preocupações com a oferta; "mixed" (preços, bolsas) = sem direção única; "steady" = estável; "core" (inflação, CPI) = núcleo; '
+    + '"fiscal year" / "fiscal 2027" = ano fiscal / ano fiscal de 2027; "labour and management" ou "unions and companies" = sindicatos e empresas; '
+    + '"AI" = IA; "pound" ou "sterling" = a libra (feminino); "reverse repo" = operação compromissada reversa; "composite PMI" = PMI composto; '
+    + '"manufacturing PMI" = PMI industrial; "non-manufacturing PMI" = PMI de serviços; "actual X (forecast Y, previous Z)" = X (previsão: Y; anterior: Z); '
+    + '"technical recession" = recessão técnica; "rebound" = recuperação; "wage talks" = negociações salariais. '
+    + 'Quando a manchete começa com "Fulano (cargo): frase" ou "Cargo Fulano: frase", traduza no formato "Fulano (cargo): frase", sem "afirma que" '
+    + '(ex.: "BoJ Governor Ueda: inflation may exceed 3%" = "Ueda (BoJ): inflação pode passar de 3%"). '
     + 'Responda só com as traduções, uma por linha, com o mesmo número na frente, sem comentários.';
-  const r = await env.AI.run(M.id, { messages: [{ role: 'system', content: sistema }, { role: 'user', content: linhas }], max_tokens: Math.min(4000, 60 + pedacos(linhas) * 2), temperature: 0.1 });
-  const resp = String(r && (r.response ?? r.result?.response) || '');
+  const pedido = { messages: [{ role: 'system', content: sistema }, { role: 'user', content: linhas }], max_tokens: Math.min(6000, 200 + pedacos(linhas) * 2), temperature: 0.1 };
+  if (M.esforco) pedido.reasoning_effort = 'low'; // modelos que pensam antes: pensar pouco (o pensamento também é cobrado)
+  const r = await env.AI.run(M.id, pedido);
+  const resp = textoDaResposta(r);
   const mapa = {};
   resp.split('\n').forEach((l) => { const m = l.match(/^\s*(\d+)[.)]\s*(.+)$/); if (m) mapa[+m[1]] = m[2].trim(); });
   // sem ponto final quando o original não tinha (manchete)
   const out = textos.map((t, i) => { let x = t ? mapa[i + 1] || '' : ''; if (x && !/[.!?]$/.test(String(t).trim())) x = x.replace(/\.$/, ''); return x; });
-  const ent = pedacos(sistema) + pedacos(linhas);
-  return { textos: out, neuronios: custo(modelo, ent, pedacos(resp)) };
+  // gasto: pelo que a IA informa (inclui o pensamento), ou estimado pelo tamanho do texto
+  const u = r && r.usage, ent = u?.prompt_tokens ?? u?.input_tokens ?? (pedacos(sistema) + pedacos(linhas)), sai = u?.completion_tokens ?? u?.output_tokens ?? pedacos(resp);
+  return { textos: out, neuronios: custo(modelo, ent, sai) };
 }
 
-// admin: 20 manchetes em inglês recentes, traduzidas pelos dois modelos, para comparar (não guarda nada)
+// admin (29/11/2026): as mesmas 8 notícias recentes em inglês (manchete e trecho, como no dia a dia) traduzidas por
+// cada modelo candidato, com o gasto e a projeção por dia. Não guarda nada.
 export async function testeAdmin(env, fontesBR) {
-  const r = await env.DB.prepare(`SELECT titulo, fonte FROM noticias_hist WHERE dia >= date('now', '-1 day') AND fonte NOT IN (${fontesBR.map(() => '?').join(',')}) ORDER BY data DESC LIMIT 20`)
+  const r = await env.DB.prepare(`SELECT titulo, resumo, fonte FROM noticias_hist WHERE dia >= date('now', '-2 day') AND fonte NOT IN (${fontesBR.map(() => '?').join(',')}) ORDER BY data DESC LIMIT 40`)
     .bind(...fontesBR).all();
-  const tit = (r.results || []).map((x) => x.titulo);
-  const fontes = (r.results || []).map((x) => x.fonte);
+  // varia as fontes: no máximo 3 de cada
+  const porFonte = {}, itens = [];
+  for (const x of r.results || []) { porFonte[x.fonte] = (porFonte[x.fonte] || 0) + 1; if (porFonte[x.fonte] <= 3 && itens.length < LOTE) itens.push(x); }
+  const textos = [];
+  itens.forEach((x) => { textos.push(limpaTit(x.titulo)); textos.push(String(x.resumo || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400)); });
+  const sem = await env.DB.prepare("SELECT SUM(itens) AS itens, COUNT(*) AS dias FROM ia_uso WHERE dia >= date('now', '-7 day') AND dia < date('now')").first().catch(() => null);
+  const porDia = sem && sem.dias ? sem.itens / sem.dias : 1000;
   const res = {};
-  for (const m of Object.keys(MODELOS)) {
+  for (const m of MODELOS_TESTE) {
     const t0 = Date.now();
-    try { const t = await traduzir(env, tit, m); res[m] = { textos: t.textos, neuronios: Math.round(t.neuronios), ms: Date.now() - t0 }; }
-    catch (e) { res[m] = { erro: String(e.message || e).slice(0, 200) }; }
+    try {
+      const t = await traduzir(env, textos, m);
+      res[m] = { nome: MODELOS[m].nome, titulos: itens.map((x, k) => paraBrasil(t.textos[k * 2], x.titulo, true)), trechos: itens.map((x, k) => paraBrasil(t.textos[k * 2 + 1], x.resumo)),
+        neuronios: Math.round(t.neuronios), porDia: Math.round(t.neuronios / itens.length * porDia), ms: Date.now() - t0 };
+    } catch (e) { res[m] = { nome: MODELOS[m].nome, erro: String(e.message || e).slice(0, 200) }; }
   }
-  return { originais: tit, fontes, res };
+  return { originais: itens.map((x) => limpaTit(x.titulo)), fontes: itens.map((x) => x.fonte), porDia: Math.round(porDia), atual: await modeloAtual(env), limite: LIMITE_DIA, res };
 }
 
 /* 17/11/2026: a IA às vezes ainda escreve como em Portugal ("Irão", "zona euro", "económico", "a Fed") e trocou
@@ -107,8 +151,12 @@ const PT_BR = [
   ['a Fed', 'o Fed'], ['da Fed', 'do Fed'], ['na Fed', 'no Fed'], ['pela Fed', 'pelo Fed'], ['à Fed', 'ao Fed'],
   // 19/11/2026: palavras do inglês que a IA às vezes deixa sem traduzir ("acima de Lows de mais de um ano")
   ['lows', 'mínimas'], ['highs', 'máximas'],
+  // 29/11/2026: termos que a IA deixava em inglês ou errava
+  ['AI', 'IA'], ['do IA', 'da IA'], ['o IA', 'a IA'], ['inflação de core', 'núcleo da inflação'], ['core', 'núcleo'], ['recesseção', 'recessão'],
+  ['O Libra britânico', 'A libra esterlina'], ['libra britânico', 'libra esterlina'], ['O Libra', 'A libra'], ['o libra', 'a libra'], ['do libra', 'da libra'], ['repós reversos', 'compromissadas reversas'], ['repos reversos', 'compromissadas reversas'],
 ];
-const PT_BR_RE = PT_BR.map(([de, para]) => [new RegExp(`(?<![\\p{L}])${de}(?![\\p{L}])`, 'giu'), para]);
+const SO_MAIUSC = new Set(['AI', 'core']); // casa só como está escrito ("Core Scientific" é nome de empresa)
+const PT_BR_RE = PT_BR.map(([de, para]) => [new RegExp(`(?<![\\p{L}])${de}(?![\\p{L}])`, SO_MAIUSC.has(de) ? 'gu' : 'giu'), para]);
 const igualCaixa = (orig, novo) => (orig[0] === orig[0].toUpperCase() && orig[0] !== orig[0].toLowerCase() ? novo[0].toUpperCase() + novo.slice(1) : novo);
 /* 19/11/2026: manchete em inglês vem com Todas As Palavras Maiúsculas e a IA às vezes copia ("O Ouro Pega Fôlego, Mas
    Fica Acima..."). Em português só a primeira letra e os nomes próprios. Quando a tradução está nesse formato, a palavra
@@ -147,7 +195,6 @@ export function paraBrasil(pt, original = '', titulo = false) {
 
 /* ---------- uso no site: a lista de notícias sai com tituloPt e trechoPt ---------- */
 export const FONTES_BR = new Set(['Valor Econômico', 'InfoMoney', 'Investing.com BR', 'ADVFN BR', 'Notícia Brasil', 'BeInCrypto BR', 'Cointelegraph BR', 'Google News', 'Money Times', 'InvestNews', 'Valor Investe', 'Bloomberg Línea', 'Suno', 'BMC News', 'Invezz', 'Notícias Agrícolas', 'Folha', 'O Antagonista', 'Poder360', 'G1 Política', 'Agência Brasil']);
-const limpaTit = (t) => String(t || '').replace(/^FinancialJuice:\s*/i, '').trim();
 let traduzindo = false;
 
 // põe as traduções guardadas na lista e, em segundo plano, traduz as que faltam (no máximo 36 por vez)
@@ -180,17 +227,18 @@ export async function aplicarTraducoes(env, ctx, lista) {
 }
 
 async function traduzirPendentes(env, itens) {
-  for (let i = 0; i < itens.length; i += 12) {
+  const modelo = await modeloAtual(env);
+  for (let i = 0; i < itens.length; i += LOTE) {
     const uso = await usoHoje(env);
     if (uso.neuronios >= LIMITE_DIA) return; // limitador: acabou a cota do dia
-    const lote = itens.slice(i, i + 12);
+    const lote = itens.slice(i, i + LOTE);
     const textos = [];
     lote.forEach((n) => { textos.push(limpaTit(n.titulo)); textos.push(String(n.trecho || '').replace(/\s+/g, ' ').trim()); });
-    const r = await traduzir(env, textos, MODELO_PADRAO);
+    const r = await traduzir(env, textos, modelo);
     const agora = Date.now(), st = [];
     lote.forEach((n, k) => {
       const tit = r.textos[k * 2], tre = r.textos[k * 2 + 1];
-      if (tit) st.push(env.DB.prepare('INSERT OR REPLACE INTO traducao_ia (id, titulo, trecho, modelo, ts, orig) VALUES (?, ?, ?, ?, ?, ?)').bind(n.id, tit.slice(0, 400), (tre || '').slice(0, 600), MODELO_PADRAO, agora, chaveOrig(n.titulo)));
+      if (tit) st.push(env.DB.prepare('INSERT OR REPLACE INTO traducao_ia (id, titulo, trecho, modelo, ts, orig) VALUES (?, ?, ?, ?, ?, ?)').bind(n.id, tit.slice(0, 400), (tre || '').slice(0, 600), modelo, agora, chaveOrig(n.titulo)));
     });
     if (st.length) await env.DB.batch(st);
     await somarUso(env, r.neuronios, st.length);
