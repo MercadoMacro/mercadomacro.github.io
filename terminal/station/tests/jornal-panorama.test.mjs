@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { aberturaFalaDoPregao, panoramaHtml, quadroDosDados } from '../src/jornal.js';
+
+test('abertura que diz que a bolsa abriu é pega', () => {
+  assert.ok(aberturaFalaDoPregao({ titulo: 'Ibovespa abre em baixa e exterior avança de olho no Boletim Focus', linha_fina: '', paragrafos: [] }));
+  assert.ok(aberturaFalaDoPregao({ titulo: 'Bolsas sobem lá fora', linha_fina: '', paragrafos: ['O Ibovespa opera em queda nesta manhã.'] }));
+  assert.ok(!aberturaFalaDoPregao({ titulo: 'Bolsas sobem no exterior antes do Focus', linha_fina: 'x', paragrafos: ['O Ibovespa fechou a sexta em leve baixa de 0,13%, aos 176.573 pontos, enquanto o dólar opera estável.'] }));
+});
+test('panorama por região com a agenda', () => {
+  const d = { cards: { ibov: { nome: 'Ibovespa', v: 176573, ch: -0.13, dia: '2026-11-27' }, spf: { nome: 'S&P 500 futuro', v: 7340, ch: 0.54 }, nikkei: { nome: 'Nikkei (Japão)', v: 52000, ch: 2.32 }, brent: { nome: 'Petróleo Brent', v: 88.76, ch: 0.81 } },
+    agendaCanal: [{ hora: '08:25', pais: 'BR', titulo: 'Boletim Focus', proj: '' }] };
+  const q = quadroDosDados(d, 'Panorama antes da abertura', true);
+  const h = panoramaHtml(JSON.parse(JSON.stringify(q)));
+  assert.match(h, /Ibovespa \(fech\. 27\/11\)/);
+  assert.match(h, /Estados Unidos/); assert.match(h, /Ásia/); assert.match(h, /Commodities e cripto/);
+  assert.match(h, /08:25<\/b> BR: Boletim Focus/);
+  assert.doesNotMatch(h, /Europa/); // sem dados da Europa, o grupo some
+  assert.equal(panoramaHtml(quadroDosDados(d, 'x')), ''); // quadro comum não vira panorama
+});
