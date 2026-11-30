@@ -1572,7 +1572,7 @@ async function apiAdmin(req, env, acao, eu) {
       // por assinante: hoje e ontem (a aba atual pode ter sido aberta antes da meia-noite)
       const ontem = new Date(Date.parse(diaBrasilia() + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
       await garantirAparelho(env);
-      const pp = await env.DB.prepare('SELECT p.usuario_id id, u.nome, u.visto, u.aparelho, p.dia, p.aba, p.n, p.ultimo FROM uso_pessoa p JOIN usuarios u ON u.id = p.usuario_id WHERE p.dia >= ?').bind(ontem).all();
+      const pp = await env.DB.prepare('SELECT p.usuario_id id, u.nome, u.visto, u.aparelho, u.status, p.dia, p.aba, p.n, p.ultimo FROM uso_pessoa p JOIN usuarios u ON u.id = p.usuario_id WHERE p.dia >= ?').bind(ontem).all();
       return json({ hoje: diaBrasilia(), nomes: ABAS_USO, linhas: r.results, pessoas: pp.results });
     } catch (e) {
       return json({ hoje: diaBrasilia(), nomes: ABAS_USO, linhas: [], pessoas: [] });
@@ -3046,7 +3046,7 @@ const JS_ADMIN = `(function(){
   function pessoasUso(j){
     var raiz = document.getElementById('uso-pessoas'), P = {}, nomes = j.nomes || {};
     (j.pessoas || []).forEach(function(l){
-      var p = P[l.id] || (P[l.id] = { nome: l.nome, visto: l.visto, aparelho: l.aparelho, aba: null, ult: '', abas: {}, tot: 0 });
+      var p = P[l.id] || (P[l.id] = { nome: l.nome, visto: l.visto, aparelho: l.aparelho, status: l.status, aba: null, ult: '', abas: {}, tot: 0 });
       if (l.ultimo > p.ult) { p.ult = l.ultimo; p.aba = l.aba; }
       if (l.dia === j.hoje) { p.abas[l.aba] = (p.abas[l.aba] || 0) + l.n; p.tot += l.n; }
     });
@@ -3059,7 +3059,7 @@ const JS_ADMIN = `(function(){
       + '<div class="mmw"><table class="mm lista-cel"><thead><tr><th>Assinante</th><th>Aparelho</th><th>Está em</th><th>Aberturas hoje</th><th>Abas que abriu hoje</th></tr></thead><tbody>'
       + L.map(function(p){
           var on = online(p), ab = Object.keys(p.abas).sort(function(a, b){ return p.abas[b] - p.abas[a]; });
-          return '<tr><td data-l="Assinante"><span class="v">' + esc(p.nome) + '</span></td><td data-l="Aparelho"><span class="v">' + aparelho(p.aparelho) + '</span></td><td data-l="Está em"><span class="v">' + (on ? '<span style="color:var(--pos,#16c784)">●</span> <b>' + esc(nomes[p.aba] || p.aba || '—') + '</b>' : '<span style="color:var(--text-3)">saiu · última: ' + esc(nomes[p.aba] || '—') + ' ' + quando(p.ult) + '</span>') + '</span></td><td data-l="Aberturas hoje"><span class="v">' + (p.tot || 0) + '</span></td><td data-l="Abas hoje"><span class="v">'
+          return '<tr><td data-l="Assinante"><span class="v">' + esc(p.nome) + (p.status === 'bloqueado' || p.status === 'recusado' ? ' <span style="color:var(--neg,#ef4444);font-size:12px">(' + (p.status === 'bloqueado' ? 'bloqueado' : 'recusado') + ', sem acesso)</span>' : '') + '</span></td><td data-l="Aparelho"><span class="v">' + aparelho(p.aparelho) + '</span></td><td data-l="Está em"><span class="v">' + (on ? '<span style="color:var(--pos,#16c784)">●</span> <b>' + esc(nomes[p.aba] || p.aba || '—') + '</b>' : '<span style="color:var(--text-3)">saiu · última: ' + esc(nomes[p.aba] || '—') + ' ' + quando(p.ult) + '</span>') + '</span></td><td data-l="Aberturas hoje"><span class="v">' + (p.tot || 0) + '</span></td><td data-l="Abas hoje"><span class="v">'
             + (ab.length ? ab.map(function(a){ return esc(nomes[a] || a) + ' <b>' + p.abas[a] + '</b>'; }).join(' · ') : '—') + '</span></td></tr>';
         }).join('') + '</tbody></table></div>';
   }
