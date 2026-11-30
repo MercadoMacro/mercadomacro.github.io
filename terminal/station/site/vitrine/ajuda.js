@@ -29,7 +29,7 @@
   const topo = criar('header', 'mmh-head');
   const nome = criar('div');
   const titulo = criar('h2', '', 'Ajuda Mercado Macro'); titulo.id = 'mm-ajuda-titulo';
-  const descricao = criar('p', '', 'Respostas prontas · sem inteligência artificial'); descricao.id = 'mm-ajuda-descricao';
+  const descricao = criar('p', '', 'Respostas rápidas sobre o terminal'); descricao.id = 'mm-ajuda-descricao';
   nome.append(titulo, descricao);
   const fechar = botao('×', 'mmh-close'); fechar.setAttribute('aria-label', 'Fechar ajuda');
   topo.append(nome, fechar);
