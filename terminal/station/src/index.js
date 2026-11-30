@@ -2717,7 +2717,9 @@ async function serieCincoDias(req, ctx) {
 
 // Jade na vitrine nova (30/11/2026): três perguntas fixas respondidas pela própria Jade com os dados do dia, guardadas na
 // config (jade_vitrine) e refeitas no máximo uma vez a cada 20 horas, quando alguém abre a vitrine. Respostas reais, não escritas à mão
-const JADE_VITRINE = ['Como está o mercado hoje?', 'O que a curva de juros está dizendo agora?', 'O investidor estrangeiro está comprando ou vendendo na B3?'];
+// 30/11/2026: "O que a curva de juros está dizendo?" saiu (a Jade respondeu que não tinha os dados); resposta que admite falta de dado não entra
+const JADE_VITRINE = ['Como está o mercado hoje?', 'O que mexeu com o dólar hoje?', 'O investidor estrangeiro está comprando ou vendendo na B3?'];
+const JADE_SEM_DADO = /não (traz|tenho|encontrei|há dados|consigo|está disponível|disponho)|sem (os )?dados|acesse a aba/i;
 async function jadeVitrine(env, ctx) {
   const c = await config(env).catch(() => ({}));
   let v = null;
@@ -2735,7 +2737,7 @@ async function gerarJadeVitrine(env, ctx) {
     const r = await apiAssistente(req, env, { id: 0, admin: 1, nome: 'Vitrine' }, false, fontes).catch(() => null);
     if (!r || !r.ok) return null;
     const t = (r.headers.get('Content-Type') || '').includes('json') ? (await r.json()).resposta : await r.text();
-    return t && String(t).trim().length > 40 ? { p, r: String(t).trim().slice(0, 3000) } : null;
+    return t && String(t).trim().length > 40 && !JADE_SEM_DADO.test(t) ? { p, r: String(t).trim().slice(0, 3000) } : null;
   }))).filter(Boolean);
   if (itens.length) await salvarConfig(env, { jade_vitrine: JSON.stringify({ ts: Date.now(), itens }) });
 }
