@@ -360,7 +360,8 @@ export function suspeita(en, pt) {
   return r;
 }
 
-const REVISORES = ['gemma4', 'mistral', 'gptoss', 'llama70'];
+// 30/11/2026: na primeira rodada o Gemma 4 não devolveu o JSON e o Mistral revisou bem; Mistral primeiro
+const REVISORES = ['mistral', 'gptoss', 'llama70'];
 // o resultado da última revisão fica na config (revisao_ia), para o admin e para achar falhas
 export async function revisarTraducoes(env) {
   let res;
