@@ -94,6 +94,8 @@ export default {
       if (mUtc === 30 && hUtc === 22) ctx.waitUntil(conferirRobos(env).catch((e) => console.error('conferir robôs:', e.message)));
       // Jornal Mercado Macro: 8h15, 12h30, 15h30 e 18h45 (Brasília) em dia útil, só com o jornal ligado no /admin
       ctx.waitUntil(rodadaJornal(env, quando, diaUtil).catch((e) => console.error('jornal:', e.message)));
+      // 30/11/2026: e-mails avulsos postos na fila (config fila_emails) saem a cada 15 minutos
+      ctx.waitUntil(enviarFilaEmails(env).catch((e) => console.error('fila de e-mails:', e.message)));
       // 29/11/2026: a cada hora (aos 45 min) um modelo maior revê as traduções suspeitas e ensina o glossário (src/traducao-ia.js)
       if (mUtc === 45 && env.AI) ctx.waitUntil(import('./traducao-ia.js').then((m) => m.revisarTraducoes(env)).catch((e) => console.error('revisão das traduções:', e.message)));
       if (quando.getUTCMinutes() !== 15) return;
@@ -1925,6 +1927,24 @@ ${tg ? `<p style="font-size:14px;border-top:1px solid #e5e7eb;padding-top:14px">
   });
   const j = await r.json().catch(() => ({}));
   return r.ok ? { ok: true } : { ok: false, erro: j.message || ('HTTP ' + r.status) };
+}
+// fila de e-mails avulsos (30/11/2026): avisos pontuais a uma pessoa, como conta suspensa. Cada item:
+// { para, nome, assunto, paragrafos: [], botao, link, nota, uid }. O resultado fica em config fila_emails_res e na linha do tempo
+async function enviarFilaEmails(env) {
+  const r = await env.DB.prepare("SELECT valor FROM config WHERE chave = 'fila_emails'").first().catch(() => null);
+  let fila = [];
+  try { fila = JSON.parse(r?.valor || '[]'); } catch (e) { fila = []; }
+  if (!Array.isArray(fila) || !fila.length) return;
+  await env.DB.prepare("DELETE FROM config WHERE chave = 'fila_emails'").run();
+  const req = new Request('https://mercadomacro.com.br/'), res = [];
+  for (const m of fila.slice(0, 20)) {
+    if (!m || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m.para || '') || !Array.isArray(m.paragrafos)) { res.push({ para: m && m.para, ok: false, erro: 'item inválido' }); continue; }
+    const e = await enviarEmail(env, req, { para: m.para, nome: m.nome, assunto: String(m.assunto || 'Mercado Macro').slice(0, 120), paragrafos: m.paragrafos.map(String),
+      botao: m.botao || 'Abrir o Mercado Macro', link: m.link || 'https://mercadomacro.com.br', nota: m.nota || '' }).catch((x) => ({ ok: false, erro: x.message }));
+    res.push({ para: m.para, ...e });
+    if (m.uid && e.ok) await env.DB.prepare('INSERT INTO historico (usuario_id, quando, texto) VALUES (?, ?, ?)').bind(m.uid, new Date().toISOString(), ('E-mail enviado: ' + (m.assunto || '')).slice(0, 300)).run().catch(() => {});
+  }
+  await env.DB.prepare("INSERT INTO config (chave, valor) VALUES ('fila_emails_res', ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor").bind(JSON.stringify({ ts: new Date().toISOString(), res })).run();
 }
 function emailLiberado(env, req, nome, email, teste = false, validade = null) {
   const ate = validade ? ' Ele vale até ' + new Date(validade).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + '; depois, é só escolher um plano em ' + siteDe(req) + '/assinar para continuar.' : '';
