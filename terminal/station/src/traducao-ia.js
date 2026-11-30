@@ -360,8 +360,16 @@ export function suspeita(en, pt) {
   return r;
 }
 
-const REVISORES = ['gemma4', 'mistral', 'gptoss'];
+const REVISORES = ['gemma4', 'mistral', 'gptoss', 'llama70'];
+// o resultado da última revisão fica na config (revisao_ia), para o admin e para achar falhas
 export async function revisarTraducoes(env) {
+  let res;
+  try { res = await revisarTraducoes0(env); } catch (e) { res = { revisadas: 0, motivo: 'erro: ' + String(e.message || e).slice(0, 200) }; }
+  res.ts = Date.now();
+  await env.DB.prepare("INSERT INTO config (chave, valor) VALUES ('revisao_ia', ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor").bind(JSON.stringify(res)).run().catch(() => {});
+  return res;
+}
+async function revisarTraducoes0(env) {
   await tabelas(env);
   const uso = await usoHoje(env);
   if (uso.neuronios >= LIMITE_DIA * 0.75) return { revisadas: 0, motivo: 'cota' }; // a revisão usa só a sobra da cota
@@ -377,6 +385,7 @@ export async function revisarTraducoes(env) {
     + 'Quando a correção envolver um termo do mercado que pode se repetir, informe o par em "termos" (inglês em minúsculas, até 4 palavras). '
     + 'Responda só com JSON: {"itens":[{"n":1,"pt":"tradução final","termos":[["supply concerns","preocupações com a oferta"]]}]}';
   let r = null, usado = null;
+  const erros = {};
   for (const m of REVISORES) {
     try {
       const M = MODELOS[m];
@@ -388,9 +397,9 @@ export async function revisarTraducoes(env) {
       const u = out && out.usage;
       r = { itens: j.itens, neuronios: custo(m, u?.prompt_tokens ?? pedacos(sistema + linhas), u?.completion_tokens ?? pedacos(txt)) };
       usado = m; break;
-    } catch (e) { /* tenta o próximo revisor */ }
+    } catch (e) { erros[m] = String(e.message || e).slice(0, 160); /* tenta o próximo revisor */ }
   }
-  if (!r) return { revisadas: 0, motivo: 'revisor indisponível' };
+  if (!r) return { revisadas: 0, motivo: 'revisor indisponível', erros };
   const st = [], agora = Date.now();
   let mudou = 0;
   for (const x of r.itens) {
@@ -411,7 +420,7 @@ export async function revisarTraducoes(env) {
   if (st.length) await env.DB.batch(st);
   await somarUso(env, r.neuronios, 0);
   cacheGl = null;
-  return { revisadas: itens.length, corrigidas: mudou, revisor: usado, neuronios: Math.round(r.neuronios) };
+  return { revisadas: itens.length, corrigidas: mudou, revisor: usado, neuronios: Math.round(r.neuronios), erros };
 }
 
 // admin: o glossário (os aprendidos e os do Dante) e o que a revisão fez
