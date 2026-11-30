@@ -263,7 +263,8 @@ export async function paginaFechamentoPublico(req, env, ctx, p, dadosFechamento,
   const ant = i >= 0 ? dias[i + 1] : null, prox = i > 0 ? dias[i - 1] : null;
   const nav = `<div class="nav"><span>${ant ? `<a href="${BASE}/${ant}">← Fechamento de ${ddmmaaaa(ant)}</a>` : ''}</span><span>${prox ? `<a href="${BASE}/${prox}">Fechamento de ${ddmmaaaa(prox)} →</a>` : ''}</span></div>`;
   const rt = resumoTitulo(d);
-  const titulo = `Fechamento do mercado ${ddmmaaaa(resto)}${rt ? `: ${rt}` : ''} | Mercado Macro`;
+  // 30/11/2026 (Search Console): as buscas são "ibovespa 23/10/2026", "dólar em 21/10/2026"; o título começa pelo que se procura
+  const titulo = rt ? `${rt} em ${ddmmaaaa(resto)} | Fechamento do mercado` : `Ibovespa e dólar em ${ddmmaaaa(resto)} | Fechamento do mercado`;
   const pub = new Date(resto + 'T21:00:00Z').toISOString();
   return resposta(pagina({
     titulo, descricao: resumoGoogle(paragrafo(d)), canonico: `${SITE}${BASE}/${resto}`,
