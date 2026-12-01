@@ -53,8 +53,25 @@ const EVENTOS = [
   [/^FOMC Minutes/i, 'Ata do Fomc'], [/^Copom Minutes/i, 'Ata do Copom'], [/^Fed Chair (.+) Speech/i, 'Discurso do presidente do Fed, $1'], [/^ECB President (.+) Speech/i, 'Discurso da presidente do BCE, $1'],
   [/^Unemployment Rate/i, 'Taxa de desemprego'], [/^Caged|^Net Payrolls|Formal Job Creation/i, 'Caged (empregos formais)'], [/^Focus/i, 'Boletim Focus'],
 ];
+// calendário em português (Investing BR, desde 12/2026): "(Oct)" vira "(out)", "(Mensal)" vira "(no mês)" etc.
+const MES_EN = { Jan: 'jan', Feb: 'fev', Mar: 'mar', Apr: 'abr', May: 'mai', Jun: 'jun', Jul: 'jul', Aug: 'ago', Sep: 'set', Oct: 'out', Nov: 'nov', Dec: 'dez' };
+export function eventoPtBr(s) {
+  return String(s || '').replace(/\((Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\)/g, (m, x) => `(${MES_EN[x]})`)
+    .replace(/\(Q([1-4])\)/g, '($1º tri)').replace(/\(Mensal\)/gi, '(no mês)').replace(/\(Anual\)/gi, '(em 12 meses)').replace(/\(Trimestral\)/gi, '(no trimestre)')
+    .replace(/\bde do\b/g, 'do').replace(/^PIB do Brasil/i, 'PIB').replace(/\s+/g, ' ').trim();
+}
+// valores do calendário: "-55,000B" -> "−55 bi", "77,50K" -> "77,5 mil", "7,490M" -> "7,49 mi"; o resto fica como veio
+export function valorPt(v) {
+  const m = String(v || '').trim().match(/^(-?)(\d+(?:,\d+)?)\s*([KMB])$/i);
+  if (!m) return String(v || '').trim();
+  const n = Number(m[2].replace(',', '.'));
+  const txt = n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  return (m[1] ? '−' : '') + txt + { K: ' mil', M: ' mi', B: ' bi' }[m[3].toUpperCase()];
+}
+// fica de fora da agenda: posição de especuladores (CFTC), que sai toda sexta e não é dado da economia
+export const AGENDA_FORA = /posi[çc][õo]es l[íi]quidas de especuladores|\bCFTC\b/i;
 export function eventoPt(t) {
-  const s = String(t || '').trim();
+  const s = eventoPtBr(String(t || '').trim());
   for (const [re, pt] of EVENTOS) {
     if (re.test(s)) {
       const resto = s.replace(re, '').trim();
@@ -337,10 +354,10 @@ ${fonte('Mercado Macro, com dados do calendário econômico (Investing.com e Tra
 // agenda em tabela (01/12/2026): hora, país, evento, projeção e anterior; os de maior impacto em negrito
 export function tabelaAgenda(ag, diasAg, nomeDia, pais) {
   const linhasT = diasAg.map((d) => {
-    const ev = ag.eventos.filter((e) => e[0] === d);
+    const ev = ag.eventos.filter((e) => e[0] === d && !AGENDA_FORA.test(e[3]));
     const cab = `<tr class="gr"><td colspan="5">${esc(nomeDia(d))}</td></tr>`;
     if (!ev.length) return cab + '<tr><td colspan="5" class="vz">Sem eventos de alto impacto.</td></tr>';
-    return cab + ev.map((e) => `<tr${e[6] === 'alto' ? ' class="alto"' : ''}><td>${esc(e[1])}</td><td>${esc(pais[e[2]] || e[2])}</td><td>${esc(eventoPt(e[3]))}</td><td>${esc(e[4] || '—')}</td><td>${esc(e[5] || '—')}</td></tr>`).join('');
+    return cab + ev.map((e) => `<tr${e[6] === 'alto' ? ' class="alto"' : ''}><td>${esc(e[1])}</td><td>${esc(pais[e[2]] || e[2])}</td><td>${esc(eventoPt(e[3]))}</td><td>${esc(valorPt(e[4]) || '—')}</td><td>${esc(valorPt(e[5]) || '—')}</td></tr>`).join('');
   }).join('');
   return `<table class="t ag2"><tr><th>Hora</th><th>País</th><th>Evento</th><th>Projeção</th><th>Anterior</th></tr>${linhasT}</table><p class="aviso" style="margin-top:6px">Em negrito, os eventos de maior impacto. Projeção: mediana do mercado no calendário econômico.</p>`;
 }

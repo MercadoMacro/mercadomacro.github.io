@@ -70,3 +70,12 @@ test('semanal: tópicos com os números finais', async () => {
   assert.match(t[0], /176\.573 pontos/); assert.match(t[0], /melhor desempenho/);
   assert.match(t[1], /147 pb/); assert.match(t[2], /S&P 500 \+5,6%/);
 });
+test('semanal: agenda em português com meses, períodos e valores arrumados', async () => {
+  const { eventoPt, valorPt, AGENDA_FORA } = await import('../src/semanal.js');
+  assert.equal(eventoPt('Produção Industrial (Mensal) (Oct)'), 'Produção Industrial (no mês) (out)');
+  assert.equal(eventoPt('PIB do Brasil (Trimestral) (Q3)'), 'PIB (no trimestre) (3º tri)');
+  assert.equal(eventoPt('PMI de do Setor de Serviços S&P Global (Nov)'), 'PMI do Setor de Serviços S&P Global (nov)');
+  assert.equal(valorPt('-55,000B'), '−55 bi'); assert.equal(valorPt('77,50K'), '77,5 mil'); assert.equal(valorPt('7,490M'), '7,49 mi'); assert.equal(valorPt('0,4%'), '0,4%');
+  assert.match('BRL – Posições líquidas de especuladores no relatório da CFTC', AGENDA_FORA);
+  assert.equal(eventoPt('Non Farm Payrolls'), 'Payroll (vagas fora do setor agrícola)');
+});
