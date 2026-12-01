@@ -229,6 +229,41 @@ def main():
         faltou.append(f'tabela de mercados: só {len(tab)} ativos')
     rel['mercados'] = tab
 
+    # 3c) empresas da semana (01/12/2026): balanços entregues à CVM na semana, proventos aprovados na semana e
+    # data com nesta semana e na seguinte (último dia para ter direito). Arquivos dos robôs da CVM e da B3.
+    ag_b = le('balancos-br/agenda.json', {})
+    emp_b = ag_b.get('empresas', {})
+    ibov = set(ACOES)
+    bal = []
+    for d in ag_b.get('divulgados', []):
+        if not (seg <= str(d.get('data', '')) <= fim):
+            continue
+        e = emp_b.get(str(d.get('cvm'))) or {}
+        res = d.get('res') or {}
+        if not e.get('tickers') or res.get('luc') is None:
+            continue
+        bal.append({'tk': e['tickers'][-1], 'nome': e.get('nome', ''), 'tri': d.get('tri'), 'data': d['data'], 'per': res.get('per'),
+                    'rec': res.get('rec'), 'rec_a': res.get('rec_a'), 'luc': res.get('luc'), 'luc_a': res.get('luc_a'),
+                    'ibov': any(t in ibov for t in e['tickers'])})
+    bal.sort(key=lambda x: (not x['ibov'], -abs(x['luc'] or 0)))
+    pv = le('proventos/agenda.json', {}).get('eventos', [])
+    prox_ini = (date.fromisoformat(seg) + timedelta(days=7)).isoformat()
+    prox_fim = (date.fromisoformat(seg) + timedelta(days=11)).isoformat()
+    def junta(lista):
+        vistos, out = set(), []
+        for e in sorted(lista, key=lambda e: (e.get('tk', '')[:4] not in {a[:4] for a in ibov}, e.get('com') or '', e.get('tk', ''))):
+            k = (e.get('emp'), e.get('tipo'), e.get('valor'), e.get('com'))
+            if k in vistos:
+                continue
+            vistos.add(k)
+            out.append({'tk': e.get('tk'), 'tipo': e.get('tipo'), 'valor': e.get('valor'), 'com': e.get('com'), 'pag': e.get('pag'), 'ibov': e.get('tk') in ibov})
+        return out
+    rel['empresas'] = {
+        'balancos': bal[:12], 'n_balancos': len(bal),
+        'aprovados': junta([e for e in pv if seg <= (e.get('aprov') or '') <= fim])[:12],
+        'datacom': junta([e for e in pv if seg <= (e.get('com') or '') <= prox_fim])[:15],
+    }
+
     # 4) curva do Tesouro: Prefixados e IPCA+ (sem juros semestrais) no fim da semana, uma semana e um mês antes
     cv = le('historico/curva.json', {}).get('dias', {})
     dc = sorted(d for d in cv if d <= fim)
