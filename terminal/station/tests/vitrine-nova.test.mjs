@@ -26,7 +26,8 @@ test('vitrine nova: perfis abrem telas que existem no tour', () => {
 });
 test('vitrine nova: assistente com respostas reais e preço por dia do mesmo lugar', () => {
   const s = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
-  assert.match(s, /p === '\/api\/publico\/jade'/);
-  assert.match(s, /apiAssistente\(req, env, \{ id: 0, admin: 1/);
+  // 30/11/2026: a vitrine não chama a IA (o Dante não quer gasto); a conversa é um exemplo fixo
+  assert.doesNotMatch(s, /api\/publico\/jade/);
+  assert.doesNotMatch(js, /api\/publico\/jade/);
   assert.ok(html.includes('<!--PORDIA-->'));
 });

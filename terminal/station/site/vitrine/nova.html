@@ -33,7 +33,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" data-mm-letra>
 <script src="/vitrine/letras.js?v=1" defer></script>
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="/vitrine/nova.css?v=3">
+<link rel="stylesheet" href="/vitrine/nova.css?v=4">
 <link rel="stylesheet" href="/vitrine/ajuda.css?v=2">
 </head>
 <body>
@@ -66,12 +66,23 @@
       <p>Sem cartão de crédito · Ativa em 1 minuto · Cancele quando quiser</p>
     </div>
 
-    <div class="nv-focos" id="focos" aria-live="polite">
-      <article class="nv-foco" data-s="^BVSP" tabindex="0" aria-label="Ibovespa"><div class="nv-foco-c"><div><span class="nv-r">Ibovespa</span><span class="nv-t">IBOV · B3</span><b class="nv-v"><span class="sk">000.000</span></b></div><div class="nv-foco-d"><span class="nv-ch">—</span><small class="nv-dica">Ver gráfico ▾</small></div></div><div class="nv-foco-x"></div></article>
-      <article class="nv-foco" data-s="BRL=X" tabindex="0" aria-label="Dólar"><div class="nv-foco-c"><div><span class="nv-r">Dólar</span><span class="nv-t">USD/BRL</span><b class="nv-v"><span class="sk">0,0000</span></b></div><div class="nv-foco-d"><span class="nv-ch">—</span><small class="nv-dica">Ver gráfico ▾</small></div></div><div class="nv-foco-x"></div></article>
+    <div class="nv-mosaico" id="mosaico" aria-live="polite">
+      <article class="m-c m-copom"><p class="m-k"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>Próximo Copom</p><b class="m-big" id="m-copom-dias"><span class="sk">00 dias</span></b><small id="m-copom-data">&nbsp;</small><div class="m-pontos" id="m-copom-pontos"></div><p class="m-pe" id="m-copom-prob">&nbsp;</p></article>
+      <article class="m-c m-ibov" data-s="^BVSP"><div class="m-ibov-topo"><div><p class="m-k">Ibovespa · B3</p><b class="m-big" id="m-ibov-v"><span class="sk">000.000</span></b></div><span class="m-ch" id="m-ibov-ch"></span></div><div class="m-graf" id="m-ibov-g"></div><dl class="m-dl" id="m-ibov-dl"></dl><a class="m-manchete" id="m-manchete" href="/jornal"><span>Jornal</span><b>Abertura, meio-dia e fechamento do mercado</b></a></article>
+      <article class="m-c m-fluxo"><p class="m-k"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12h12M4 12V8m4 4V4m4 8V6" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>Estrangeiro na B3</p><b class="m-big" id="m-fluxo-v"><span class="sk">R$ 00 bi</span></b><small id="m-fluxo-s">no mês</small><div class="m-barras" id="m-fluxo-b"></div></article>
+      <article class="m-c m-dolar" data-s="BRL=X"><p class="m-k">Dólar · USD/BRL</p><b class="m-big" id="m-dolar-v"><span class="sk">0,0000</span></b><span class="m-ch" id="m-dolar-ch"></span><div class="m-graf m-graf-p" id="m-dolar-g"></div></article>
+      <article class="m-c m-mapa"><p class="m-k"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1" fill="none" stroke="currentColor"/><rect x="9" y="2" width="5" height="5" rx="1" fill="none" stroke="currentColor"/><rect x="2" y="9" width="5" height="5" rx="1" fill="none" stroke="currentColor"/><rect x="9" y="9" width="5" height="5" rx="1" fill="none" stroke="currentColor"/></svg>Mapa do dia</p><div class="m-tiles" id="m-mapa"></div></article>
     </div>
     <div class="nv-mini" id="mini"></div>
     <p class="nv-fino" id="hora-topo">Dados reais deste momento.</p>
+  </section>
+
+  <!-- números grandes -->
+  <section class="nv-numeros" aria-label="O terminal em números">
+    <div><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 14V5l5-3 5 3v9M6 14v-4h4v4" fill="none" stroke="currentColor" stroke-linejoin="round"/></svg><b id="n-empresas">300+</b><span>empresas da B3 com balanço</span></div>
+    <div><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor"/><path d="M2 6.5h12M5 1.5v3m6-3v3" fill="none" stroke="currentColor" stroke-linecap="round"/></svg><b>20 anos</b><span>de história nos indicadores</span></div>
+    <div><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M1.5 8h13M8 1.5c2 2 2 11 0 13M8 1.5c-2 2-2 11 0 13" fill="none" stroke="currentColor"/></svg><b>12 fontes</b><span>oficiais e de mercado</span></div>
+    <div><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 9h3l2-5 3 9 2-6 1 2h3" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></svg><b>Ao vivo</b><span>Brasil, EUA e Europa</span></div>
   </section>
 
   <!-- 2. faixa de fontes -->
@@ -112,11 +123,11 @@
       <p>Toque numa ferramenta para ver a tela de verdade.</p>
     </div>
     <div class="nv-perfis">
-      <article class="nv-pf"><h3>Acompanha o dia</h3><p>Abre o terminal de manhã e quer bater o olho em tudo: bolsa, dólar, juros e o que está saindo agora.</p><div class="nv-pf-ch"><button type="button" data-tela="mesa">Mesa</button><button type="button" data-tela="mapa">Mapa de calor</button><button type="button" data-tela="noticias">Notícias</button><button type="button" data-tela="mercado">Mercado</button></div></article>
-      <article class="nv-pf"><h3>Investe em empresas</h3><p>Olha balanço, margem, dívida e dividendos antes de comprar uma ação, aqui e nos EUA.</p><div class="nv-pf-ch"><button type="button" data-tela="fundamentos">Fundamentos</button><button type="button" data-tela="calendario">Balanços e proventos</button><button type="button" data-tela="analises">Insiders e 13F</button></div></article>
-      <article class="nv-pf"><h3>Pensa em macro</h3><p>Quer entender juros, inflação, Copom, Fed e para onde vai o dinheiro dos grandes investidores.</p><div class="nv-pf-ch"><button type="button" data-tela="indicadores">Indicadores</button><button type="button" data-tela="analises">Fluxo e CFTC</button><button type="button" data-tela="mesa">Curva de juros</button><button type="button" data-tela="calendario">Agenda econômica</button></div></article>
-      <article class="nv-pf"><h3>Opera opções</h3><p>Monta travas, borboletas e financiamentos e quer ver resultado, gregas e chance de lucro antes de montar.</p><div class="nv-pf-ch"><button type="button" data-tela="opcoes">Montador de estratégias</button><button type="button" data-tela="opcoes">Gregas e cenários</button></div></article>
-      <article class="nv-pf"><h3>Está começando</h3><p>Quer aprender o básico com calma, fazer as contas do próprio dinheiro e tirar dúvidas sem vergonha.</p><div class="nv-pf-ch"><button type="button" data-tela="calculadora">Calculadoras</button><span>Educação com trilhas</span><a href="#ia">Assistente de IA</a></div></article>
+      <article class="nv-pf"><div class="nv-pf-ic"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 9h3l2-5 3 9 2-6 1 2h3" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></svg></span><i aria-hidden="true">↗</i></div><h3>Acompanha o dia</h3><p>Abre o terminal de manhã e quer bater o olho em tudo: bolsa, dólar, juros e o que está saindo agora.</p><div class="nv-pf-ch"><button type="button" data-tela="mesa">Mesa</button><button type="button" data-tela="mapa">Mapa de calor</button><button type="button" data-tela="noticias">Notícias</button><button type="button" data-tela="mercado">Mercado</button></div></article>
+      <article class="nv-pf"><div class="nv-pf-ic"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 14V5l5-3 5 3v9M6 14v-4h4v4" fill="none" stroke="currentColor" stroke-linejoin="round"/></svg></span><i aria-hidden="true">↗</i></div><h3>Investe em empresas</h3><p>Olha balanço, margem, dívida e dividendos antes de comprar uma ação, aqui e nos EUA.</p><div class="nv-pf-ch"><button type="button" data-tela="fundamentos">Fundamentos</button><button type="button" data-tela="calendario">Balanços e proventos</button><button type="button" data-tela="analises">Insiders e 13F</button></div></article>
+      <article class="nv-pf"><div class="nv-pf-ic"><span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M1.5 8h13M8 1.5c2 2 2 11 0 13M8 1.5c-2 2-2 11 0 13" fill="none" stroke="currentColor"/></svg></span><i aria-hidden="true">↗</i></div><h3>Pensa em macro</h3><p>Quer entender juros, inflação, Copom, Fed e para onde vai o dinheiro dos grandes investidores.</p><div class="nv-pf-ch"><button type="button" data-tela="indicadores">Indicadores</button><button type="button" data-tela="analises">Fluxo e CFTC</button><button type="button" data-tela="mesa">Curva de juros</button><button type="button" data-tela="calendario">Agenda econômica</button></div></article>
+      <article class="nv-pf"><div class="nv-pf-ic"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12l4-4 3 2 5-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 4h4v4" fill="none" stroke="currentColor" stroke-linecap="round"/></svg></span><i aria-hidden="true">↗</i></div><h3>Opera opções</h3><p>Monta travas, borboletas e financiamentos e quer ver resultado, gregas e chance de lucro antes de montar.</p><div class="nv-pf-ch"><button type="button" data-tela="opcoes">Montador de estratégias</button><button type="button" data-tela="opcoes">Gregas e cenários</button></div></article>
+      <article class="nv-pf"><div class="nv-pf-ic"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5l6-3 6 3-6 3-6-3zM4 6.5V10c0 1 2 2 4 2s4-1 4-2V6.5" fill="none" stroke="currentColor" stroke-linejoin="round"/></svg></span><i aria-hidden="true">↗</i></div><h3>Está começando</h3><p>Quer aprender o básico com calma, fazer as contas do próprio dinheiro e tirar dúvidas sem vergonha.</p><div class="nv-pf-ch"><button type="button" data-tela="calculadora">Calculadoras</button><span>Educação com trilhas</span><a href="#ia">Assistente de IA</a></div></article>
     </div>
     <div class="nv-cta"><button type="button" class="nv-bt" data-ir="cadastrar">Testar grátis por 48 horas →</button></div>
   </section>
@@ -191,13 +202,20 @@
     <div class="nv-cab">
       <p class="nv-kicker">Inteligência financeira</p>
       <h2>Um assistente de IA que conhece os números de hoje</h2>
-      <p>Feito para entender o mercado, explicar o movimento do dia e buscar os dados por você. As conversas abaixo foram geradas pelo próprio assistente, com os dados do terminal.</p>
+      <p>Feito para entender o mercado, explicar o movimento do dia e buscar os dados por você, dentro do terminal.</p>
     </div>
-    <div class="nv-ia" id="ia-blocos">
-      <article class="nv-ia-b" data-q="0"><div class="nv-ia-t"><p class="nv-b-k">Entende você</p><h3>Pergunte do seu jeito.</h3><p>Em português, com as suas palavras. Não precisa saber o nome do indicador nem o código da ação.</p></div><div class="nv-ia-c"><div class="sk-l"></div></div></article>
-      <article class="nv-ia-b" data-q="1"><div class="nv-ia-t"><p class="nv-b-k">Explica o porquê</p><h3>O movimento, com a causa.</h3><p>Cruza cotações e notícias do momento para explicar o que mexeu com o preço, citando as fontes.</p></div><div class="nv-ia-c"><div class="sk-l"></div></div></article>
-      <article class="nv-ia-b" data-q="2"><div class="nv-ia-t"><p class="nv-b-k">Busca os dados</p><h3>O número certo, com data.</h3><p>Fluxo da B3, indicadores, agenda e balanços: o assistente consulta o terminal e diz de quando é cada dado.</p></div><div class="nv-ia-c"><div class="sk-l"></div></div></article>
-      <article class="nv-ia-b nv-ia-fim"><div class="nv-ia-t"><p class="nv-b-k">Ensina, sem recomendar</p><h3>Para você decidir melhor.</h3><p>Quando o assunto é conceito, cita as aulas da Educação. Explica o mercado; não diz o que comprar ou vender.</p></div></article>
+    <div class="nv-ia2">
+      <ol class="nv-ia-lista" id="ia-lista">
+        <li data-i="0" class="on"><span class="nv-ia-ic" aria-hidden="true">✦</span><div><b>Entende você.</b><p>Pergunte em português, com as suas palavras. Não precisa saber o nome do indicador nem o código da ação.</p></div></li>
+        <li data-i="1"><span class="nv-ia-ic" aria-hidden="true">◎</span><div><b>Explica o porquê.</b><p>Cruza cotações e notícias do momento para explicar o que mexeu com o preço, e diz de onde veio cada informação.</p></div></li>
+        <li data-i="2"><span class="nv-ia-ic" aria-hidden="true">▦</span><div><b>Busca os dados.</b><p>Fluxo da B3, indicadores, agenda e balanços: consulta o terminal e diz de quando é cada número.</p></div></li>
+        <li data-i="3"><span class="nv-ia-ic" aria-hidden="true">◇</span><div><b>Ensina, sem recomendar.</b><p>Quando o assunto é conceito, cita as aulas da Educação. Explica o mercado; não diz o que comprar ou vender.</p></div></li>
+      </ol>
+      <div class="nv-ia-jan" aria-live="polite">
+        <div class="nv-ia-bar"><span class="nv-bolas" aria-hidden="true"><i></i><i></i><i></i></span><b>Assistente Mercado Macro</b><span class="nv-on">online</span></div>
+        <div class="nv-ia-corpo" id="ia-corpo"></div>
+        <div class="nv-ia-status" id="ia-status"><i></i><i></i><i></i><span></span></div>
+      </div>
     </div>
     <p class="nv-fino" id="ia-f"></p>
   </section>
@@ -337,7 +355,7 @@
 </div>
 
 <script src="/vitrine/assinatura-ads.js?v=3"></script>
-<script src="/vitrine/nova.js?v=3"></script>
+<script src="/vitrine/nova.js?v=4"></script>
 <script defer src="/vitrine/ajuda-conteudo.js?v=4"></script>
 <script defer src="/vitrine/ajuda.js?v=3"></script>
 </body>
