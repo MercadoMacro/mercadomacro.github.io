@@ -44,7 +44,11 @@ test('vitrine nova: seção de notícias explicadas sem chamar a IA', async () =
   const { readFileSync } = await import('node:fs');
   const js = readFileSync(new URL('../site/vitrine/nova.js', import.meta.url), 'utf8');
   const idx = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
-  assert.match(js, /\/api\/publico\/explicadas/);
+  assert.doesNotMatch(js, /\/api\/publico\/explicadas/);
+  const html = readFileSync(new URL('../site/vitrine/nova.html', import.meta.url), 'utf8');
+  assert.equal((html.match(/class="nv-exp-c"/g) || []).length, 3);
+  assert.match(html, /não são notícias reais/);
+  assert.equal((html.match(/· Exemplo</g) || []).length, 3);
   const f = idx.slice(idx.indexOf('async function explicadasVitrine'), idx.indexOf('// destino do ?volta='));
   assert.doesNotMatch(f, /env\.AI|noticiasCache|aplicarGrupos/);
 });
