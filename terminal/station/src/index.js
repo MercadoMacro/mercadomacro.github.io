@@ -162,6 +162,7 @@ export default {
       // 30/11/2026: a vitrine nova virou a página inicial; o endereço da prévia leva para lá
       if (p === '/vitrine-nova' || p === '/vitrine-nova/') return Response.redirect(new URL('/', req.url).toString(), 301);
       if (p === '/api/publico/curva') return await curvaResumo(ctx);
+      if (p === '/api/publico/explicadas') return await explicadasVitrine(ctx);
       if (p === '/api/publico/passe-chave') return json(await chavePublicaPasse(env), 200, { 'Cache-Control': 'public, max-age=3600' });
       // 27/11/2026 (SEO): dólar, Ibovespa, Selic e CDI hoje
       if (Object.hasOwn(PAGINAS_HOJE, p)) return await naBorda(req, ctx, () => paginaHoje(req, env, p));
@@ -2733,6 +2734,45 @@ async function curvaResumo(ctx) {
     ctx.waitUntil(caches.default.put(chave, out.clone()));
     return out;
   } catch (e) { return json({ erro: 'Fonte indisponível.' }, 502); }
+}
+
+// 30/11/2026: notícias explicadas da vitrine. Lê a lista que o terminal já monta (com o "Por que importa", os
+// efeitos e o tema que a IA gerou para os assinantes); aqui não chama a IA. As 3 mais fortes das últimas 12 horas,
+// um assunto por cartão, em português. Guardada 5 minutos na borda.
+export function escolherExplicadas(lista, agora = Date.now(), max = 3) {
+  const NIV = { CRITICO: 3, ALTO: 2, MEDIO: 1 };
+  const porGrupo = new Map();
+  for (const n of lista || []) {
+    if (!(n && n.porque && n.titulo && +n.data >= agora - 12 * 3600e3 && (n.tituloPt || FONTES_PT.has(n.fonte)))) continue;
+    const g = n.grupo || n.id;
+    const e = porGrupo.get(g) || { itens: [], fontes: new Set() };
+    e.itens.push(n); e.fontes.add(n.fonte === 'Google News' ? n.veiculo || n.fonte : n.fonte);
+    porGrupo.set(g, e);
+  }
+  const nota = (e) => Math.max(...e.itens.map((n) => NIV[n.nivel] || 0)) * 3 + Math.min(e.fontes.size, 6) + (e.itens.some((n) => (n.efeitos || []).length) ? 2 : 0)
+    - Math.max(0, (agora - Math.max(...e.itens.map((n) => +n.data))) / 3600e3 - 2) * 0.4;
+  return [...porGrupo.values()].sort((a, b) => nota(b) - nota(a)).slice(0, max).map((e) => {
+    // título: o mais recente em português de fonte brasileira; senão, o traduzido mais recente
+    const n = e.itens.slice().sort((a, b) => (FONTES_PT.has(b.fonte) - FONTES_PT.has(a.fonte)) || (b.data - a.data))[0];
+    const com = e.itens.find((x) => (x.efeitos || []).length) || n;
+    return {
+      titulo: String(FONTES_PT.has(n.fonte) ? n.titulo : n.tituloPt).replace(/^FinancialJuice:\s*/i, '').trim().slice(0, 160), fonte: ((n.fonte === 'Google News' ? n.veiculo : n.fonte) || '').slice(0, 40), link: /^https:\/\//.test(n.link || '') ? n.link : '',
+      data: Math.max(...e.itens.map((x) => +x.data)), traduzido: !FONTES_PT.has(n.fonte), fontes: e.fontes.size,
+      nivel: e.itens.some((x) => x.nivel === 'CRITICO') ? 'critico' : e.itens.some((x) => x.nivel === 'ALTO') ? 'alto' : '',
+      tema: com.tema || '', porque: n.porque, efeitos: com.efeitos || [],
+    };
+  });
+}
+async function explicadasVitrine(ctx) {
+  const chave = new Request('https://cache.local/explicadas-v1');
+  const hit = await caches.default.match(chave);
+  if (hit) return hit;
+  let itens = [];
+  // só a lista guardada: a vitrine não lê os feeds nem dispara tradução ou IA
+  try { itens = escolherExplicadas(await noticiasSoCache()); } catch (e) { itens = []; }
+  const out = new Response(JSON.stringify({ itens, gerado: Date.now() }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+  if (itens.length) ctx.waitUntil(caches.default.put(chave, out.clone()));
+  return out;
 }
 
 // destino do ?volta= só vale se continuar neste site ("/\\x", "/<tab>/x" e parecidos viram outro site no navegador)

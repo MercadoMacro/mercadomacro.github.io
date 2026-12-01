@@ -6,7 +6,7 @@
    3) Grupo com 2 fontes ou mais ganha uma frase curta da IA explicando por que importa (tabela grupo_porque),
       uma vez por grupo, e todo assinante recebe pronta.
    Tudo dentro do mesmo limite diário de neurônios da tradução (src/traducao-ia.js). Custo típico: < 100 neurônios/dia. */
-import { usoHoje, somarUso, LIMITE_DIA, MODELOS, FONTES_BR } from './traducao-ia.js';
+import { usoHoje, somarUso, LIMITE_DIA, MODELOS, FONTES_BR, textoDaResposta } from './traducao-ia.js';
 
 const MODELO_VET = '@cf/baai/bge-m3';
 const NEUR_VET = 1075; // neurônios por milhão de pedaços de texto
@@ -22,8 +22,10 @@ export async function tabelasGrupos(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS noticia_grupo (id TEXT PRIMARY KEY, grupo TEXT NOT NULL, data INTEGER NOT NULL, fonte TEXT, titulo TEXT, v BLOB NOT NULL, ts INTEGER NOT NULL)'),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS noticia_grupo_data ON noticia_grupo (data)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS grupo_porque (grupo TEXT PRIMARY KEY, texto TEXT NOT NULL, ts INTEGER NOT NULL)'),
-  ]);
+  ]);  // 30/11/2026: efeitos (ativos e direção) e tema curto, para os cartões das notícias explicadas
+  if (!colunasExtra) { await env.DB.prepare('ALTER TABLE grupo_porque ADD COLUMN extra TEXT').run().catch(() => {}); colunasExtra = true; }
 }
+let colunasExtra = false;
 
 // vetor normalizado guardado em 1 byte por número (-127..127): 1 KB por notícia em vez de 4 KB
 const paraBytes = (v) => { let s = 0; for (const x of v) s += x * x; s = Math.sqrt(s) || 1; return Int8Array.from(v, (x) => Math.max(-127, Math.min(127, Math.round((x / s) * 127)))); };
@@ -56,10 +58,17 @@ export async function aplicarGrupos(env, ctx, lista) {
     const gs = [...new Set(itens.map((n) => n.grupo).filter(Boolean))], porque = new Map();
     for (let i = 0; i < gs.length; i += 90) {
       const parte = gs.slice(i, i + 90);
-      const r = await env.DB.prepare(`SELECT grupo, texto FROM grupo_porque WHERE grupo IN (${parte.map(() => '?').join(',')})`).bind(...parte).all();
-      (r.results || []).forEach((x) => porque.set(x.grupo, x.texto));
+      const r = await env.DB.prepare(`SELECT grupo, texto, extra FROM grupo_porque WHERE grupo IN (${parte.map(() => '?').join(',')})`).bind(...parte).all();
+      (r.results || []).forEach((x) => porque.set(x.grupo, x));
     }
-    for (const n of itens) if (n.grupo && porque.has(n.grupo)) n.porque = porque.get(n.grupo);
+    for (const n of itens) {
+      const x = n.grupo && porque.get(n.grupo);
+      if (!x || !x.texto || x.texto === SEM_RELEVANCIA) continue;
+      n.porque = x.texto;
+      const e = lerExtra(x.extra);
+      if (e.efeitos.length) n.efeitos = e.efeitos;
+      if (e.tema) n.tema = e.tema;
+    }
     if (env.AI && !trabalhando) {
       trabalhando = true;
       const job = trabalhar(env, faltam, itens, porque).catch((e) => console.error('grupos:', e.message)).finally(() => { trabalhando = false; });
@@ -104,6 +113,63 @@ async function agrupar(env, novos) {
   for (let i = 0; i < st.length; i += 50) await env.DB.batch(st.slice(i, i + 50));
 }
 
+// 30/11/2026 (pedido do Dante: "nesse nível explicativo"): a frase passa a explicar o mecanismo (o que acontece com
+// juros, dólar, bolsa ou setores e por quê), vem com os ativos que tendem a sentir e um tema curto, e o fato sem
+// relação com o mercado fica sem frase. Modelo maior (Mistral Small 24B), ~20 neurônios por assunto.
+export const SEM_RELEVANCIA = '-';
+export const ATIVOS_EFEITO = ['Dólar', 'DI', 'Ibovespa', 'S&P 500', 'Nasdaq', 'Treasuries', 'Petróleo', 'Minério', 'Ouro', 'Bitcoin', 'IFIX'];
+// empresas que, citadas nas manchetes, podem aparecer com o código da ação
+export const EMPRESAS_EFEITO = [
+  [/petrobras/i, 'PETR4'], [/\bvale\b/i, 'VALE3'], [/ita[uú]/i, 'ITUB4'], [/bradesco/i, 'BBDC4'], [/banco do brasil/i, 'BBAS3'],
+  [/embraer/i, 'EMBR3'], [/ra[ií]zen/i, 'RAIZ4'], [/suzano/i, 'SUZB3'], [/ambev/i, 'ABEV3'], [/\bweg\b/i, 'WEGE3'],
+  [/magazine luiza|magalu/i, 'MGLU3'], [/localiza/i, 'RENT3'], [/eletrobras|axia/i, 'ELET3'], [/sabesp/i, 'SBSP3'], [/\bb3\b/i, 'B3SA3'],
+  [/gerdau/i, 'GGBR4'], [/\bazul\b/i, 'AZUL4'], [/\bprio\b|petrorio/i, 'PRIO3'], [/rede d.or/i, 'RDOR3'], [/santander/i, 'SANB11'],
+  [/btg/i, 'BPAC11'], [/nubank/i, 'ROXO34'], [/usiminas/i, 'USIM5'], [/csn\b/i, 'CSNA3'], [/klabin/i, 'KLBN11'], [/jbs/i, 'JBSS3'],
+  [/brf\b|marfrig|mbrf/i, 'MBRF3'], [/cosan/i, 'CSAN3'], [/vibra/i, 'VBBR3'], [/natura/i, 'NATU3'], [/hapvida/i, 'HAPV3'],
+];
+export function lerExtra(x) {
+  try { const j = JSON.parse(x || '{}'); return { efeitos: Array.isArray(j.efeitos) ? j.efeitos : [], tema: typeof j.tema === 'string' ? j.tema : '' }; }
+  catch (e) { return { efeitos: [], tema: '' }; }
+}
+// confere a resposta da IA: frase limpa, só ativos da lista (ou ação de empresa citada), direção alta/queda, até 3
+export function limparExplicacao(j, manchetes) {
+  if (!j || typeof j !== 'object') return null;
+  if (j.relevante === false) return { texto: SEM_RELEVANCIA, efeitos: [], tema: '' };
+  let texto = String(j.porque || '').replace(/\s+/g, ' ').trim().replace(/^["'“]|["'”]$/g, '');
+  if (/^\d+[.)]\s/.test(texto) || texto.length < 30) return null;
+  if (texto.length > 260) texto = texto.slice(0, 257).replace(/\s+\S*$/, '') + '…';
+  if (!/[.…!?]$/.test(texto)) texto += '.';
+  const todas = manchetes.join(' \n ');
+  const acoes = new Set(EMPRESAS_EFEITO.filter(([re]) => re.test(todas)).map(([, t]) => t));
+  const vistos = new Set();
+  const efeitos = (Array.isArray(j.efeitos) ? j.efeitos : []).map((e) => {
+    let a = String(e && (e.ativo || e.a) || '').trim();
+    const d = String(e && (e.direcao || e.dir || e.d) || '').toLowerCase();
+    if (/^di\b|juros futuros/i.test(a)) a = 'DI';
+    a = ATIVOS_EFEITO.find((x) => x.toLowerCase() === a.toLowerCase()) || (acoes.has(a.toUpperCase()) ? a.toUpperCase() : '');
+    const dir = /^(alta|sobe|↑|up)/.test(d) ? 1 : /^(queda|cai|desce|↓|down|baixa)/.test(d) ? -1 : 0;
+    if (!a || !dir || vistos.has(a)) return null;
+    vistos.add(a);
+    return { a, d: dir };
+  }).filter(Boolean).slice(0, 3);
+  const tema = String(j.tema || '').replace(/[^\p{L}\p{N} &/.-]/gu, '').trim().slice(0, 24);
+  return { texto, efeitos, tema };
+}
+export const SISTEMA_EXPLICA = 'Você é o analista de um terminal de mercado brasileiro e explica notícias para investidores pessoa física. '
+  + 'Recebe manchetes sobre o MESMO fato. Responda só com JSON, sem texto fora dele:\n'
+  + '{"relevante":true,"tema":"Fed / EUA","porque":"...","efeitos":[{"ativo":"Dólar","direcao":"alta"}]}\n'
+  + 'Regras:\n'
+  + '- "relevante": false quando o fato não mexe com juros, câmbio, bolsa, inflação, commodities ou com uma empresa listada (crime comum, política sem efeito econômico, esporte, celebridade). Nesse caso mande só {"relevante":false}.\n'
+  + '- "porque": UMA frase de 18 a 32 palavras explicando o MECANISMO: o que o fato muda (juros, dólar, risco fiscal, demanda, custo, lucro) e quem sente no Brasil. '
+  + 'Seja concreto e afirmativo, como um analista experiente. Proibido: "pode influenciar", "pode afetar", "impactar a confiança", repetir a manchete, inventar números, listas numeradas.\n'
+  + '- "efeitos": de 1 a 3 itens com o efeito mais provável. "ativo" só desta lista: ' + ATIVOS_EFEITO.join(', ')
+  + ', ou o código da ação (ex.: PETR4) de uma empresa brasileira citada nas manchetes. "direcao": "alta" ou "queda". Sem efeito claro, mande [].\n'
+  + '- "tema": 1 a 3 palavras (ex.: "Fed / EUA", "Fiscal BR", "Commodities", "Empresas", "Juros BR", "Câmbio", "Cripto", "Geopolítica").\n'
+  + 'Exemplos de "porque" no nível esperado:\n'
+  + '- Juros americanos altos por mais tempo fortalecem o dólar globalmente e pressionam a ponta longa dos DIs no Brasil, reduzindo o espaço do Copom.\n'
+  + '- Surpresa positiva de receita diminui a percepção de risco fiscal no curto prazo e favorece varejo, bancos e fundos imobiliários.\n'
+  + '- Estoques menores sustentam o petróleo, o que ajuda as petroleiras de maior peso no Ibovespa e equilibra o índice em dias de cautela externa.';
+
 // grupos com 2 fontes ou mais, sem frase ainda: até 6 por vez, no máximo POR_DIA por dia
 async function explicar(env, itens, feito) {
   const porGrupo = new Map();
@@ -115,23 +181,27 @@ async function explicar(env, itens, feito) {
   const hoje = Date.now() - 864e5;
   const r = await env.DB.prepare('SELECT COUNT(*) n FROM grupo_porque WHERE ts > ?').bind(hoje).first();
   let resta = POR_DIA - (r ? r.n : 0);
-  const M = MODELOS.llama;
   for (const [g, ns] of candidatos) {
     if (resta-- <= 0) return;
     if ((await usoHoje(env)).neuronios >= LIMITE_DIA) return;
     // manchetes em português primeiro (as do Brasil e as já traduzidas)
     const tit = ns.slice().sort((a, b) => (FONTES_BR.has(b.fonte) ? 1 : 0) - (FONTES_BR.has(a.fonte) ? 1 : 0)).map(textoDe).filter(Boolean).slice(0, 6);
-    const sistema = 'Você é um analista do mercado financeiro brasileiro. Recebe manchetes sobre o MESMO fato e responde, em português do Brasil, '
-      + 'UMA frase curta (no máximo 22 palavras) explicando por que isso importa para quem investe no Brasil: efeito provável em juros, dólar, '
-      + 'bolsa, inflação ou setores. Não repita a manchete, não invente números nem fatos, não use "pode ser que". Sem aspas, sem ponto de exclamação.';
     const usuario = tit.map((t, i) => `${i + 1}. ${t}`).join('\n');
-    const out = await env.AI.run(M.id, { messages: [{ role: 'system', content: sistema }, { role: 'user', content: usuario }], max_tokens: 90, temperature: 0.2 });
-    let texto = String(out && (out.response ?? out.result?.response) || '').replace(/\s+/g, ' ').trim().replace(/^["'“]|["'”]$/g, '');
-    await somarUso(env, ((pedacos(sistema) + pedacos(usuario)) * M.ent + pedacos(texto) * M.sai) / 1e6, 0);
-    if (texto.length < 20) continue;
-    if (texto.length > 220) texto = texto.slice(0, 217).replace(/\s+\S*$/, '') + '…';
-    await env.DB.prepare('INSERT OR REPLACE INTO grupo_porque (grupo, texto, ts) VALUES (?, ?, ?)').bind(g, texto, Date.now()).run();
-    ns.forEach((n) => { n.porque = texto; });
+    let res = null;
+    for (const m of ['mistral', 'llama']) {
+      const M = MODELOS[m];
+      try {
+        const out = await env.AI.run(M.id, { messages: [{ role: 'system', content: SISTEMA_EXPLICA }, { role: 'user', content: usuario }], max_tokens: 260, temperature: 0.2 });
+        const txt = textoDaResposta(out), u = out && out.usage;
+        await somarUso(env, ((u?.prompt_tokens ?? pedacos(SISTEMA_EXPLICA + usuario)) * M.ent + (u?.completion_tokens ?? pedacos(txt)) * M.sai) / 1e6, 0);
+        res = limparExplicacao(JSON.parse((txt.match(/\{[\s\S]*\}/) || ['{}'])[0]), tit);
+        if (res) break;
+      } catch (e) { /* tenta o próximo modelo */ }
+    }
+    if (!res) continue;
+    await env.DB.prepare('INSERT OR REPLACE INTO grupo_porque (grupo, texto, ts, extra) VALUES (?, ?, ?, ?)')
+      .bind(g, res.texto, Date.now(), JSON.stringify({ efeitos: res.efeitos, tema: res.tema })).run();
+    if (res.texto !== SEM_RELEVANCIA) ns.forEach((n) => { n.porque = res.texto; if (res.efeitos.length) n.efeitos = res.efeitos; if (res.tema) n.tema = res.tema; });
   }
 }
 
