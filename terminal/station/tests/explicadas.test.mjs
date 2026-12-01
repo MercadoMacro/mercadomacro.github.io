@@ -48,3 +48,8 @@ test('vitrine nova: seção de notícias explicadas sem chamar a IA', async () =
   const f = idx.slice(idx.indexOf('async function explicadasVitrine'), idx.indexOf('// destino do ?volta='));
   assert.doesNotMatch(f, /env\.AI|noticiasCache|aplicarGrupos/);
 });
+test('manchete de mercado é reconhecida para não ficar sem explicação', async () => {
+  const { MERCADO_RE } = await import('../src/grupos-ia.js');
+  for (const t of ['Ibovespa tem alta de 1,01%', 'Geração de empregos formais no Brasil tem pior outubro desde 2020', 'Trabuco conversa com líder do PT em meio a críticas a ajuste fiscal']) assert.match(t, MERCADO_RE, t);
+  assert.doesNotMatch('Bolsonaro tem evolução clínica satisfatória, diz boletim médico', MERCADO_RE);
+});
