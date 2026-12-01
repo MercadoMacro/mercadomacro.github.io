@@ -2,8 +2,9 @@
    TEMAS DE MESA (01/12/2026, pedido do Dante: "upgrade profissional dos temas")
    Três temas acabados, no estilo das plataformas de mesa: Grafite (escuro neutro), Papel (claro) e
    Marinho (as cores da marca, navy e dourado). O quarto é o Terminal (terminal.css), que segue igual.
-   Base comum: sem papel de parede, vidro, sombra ou degradê; cantos pequenos; bordas finas; faixa de
-   título nos painéis; números em fonte monoespaçada e alinhados.
+   Base comum: sem sombra nem degradê; cantos pequenos; bordas finas; faixa de título nos painéis; números em
+   fonte monoespaçada e alinhados. Papel de parede e vidro (cristal) seguem a escolha da pessoa em Ajustes
+   (01/12/2026, o Dante gosta dos dois e de escolher o fundo).
    Só vale com html[data-mesa] (Ajustes > Aparência > Temas de mesa). Sem ele, nada muda.
    Para desfazer: tirar o <link> deste arquivo do index.html.
    ========================================================= */
@@ -45,13 +46,12 @@ html[data-mesa] body {
   --shadow-lg: none;
   background: var(--bg) !important;
 }
-/* sem papel de parede, aurora e ondas douradas */
-html[data-mesa] body::before, html[data-mesa] body::after { display: none !important; }
+/* sem sombras; o desfoque só fica com o vidro ligado */
 html[data-mesa] body *, html[data-mesa] body *::before, html[data-mesa] body *::after {
   box-shadow: none !important;
   text-shadow: none !important;
-  backdrop-filter: none !important;
 }
+html[data-mesa]:not([data-glass="on"]) body * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 /* o anel de foco do teclado continua visível */
 html[data-mesa] body :focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 1px; }
 
@@ -63,6 +63,12 @@ html[data-mesa] body :is(.mn-card, .ms-box, .ms-card, .card, .panel, .quote-card
   border: 1px solid var(--line) !important;
   border-radius: 4px !important;
 }
+/* vidro (cristal): painéis translúcidos com desfoque sobre o papel de parede */
+html[data-mesa][data-glass="on"] body :is(.mn-card, .ms-box, .ms-card, .card, .panel, .quote-card, .ind-card, .wn-card, .nc-card, .market-section, .side, .topbar, .ticker, .source-sidebar) {
+  background: color-mix(in srgb, var(--surface) 70%, transparent) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.15) !important; backdrop-filter: blur(14px) saturate(1.15) !important;
+}
+html[data-mesa][data-glass="on"] body :is(.ms-head, .mn-head) { background: color-mix(in srgb, var(--mesa-bar) 72%, transparent) !important; }
 /* faixa de título dos painéis, como nas plataformas de mesa */
 html[data-mesa] body :is(.ms-head, .mn-head) {
   background: var(--mesa-bar) !important;
@@ -92,9 +98,11 @@ html[data-mesa] body :is(.ms-tb tr:hover, .mn-row:hover, .mn-row.on) { backgroun
 html[data-mesa] body .mn-row.on { box-shadow: inset 2px 0 0 var(--accent) !important; }
 
 /* barra lateral e topo lisos */
-html[data-mesa] body :is(.side, .topbar) { background: var(--bg-2) !important; background-image: none !important; border-color: var(--line) !important; }
+html[data-mesa]:not([data-glass="on"]) body :is(.side, .topbar) { background: var(--bg-2) !important; background-image: none !important; }
+html[data-mesa] body :is(.side, .topbar) { border-color: var(--line) !important; }
 html[data-mesa] body .side .side-item:hover { background: var(--mesa-hover) !important; }
-html[data-mesa] body .ticker { background: var(--surface) !important; border: 1px solid var(--line) !important; }
+html[data-mesa]:not([data-glass="on"]) body .ticker { background: var(--surface) !important; }
+html[data-mesa] body .ticker { border: 1px solid var(--line) !important; }
 
 /* botões e campos: retos e com borda fina */
 html[data-mesa] body :is(.btn, .icon-btn, .mn-btn, .ms-seg button, .aj-seg button, .ecal-view-btn, .mn-faixas button, .chip, .nw-chip) { border-radius: 4px !important; }

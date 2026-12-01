@@ -174,7 +174,7 @@
         <h3>Temas de mesa</h3>
         <div class="aj-mesas">${MESAS.map(([v, l, d, cores]) => { const on = v === 'terminal' ? P.mode === 'terminal' : P.mesa === v && P.mode !== 'terminal';
           return `<button type="button" data-set="mesa" data-v="${v}" class="aj-mesa ${on ? 'on' : ''}" aria-pressed="${on}"><span class="aj-mesa-prev" style="--a:${cores[0]};--b:${cores[1]};--c:${cores[2]};--d:${cores[3]}"><i></i><i></i><i></i></span><b>${l}</b><small>${d}</small></button>`; }).join('')}</div>
-        ${P.mesa && P.mode !== 'terminal' ? '<p class="aj-note">Visual de plataforma de mesa: sem papel de parede nem vidro, números alinhados e painéis com faixa de título. <button type="button" class="aj-link" data-set="mesa" data-v="">Voltar ao visual clássico</button></p>' : '<p class="aj-note">Visuais completos no estilo das plataformas profissionais. Escolha um para testar; dá para voltar quando quiser.</p>'}
+        ${P.mesa && P.mode !== 'terminal' ? '<p class="aj-note">Visual de plataforma de mesa: números alinhados, painéis com faixa de título e cantos retos. Papel de parede e vidro continuam como você escolher abaixo. <button type="button" class="aj-link" data-set="mesa" data-v="">Voltar ao visual clássico</button></p>' : '<p class="aj-note">Visuais completos no estilo das plataformas profissionais. Escolha um para testar; dá para voltar quando quiser.</p>'}
       </section>
       <section class="aj-sec">
         <h3>Cor de destaque</h3>
