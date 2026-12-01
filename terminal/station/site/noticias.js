@@ -320,7 +320,7 @@ function clusterNews(list) {
       const ratio = common / Math.max(1, Math.min(l._tk.length, set.size));
       return (common >= 4 && ratio >= 0.6) || (common >= 3 && ratio >= 0.75);
     });
-    if (lead) { lead.related.push(n); if (!lead.porque && n.porque) lead.porque = n.porque; }
+    if (lead) { lead.related.push(n); if (!lead.porque && n.porque) lead.porque = n.porque; if (!(lead.efeitos || []).length && (n.efeitos || []).length) lead.efeitos = n.efeitos; }
     else leads.push({ ...n, _tk: [...set], _mk: newsMovKey(n), related: [] });
   });
   return leads;
@@ -1042,6 +1042,7 @@ function renderNewsView() {
         ${isLead ? '<div class="nc-kicker">Manchete principal</div>' : ''}
         <div class="nc-title">${escapeHTML(n.titulo)}</div>
         ${n.porque ? `<p class="nc-porque" title="Explicação curta feita por IA a partir das manchetes"><b><i class="fas fa-lightbulb" aria-hidden="true"></i> Por que importa:</b> ${escapeHTML(n.porque)}</p>` : ''}
+        ${n.porque && (n.efeitos || []).length ? `<div class="nc-efeitos" title="Efeito provável segundo a IA, a partir das manchetes. Não é recomendação.">${n.efeitos.slice(0, 3).map(e => `<span class="${e.d > 0 ? 'up' : 'dn'}">${escapeHTML(e.a)} ${e.d > 0 ? '↑' : '↓'}</span>`).join('')}</div>` : ''}
         ${exc ? `<p class="nc-excerpt">${escapeHTML(exc)}</p>` : ''}${falas}
         <div class="nc-footer">
           ${veic}${impactBadge}
