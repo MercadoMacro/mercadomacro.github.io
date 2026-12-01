@@ -45,6 +45,8 @@
     if (p.motion === 'off') d.motion = 'off';
     if (p.ticker === 'off') d.ticker = 'off';
     if (p.mode === 'terminal') { d.term = 'on'; localStorage.setItem('trader_theme', p.termClaro ? 'light' : 'dark'); }
+    // tema de mesa (01/12/2026): Papel é claro; Grafite e Marinho, escuros
+    else if (p.mesa && (!p.mode || p.mode === 'manual')) { d.mesa = p.mesa; localStorage.setItem('trader_theme', p.mesa === 'papel' ? 'light' : 'dark'); }
     if (p.cardSource === true) d.cardSource = 'on';
     if (p.cardTime === true) d.cardTime = 'on';
     // tema automático (sistema) ou por horário: decide antes do script principal ler o tema

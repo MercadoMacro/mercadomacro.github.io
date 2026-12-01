@@ -14,7 +14,7 @@
   // frasesTopo: faixa de frases no topo, desligada por padrão (a chave antiga "frases" era salva como 'on' para todos e fica ignorada)
   const DEF = {
     mode: 'manual', dayFrom: 7, dayTo: 19, accent: 'ambar', wp: 'grade', wpOp: 1, wpUrl: '', wpDim: 55, wpBlur: 0,
-    mesaLayout: null, cardSource: false, cardTime: false, glass: false, density: 'normal', scale: 1, updown: 'padrao', motion: 'on', ticker: 'on', frasesTopo: 'off', startTab: ''
+    mesaLayout: null, cardSource: false, cardTime: false, glass: false, density: 'normal', scale: 1, updown: 'padrao', motion: 'on', ticker: 'on', frasesTopo: 'off', startTab: '', mesa: ''
   };
   let P;
   try { P = { ...DEF, ...(JSON.parse(localStorage.getItem(KEY) || '{}') || {}) }; } catch (e) { P = { ...DEF }; }
@@ -31,6 +31,13 @@
   const WPS = [
     ['grade', 'Grade'], ['pontos', 'Pontos'], ['aurora', 'Aurora'], ['candles', 'Candles'],
     ['ondas', 'Ondas'], ['hex', 'Colmeia'], ['diagonal', 'Diagonais'], ['nenhum', 'Liso'], ['imagem', 'Sua imagem']
+  ];
+  // [valor, nome, descrição, cores da miniatura: fundo, painel, destaque, texto]
+  const MESAS = [
+    ['grafite', 'Grafite', 'Escuro neutro', ['#0b0d10', '#13161b', '#e0a526', '#e8ebef']],
+    ['papel', 'Papel', 'Claro para o dia', ['#f6f4ef', '#ffffff', '#9a6a12', '#16130e']],
+    ['marinho', 'Marinho', 'Cores da marca', ['#07111f', '#0d1b30', '#d4a63a', '#eaf0f8']],
+    ['terminal', 'Terminal', 'Âmbar, estilo Bloomberg', ['#000000', '#0a0a0a', '#ffa028', '#f2f2f2']],
   ];
   const MODES = [['dark', 'Escuro', 'fa-moon'], ['light', 'Claro', 'fa-sun'], ['auto', 'Automático', 'fa-desktop'], ['hour', 'Por horário', 'fa-clock'], ['terminal', 'Terminal', 'fa-terminal']];
 
@@ -56,13 +63,15 @@
     set('motion', P.motion === 'off' ? 'off' : null);
     set('ticker', P.ticker === 'off' ? 'off' : null);
     set('term', P.mode === 'terminal' ? 'on' : null);
+    // temas de mesa (01/12/2026): Grafite, Papel e Marinho; o Terminal segue pelo modo 'terminal'
+    set('mesa', P.mesa && P.mode !== 'terminal' ? P.mesa : null);
     set('cardSource', P.cardSource === true ? 'on' : null);
     set('cardTime', P.cardTime === true ? 'on' : null);
     const deskValue = JSON.stringify(P.mesaLayout || null);
     if (deskValue !== deskApplied) { deskApplied = deskValue; window.dispatchEvent(new Event('mesa-layout-changed')); }
   }
   // tema: o painel principal guarda escuro/claro; aqui decidimos quando é automático
-  const wantTheme = () => (P.mode === 'terminal' ? (P.termClaro ? 'light' : 'dark') : P.mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+  const wantTheme = () => (P.mode === 'terminal' ? (P.termClaro ? 'light' : 'dark') : P.mesa && P.mode === 'manual' ? (P.mesa === 'papel' ? 'light' : 'dark') : P.mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
     : P.mode === 'hour' ? (() => { const h = new Date().getHours(); return h >= P.dayFrom && h < P.dayTo ? 'light' : 'dark'; })()
       : null);
   function syncTheme(force) {
@@ -79,6 +88,8 @@
   const semTransicao = () => { const h = document.documentElement; h.classList.add('mm-troca'); requestAnimationFrame(() => requestAnimationFrame(() => h.classList.remove('mm-troca'))); };
   document.getElementById('theme-toggle')?.addEventListener('click', () => {
     const claro = document.body.classList.contains('light');
+    // com tema de mesa, a chave troca entre Papel (claro) e Grafite (escuro)
+    if (P.mesa && P.mode === 'manual') { semTransicao(); P.mesa = claro ? 'papel' : 'grafite'; save(); applyAll(); if (box && !box.hidden) setTimeout(render, 30); return; }
     if (P.mode === 'terminal') { semTransicao(); P.termClaro = claro; save(); applyAll(); }
     else if (P.mode === 'manual' && P.voltaTerminal && !claro) { semTransicao(); P.mode = 'terminal'; P.termClaro = false; delete P.voltaTerminal; save(); applyAll(); }
     else if (P.mode === 'auto' || P.mode === 'hour') { P.mode = 'manual'; save(); applyAll(); }
@@ -158,6 +169,12 @@
         <p class="aj-note">${P.mode === 'terminal' ? 'Letras âmbar, cantos retos e fonte de terminal, no estilo das plataformas profissionais. Escolha acima o Terminal escuro ou claro; o atalho Alt+L também alterna.' : P.mode === 'auto' ? 'Segue o tema do seu computador ou celular e troca sozinho.' : P.mode === 'hour'
           ? `Claro das <select data-num="dayFrom">${[...Array(24).keys()].map((h) => `<option ${h === P.dayFrom ? 'selected' : ''} value="${h}">${h}h</option>`).join('')}</select> às <select data-num="dayTo">${[...Array(24).keys()].map((h) => `<option ${h === P.dayTo ? 'selected' : ''} value="${h}">${h}h</option>`).join('')}</select>, escuro no resto do dia.`
           : 'O atalho Alt+L também troca entre claro e escuro.'}</p>
+      </section>
+      <section class="aj-sec">
+        <h3>Temas de mesa</h3>
+        <div class="aj-mesas">${MESAS.map(([v, l, d, cores]) => { const on = v === 'terminal' ? P.mode === 'terminal' : P.mesa === v && P.mode !== 'terminal';
+          return `<button type="button" data-set="mesa" data-v="${v}" class="aj-mesa ${on ? 'on' : ''}" aria-pressed="${on}"><span class="aj-mesa-prev" style="--a:${cores[0]};--b:${cores[1]};--c:${cores[2]};--d:${cores[3]}"><i></i><i></i><i></i></span><b>${l}</b><small>${d}</small></button>`; }).join('')}</div>
+        ${P.mesa && P.mode !== 'terminal' ? '<p class="aj-note">Visual de plataforma de mesa: sem papel de parede nem vidro, números alinhados e painéis com faixa de título. <button type="button" class="aj-link" data-set="mesa" data-v="">Voltar ao visual clássico</button></p>' : '<p class="aj-note">Visuais completos no estilo das plataformas profissionais. Escolha um para testar; dá para voltar quando quiser.</p>'}
       </section>
       <section class="aj-sec">
         <h3>Cor de destaque</h3>
@@ -276,7 +293,7 @@
     const sections = [...body.querySelectorAll(':scope > .aj-sec')];
     const groups = [
       ...(C && C.logado ? [['account', 'Minha conta', ['Celular', 'Trocar senha', 'Aparelhos conectados', 'Excluir minha conta']]] : []),
-      ['appearance', 'Aparência', ['Tema', 'Cor de destaque', 'Papel de parede', 'Leitura']],
+      ['appearance', 'Aparência', ['Tema', 'Temas de mesa', 'Cor de destaque', 'Papel de parede', 'Leitura']],
       ['panel', 'Meu painel', ['Exibição dos cards', 'Painel', 'Minha Mesa']],
       ['jade', 'Jade', ['Jeito da Jade', 'Respostas do Assistente', 'Avisos da Jade', 'Voz e alarmes']],
       ['data', 'Dados', ['Dados']],
@@ -499,9 +516,15 @@
       const k = b.dataset.set, raw = b.dataset.v;
       // 17/11/2026 (Dante não achava como trocar no computador: a chave Aparência saiu da barra lateral): escuro/claro do Terminal aqui
       if (k === 'termClaro') { semTransicao(); P.termClaro = raw === '1'; save(); applyAll(); syncTheme(); render(); return; }
+      if (k === 'mesa') {
+        semTransicao(); delete P.voltaTerminal;
+        if (raw === 'terminal') { P.mode = 'terminal'; P.mesa = ''; }
+        else { P.mesa = raw; if (P.mode === 'terminal' || P.mode === 'auto' || P.mode === 'hour') P.mode = 'manual'; }
+        save(); applyAll(); syncTheme(raw === 'papel' ? 'light' : raw === 'terminal' ? null : raw ? 'dark' : null); return render();
+      }
       if (k === 'mode') {
         if (P.mode === 'terminal' || raw === 'terminal') semTransicao();
-        delete P.voltaTerminal;
+        delete P.voltaTerminal; P.mesa = '';
         if (raw === 'dark' || raw === 'light') { P.mode = 'manual'; save(); applyAll(); syncTheme(raw); }
         else { P.mode = raw; save(); applyAll(); syncTheme(); }
       } else {

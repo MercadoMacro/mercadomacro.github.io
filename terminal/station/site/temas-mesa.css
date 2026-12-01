@@ -1,0 +1,129 @@
+/* =========================================================
+   TEMAS DE MESA (01/12/2026, pedido do Dante: "upgrade profissional dos temas")
+   Três temas acabados, no estilo das plataformas de mesa: Grafite (escuro neutro), Papel (claro) e
+   Marinho (as cores da marca, navy e dourado). O quarto é o Terminal (terminal.css), que segue igual.
+   Base comum: sem papel de parede, vidro, sombra ou degradê; cantos pequenos; bordas finas; faixa de
+   título nos painéis; números em fonte monoespaçada e alinhados.
+   Só vale com html[data-mesa] (Ajustes > Aparência > Temas de mesa). Sem ele, nada muda.
+   Para desfazer: tirar o <link> deste arquivo do index.html.
+   ========================================================= */
+
+/* ---------- paletas ---------- */
+html[data-mesa="grafite"] body {
+  --bg: #0b0d10; --bg-2: #101317; --surface: #13161b; --surface-2: #181c22; --surface-3: #1e232a;
+  --line: #232830; --line-2: #2e343d;
+  --text: #e8ebef; --text-2: #a3abb6; --text-3: #7d8590;
+  --accent: #e0a526; --accent-2: #eab54a; --accent-soft: rgba(224,165,38,.12); --accent-line: rgba(224,165,38,.42); --accent-ink: #e0a526;
+  --pos: #1fbf75; --neg: #f0464f; --info: #4a8cff;
+  --glass: #13161b; --card-hi: #181c22;
+  --mesa-bar: #171b21; --mesa-hover: #1b2028;
+}
+html[data-mesa="marinho"] body {
+  --bg: #07111f; --bg-2: #0a1628; --surface: #0d1b30; --surface-2: #11223a; --surface-3: #162a46;
+  --line: #1b2e4a; --line-2: #24395a;
+  --text: #eaf0f8; --text-2: #a9b7cc; --text-3: #7f8ea6;
+  --accent: #d4a63a; --accent-2: #e2bb5e; --accent-soft: rgba(212,166,58,.13); --accent-line: rgba(212,166,58,.45); --accent-ink: #d4a63a;
+  --pos: #22c27b; --neg: #f0525a; --info: #5b9dff;
+  --glass: #0d1b30; --card-hi: #11223a;
+  --mesa-bar: #0f2036; --mesa-hover: #132845;
+}
+html[data-mesa="papel"] body.light, html[data-mesa="papel"] body {
+  --bg: #f6f4ef; --bg-2: #efece5; --surface: #ffffff; --surface-2: #fbfaf7; --surface-3: #f2efe8;
+  --line: #e4dfd5; --line-2: #d3ccbf;
+  --text: #16130e; --text-2: #4b463d; --text-3: #6e685d;
+  --accent: #9a6a12; --accent-2: #b7821f; --accent-soft: rgba(154,106,18,.10); --accent-line: rgba(154,106,18,.38); --accent-ink: #8a5e0e;
+  --pos: #0a8043; --neg: #c62828; --info: #1f5fd1;
+  --pos-ink: #0a8043;
+  --glass: #ffffff; --card-hi: #ffffff;
+  --mesa-bar: #efebe3; --mesa-hover: #f6f1e6;
+}
+
+/* ---------- base comum ---------- */
+html[data-mesa] body {
+  --radius: 4px;
+  --shadow-sm: none;
+  --shadow-lg: none;
+  background: var(--bg) !important;
+}
+/* sem papel de parede, aurora e ondas douradas */
+html[data-mesa] body::before, html[data-mesa] body::after { display: none !important; }
+html[data-mesa] body *, html[data-mesa] body *::before, html[data-mesa] body *::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+}
+/* o anel de foco do teclado continua visível */
+html[data-mesa] body :focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 1px; }
+
+/* painéis: fundo liso, borda fina, cantos pequenos */
+html[data-mesa] body :is(.tab-panel, .market-wrap, .mn-root, .ms-wrap) { background: transparent !important; }
+html[data-mesa] body :is(.mn-card, .ms-box, .ms-card, .card, .panel, .quote-card, .ind-card, .wn-card, .nc-card, .market-section) {
+  background: var(--surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 4px !important;
+}
+/* faixa de título dos painéis, como nas plataformas de mesa */
+html[data-mesa] body :is(.ms-head, .mn-head) {
+  background: var(--mesa-bar) !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 4px 4px 0 0 !important;
+}
+html[data-mesa] body .ms-head { margin: -1px -1px 0; padding: 6px 10px !important; }
+html[data-mesa] body :is(.ms-head h3, .mn-head h3, .mn-t) {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--text-2) !important;
+}
+
+/* números: fonte monoespaçada, algarismos do mesmo tamanho */
+html[data-mesa] body :is(.ms-tb td.px, .ms-tb td.ch, .mn-v, .mn-c, .ms-cv, .val, .qc-price, .qc-change, .ticker .val, .ticker .chg, .wt-px, .wt-ch, td.num, .num) {
+  font-family: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+html[data-mesa] body :is(table, .ms-tb) { font-variant-numeric: tabular-nums; }
+
+/* linhas das tabelas finas e destaque discreto ao passar o mouse */
+html[data-mesa] body :is(.ms-tb tr, .mn-row) { border-color: var(--line) !important; }
+html[data-mesa] body :is(.ms-tb tr:hover, .mn-row:hover, .mn-row.on) { background: var(--mesa-hover) !important; }
+html[data-mesa] body .mn-row.on { box-shadow: inset 2px 0 0 var(--accent) !important; }
+
+/* barra lateral e topo lisos */
+html[data-mesa] body :is(.side, .topbar) { background: var(--bg-2) !important; background-image: none !important; border-color: var(--line) !important; }
+html[data-mesa] body .side .side-item:hover { background: var(--mesa-hover) !important; }
+html[data-mesa] body .ticker { background: var(--surface) !important; border: 1px solid var(--line) !important; }
+
+/* botões e campos: retos e com borda fina */
+html[data-mesa] body :is(.btn, .icon-btn, .mn-btn, .ms-seg button, .aj-seg button, .ecal-view-btn, .mn-faixas button, .chip, .nw-chip) { border-radius: 4px !important; }
+html[data-mesa] body :is(input, select, textarea) { border-radius: 4px !important; background: var(--surface) !important; border: 1px solid var(--line-2) !important; color: var(--text) !important; }
+html[data-mesa] body :is(input, select, textarea):focus { border-color: var(--accent) !important; }
+/* bolinhas de status e chaves de liga/desliga continuam redondas */
+html[data-mesa] body :is(.mn-st i, .aj-knob, .ns-dot, .dot, [class*="pulse"], [class*="knob"]) { border-radius: 50% !important; }
+html[data-mesa] body :is(.aj-sw, .switch, [role="switch"]) { border-radius: 999px !important; }
+
+/* alta e baixa */
+html[data-mesa] body :is(.up, .pos, .ch.up, .mn-c.up) { color: var(--pos) !important; }
+html[data-mesa] body :is(.dn, .down, .neg, .ch.dn, .mn-c.dn) { color: var(--neg) !important; }
+
+/* rolagem fina */
+html[data-mesa] body * { scrollbar-color: var(--line-2) transparent; }
+
+/* Papel: a cor da fonte das notícias (amarelo, verde-limão) some no branco; escurece só aqui */
+html[data-mesa="papel"] body :is(.nc-source, .nw4-fonte) { filter: brightness(.6) saturate(1.3); }
+
+/* ---------- escolha em Ajustes (vale em qualquer tema) ---------- */
+.aj-mesas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.aj-mesa { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface-2); color: var(--text); cursor: pointer; text-align: left; font: inherit; }
+.aj-mesa:hover { border-color: var(--accent-line); }
+.aj-mesa.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.aj-mesa b { font-size: 12.5px; font-weight: 600; margin-top: 4px; }
+.aj-mesa small { font-size: 11px; color: var(--text-3); line-height: 1.25; }
+.aj-mesa-prev { display: grid; grid-template-rows: 7px 1fr 1fr; gap: 3px; width: 100%; height: 46px; padding: 5px; border-radius: 4px; background: var(--a); border: 1px solid rgba(127,127,127,.25); }
+.aj-mesa-prev i { display: block; border-radius: 2px; background: var(--b); border: 1px solid rgba(127,127,127,.18); }
+.aj-mesa-prev i:first-child { background: var(--c); width: 45%; border: 0; }
+.aj-mesa-prev i:last-child { background: linear-gradient(90deg, var(--d) 0 30%, transparent 30% 60%, var(--c) 60% 72%, transparent 72%); opacity: .55; height: 4px; align-self: center; border: 0; }
+.aj-novo { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-left: 6px; vertical-align: middle; }
+@media (max-width: 600px) { .aj-mesas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
