@@ -161,7 +161,6 @@ export default {
       // 30/11/2026: vitrine nova em prévia, aberta mesmo para quem está logado (para o Dante aprovar)
       if ((p === '/vitrine-nova' || p === '/vitrine-nova/') && navegacao(req)) return await paginaEntrar(req, env, true, true);
       if (p === '/api/publico/curva') return await curvaResumo(ctx);
-      if (p === '/api/publico/jade') return await jadeVitrine(env, ctx);
       if (p === '/api/publico/passe-chave') return json(await chavePublicaPasse(env), 200, { 'Cache-Control': 'public, max-age=3600' });
       // 27/11/2026 (SEO): dólar, Ibovespa, Selic e CDI hoje
       if (Object.hasOwn(PAGINAS_HOJE, p)) return await naBorda(req, ctx, () => paginaHoje(req, env, p));
@@ -2713,33 +2712,6 @@ async function serieCincoDias(req, ctx) {
     ctx.waitUntil(caches.default.put(chave, out.clone()));
     return out;
   } catch (e) { return json({ erro: 'Fonte indisponível.' }, 502); }
-}
-
-// Jade na vitrine nova (30/11/2026): três perguntas fixas respondidas pela própria Jade com os dados do dia, guardadas na
-// config (jade_vitrine) e refeitas no máximo uma vez a cada 20 horas, quando alguém abre a vitrine. Respostas reais, não escritas à mão
-// 30/11/2026: "O que a curva de juros está dizendo?" saiu (a Jade respondeu que não tinha os dados); resposta que admite falta de dado não entra
-const JADE_VITRINE = ['Como está o mercado hoje?', 'O que mexeu com o dólar hoje?', 'O investidor estrangeiro está comprando ou vendendo na B3?'];
-const JADE_SEM_DADO = /não (traz|tenho|encontrei|há dados|consigo|está disponível|disponho)|sem (os )?dados|acesse a aba/i;
-async function jadeVitrine(env, ctx) {
-  const c = await config(env).catch(() => ({}));
-  let v = null;
-  try { v = c.jade_vitrine ? (typeof c.jade_vitrine === 'string' ? JSON.parse(c.jade_vitrine) : c.jade_vitrine) : null; } catch (e) { v = null; }
-  const velho = !v || !v.ts || Date.now() - v.ts > 20 * 3600e3;
-  if (velho && c.gemini_key && (await dentroDoLimite(env, 'jade-vitrine', 1, 900))) ctx.waitUntil(gerarJadeVitrine(env, ctx).catch((e) => console.error('jade vitrine:', e.message)));
-  return json(v && v.itens ? { ts: v.ts, itens: v.itens } : { itens: [] }, 200, { 'Cache-Control': 'public, max-age=600' });
-}
-async function gerarJadeVitrine(env, ctx) {
-  const fontes = { api: (rota) => servidorDados(env, rota), noticias: async () => (await noticiasCache(ctx, { env })).lista, fluxo: fluxoEstrangeiro,
-    busca: (pergunta, onde) => buscaConteudo(env, pergunta, onde), arquivo: (desde, termo) => arquivoParaJade(env, desde, termo) };
-  // as três ao mesmo tempo: o trabalho depois da resposta tem pouco tempo para terminar
-  const itens = (await Promise.all(JADE_VITRINE.map(async (p) => {
-    const req = new Request('https://mercadomacro.com.br/api/assistente', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pergunta: p }) });
-    const r = await apiAssistente(req, env, { id: 0, admin: 1, nome: 'Vitrine' }, false, fontes).catch(() => null);
-    if (!r || !r.ok) return null;
-    const t = (r.headers.get('Content-Type') || '').includes('json') ? (await r.json()).resposta : await r.text();
-    return t && String(t).trim().length > 40 && !JADE_SEM_DADO.test(t) ? { p, r: String(t).trim().slice(0, 3000) } : null;
-  }))).filter(Boolean);
-  if (itens.length) await salvarConfig(env, { jade_vitrine: JSON.stringify({ ts: Date.now(), itens }) });
 }
 
 // curva prefixada do Tesouro para a vitrine (30/11/2026): só o último dia e o de um mês antes, em vez do arquivo inteiro (400 KB)

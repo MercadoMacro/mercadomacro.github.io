@@ -205,6 +205,8 @@
   var MUNDO = [['^GSPC', 'S&P 500', 'EUA'], ['^IXIC', 'Nasdaq', 'EUA'], ['^DJI', 'Dow Jones', 'EUA'], ['^STOXX50E', 'Euro Stoxx 50', 'Europa'], ['^N225', 'Nikkei 225', 'Japão'], ['^VIX', 'VIX', 'Medo nos EUA']];
   var MC = [['BRL=X', 'Dólar', 'USD/BRL', 'R$ '], ['EURBRL=X', 'Euro', 'EUR/BRL', 'R$ '], ['DX-Y.NYB', 'DXY', 'Dólar no mundo'], ['BZ=F', 'Petróleo Brent', 'US$/barril', 'US$ '], ['GC=F', 'Ouro', 'US$/onça', 'US$ '], ['BTC-USD', 'Bitcoin', 'BTC', 'US$ '], ['ETH-USD', 'Ethereum', 'ETH', 'US$ ']];
   var MINI = ['^GSPC', 'BTC-USD', 'BZ=F', 'GC=F'];
+  // nome curto no mapa do dia
+  var CURTO = { '^GSPC': 'S&P 500', '^IXIC': 'Nasdaq', '^DJI': 'Dow', '^STOXX50E': 'Stoxx 50', '^N225': 'Nikkei', '^VIX': 'VIX', 'BRL=X': 'Dólar', 'EURBRL=X': 'Euro', 'DX-Y.NYB': 'DXY', 'BZ=F': 'Brent', 'GC=F': 'Ouro', 'BTC-USD': 'Bitcoin', 'ETH-USD': 'Ether', 'IFIX.SA': 'IFIX' };
   var FOCO = ['^BVSP', 'BRL=X'];
   var TODOS = BR.concat(MUNDO, MC);
   var INFO = {}; TODOS.forEach(function (a) { INFO[a[0]] = a; });
@@ -228,6 +230,12 @@
     var mn = Math.min.apply(null, c), mx = Math.max.apply(null, c), r = mx - mn || 1;
     var pts = c.map(function (v, i) { return (i / (c.length - 1) * w).toFixed(1) + ',' + (h - 3 - (v - mn) / r * (h - 6)).toFixed(1); });
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + '><polyline points="' + pts.join(' ') + '" fill="none" stroke="' + (up ? '#19d38f' : '#ff5c67') + '" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  }
+  function area(c, up, w, h) {
+    if (!c || c.length < 2) return '';
+    var mn = Math.min.apply(null, c), mx = Math.max.apply(null, c), r = mx - mn || 1, cor = up ? '#19d38f' : '#ff5c67', id = 'a' + Math.random().toString(36).slice(2, 7);
+    var pts = c.map(function (v, i) { return (i / (c.length - 1) * w).toFixed(1) + ',' + (h - 4 - (v - mn) / r * (h - 10)).toFixed(1); });
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="' + cor + '" stop-opacity=".3"/><stop offset="1" stop-color="' + cor + '" stop-opacity="0"/></linearGradient></defs><path d="M0,' + h + ' L' + pts.join(' L') + ' L' + w + ',' + h + ' Z" fill="url(#' + id + ')"/><polyline points="' + pts.join(' ') + '" fill="none" stroke="' + cor + '" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
   }
   // último dado bom fica guardado neste aparelho, para a página nunca abrir com traços
   function guardar() { try { localStorage.setItem(GUARDA, JSON.stringify({ t: Date.now(), q: Q })); } catch (e) { /* sem armazenamento */ } }
@@ -275,17 +283,27 @@
     return '<span class="nv-tag">Fechamento</span>' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + '. A fonte das cotações não respondeu agora.';
   }
   function desenhar(mudou) {
-    // os dois números grandes
-    FOCO.forEach(function (s) {
-      var el = document.querySelector('.nv-foco[data-s="' + s + '"]'), q = Q[s];
-      if (!el || !q) return;
-      el.querySelector('.nv-v').innerHTML = fmtV(s, q) + (s === '^BVSP' ? '<small style="font-size:.4em;color:var(--tx-3);margin-left:6px">pts</small>' : '');
-      var ch = el.querySelector('.nv-ch'); ch.className = 'nv-ch ' + tom(q.ch); ch.textContent = pct(q.ch);
-      var x = el.querySelector('.nv-foco-x');
-      x.innerHTML = linha(q.c, q.ch >= 0, 400, 64) + (q.cinco ? '<dl><div><dt>Período</dt><dd>Último mês</dd></div><div><dt>Mínima</dt><dd>' + fmtN(s, Math.min.apply(null, q.c)) + '</dd></div><div><dt>Máxima</dt><dd>' + fmtN(s, Math.max.apply(null, q.c)) + '</dd></div></dl>'
-        : '<dl><div><dt>Abertura</dt><dd>' + fmtN(s, q.ab) + '</dd></div><div><dt>Mínima</dt><dd>' + fmtN(s, q.mn) + '</dd></div><div><dt>Máxima</dt><dd>' + fmtN(s, q.mx) + '</dd></div></dl>');
-      if (mudou.indexOf(s) >= 0 && !reduz) { el.animate && el.animate([{ boxShadow: '0 0 0 1px rgba(240,185,11,.5)' }, { boxShadow: '0 0 0 1px transparent' }], { duration: 900 }); }
-    });
+    // mosaico do topo: Ibovespa grande, dólar e mapa do dia
+    var ib = Q['^BVSP'];
+    if (ib) {
+      $('m-ibov-v').innerHTML = fmtV('^BVSP', ib) + '<small> pts</small>';
+      $('m-ibov-ch').className = 'm-ch ' + tom(ib.ch); $('m-ibov-ch').textContent = pct(ib.ch);
+      $('m-ibov-g').innerHTML = area(ib.c, ib.ch >= 0, 600, 150);
+      $('m-ibov-dl').innerHTML = ib.cinco ? '<div><dt>Período</dt><dd>Último mês</dd></div><div><dt>Mínima</dt><dd>' + fmtN('^BVSP', Math.min.apply(null, ib.c)) + '</dd></div><div><dt>Máxima</dt><dd>' + fmtN('^BVSP', Math.max.apply(null, ib.c)) + '</dd></div>'
+        : '<div><dt>Abertura</dt><dd>' + fmtN('^BVSP', ib.ab) + '</dd></div><div><dt>Mínima</dt><dd>' + fmtN('^BVSP', ib.mn) + '</dd></div><div><dt>Máxima</dt><dd>' + fmtN('^BVSP', ib.mx) + '</dd></div>';
+    }
+    var dl = Q['BRL=X'];
+    if (dl) {
+      $('m-dolar-v').textContent = fmtV('BRL=X', dl);
+      $('m-dolar-ch').className = 'm-ch ' + tom(dl.ch); $('m-dolar-ch').textContent = pct(dl.ch);
+      $('m-dolar-g').innerHTML = area(dl.c, dl.ch >= 0, 300, 60);
+    }
+    var tiles = TODOS.filter(function (a) { return Q[a[0]] && isFinite(Q[a[0]].ch); }).slice(0, 16);
+    if (tiles.length) $('m-mapa').innerHTML = tiles.map(function (a) {
+      var ch = Q[a[0]].ch, f = Math.min(1, Math.abs(ch) / 2.5);
+      var cor = ch >= 0 ? 'rgba(25,211,143,' + (0.14 + f * 0.6).toFixed(2) + ')' : 'rgba(255,92,103,' + (0.14 + f * 0.6).toFixed(2) + ')';
+      return '<span style="background:' + cor + '" title="' + esc(a[1]) + ' ' + pct(ch) + '"><b>' + esc(CURTO[a[0]] || a[2]) + '</b>' + pct(ch) + '</span>';
+    }).join('');
     // os quatro de baixo
     $('mini').innerHTML = MINI.map(function (s) { var q = Q[s]; return '<div><b>' + esc(INFO[s][1]) + '</b><span>' + (q ? fmtV(s, q) : '<span class="sk">00.000</span>') + '</span>' + (q ? '<small class="' + tom(q.ch) + '">' + pct(q.ch) + '</small>' : '') + '</div>'; }).join('');
     // colunas
@@ -429,6 +447,7 @@
   fetch('/jornal/hoje.json?ultimas=1').then(okJson).then(function (j) {
     var it = (j.itens || []).slice(0, 3);
     if (!it.length) throw new Error();
+    $('m-manchete').href = '/jornal/' + it[0].slug; $('m-manchete').innerHTML = '<span>' + esc(it[0].tipo || 'Jornal') + '</span><b>' + esc(it[0].titulo) + '</b>';
     $('manchetes').innerHTML = it.map(function (m) { return '<li><a href="/jornal/' + esc(m.slug) + '"><small>' + esc(m.tipo || m.secao || 'Jornal') + '</small><b>' + esc(m.titulo) + '</b>' + (m.linha_fina ? '<span>' + esc(m.linha_fina) + '</span>' : '') + '</a></li>'; }).join('');
   }).catch(function () { $('manchetes').innerHTML = '<li><a href="/jornal"><small>Jornal</small><b>Abertura, meio-dia e fechamento do mercado, todo dia útil</b></a></li>'; });
 
@@ -437,11 +456,13 @@
     var ks = Object.keys(d.meses || {}).sort().slice(-6), vs = ks.map(function (k) { var e = d.meses[k].tipos && d.meses[k].tipos.estrangeiro; return e && isFinite(e.saldo) ? e.saldo : null; });
     if (!ks.length) return;
     var mx = Math.max.apply(null, vs.map(function (v) { return Math.abs(v || 0); })) || 1;
+    $('m-fluxo-b').innerHTML = ks.map(function (k, i) { var v = vs[i] || 0, h = Math.max(3, Math.abs(v) / mx * 26); return '<i style="height:' + h.toFixed(0) + 'px;background:' + (v >= 0 ? 'var(--pos)' : 'var(--neg)') + '" title="' + MESES[+k.slice(5) - 1] + ' ' + bi(v) + '"></i>'; }).join('');
     $('fluxo-barras').innerHTML = ks.map(function (k, i) { var v = vs[i] || 0, h = Math.max(3, Math.abs(v) / mx * 30); return '<div><i style="height:' + h.toFixed(0) + 'px;background:' + (v >= 0 ? 'var(--pos)' : 'var(--neg)') + ';transform:translateY(' + (v >= 0 ? -h / 2 : h / 2).toFixed(0) + 'px)"></i><span>' + MESES[+k.slice(5) - 1] + '</span></div>'; }).join('');
   }
   function bentoFluxoNums() {
     var m = macro;
     if (!m.fluxoMes && !m.fluxoAno) return;
+    if (m.fluxoMes) { $('m-fluxo-v').className = 'm-big ' + (m.fluxoMes.v >= 0 ? 'pos' : 'neg'); $('m-fluxo-v').textContent = bi(m.fluxoMes.v); $('m-fluxo-s').textContent = 'no mês, até ' + m.fluxoMes.ate + (m.fluxoAno ? ' · no ano ' + bi(m.fluxoAno.v) : ''); }
     $('fluxo').innerHTML = '<div><small>No mês</small><b class="' + (m.fluxoMes && m.fluxoMes.v >= 0 ? 'pos' : 'neg') + '">' + (m.fluxoMes ? bi(m.fluxoMes.v) : '—') + '</b></div><div><small>No ano</small><b class="' + (m.fluxoAno && m.fluxoAno.v >= 0 ? 'pos' : 'neg') + '">' + (m.fluxoAno ? bi(m.fluxoAno.v) : '—') + '</b></div>';
     $('fluxo-f').textContent = 'Saldo do investidor estrangeiro, todos os mercados' + (m.fluxoMes ? ', até ' + m.fluxoMes.ate : '') + '. Boletim Diário da B3.';
   }
@@ -503,29 +524,65 @@
   var desenharMacro0 = desenharMacro;
   desenharMacro = function () { desenharMacro0(); momento(); };
 
-  /* ---------------- assistente de IA: conversas de verdade, geradas com os dados do dia ---------------- */
+  /* ---------------- assistente de IA: exemplo fixo (sem chamar a IA na vitrine, para não gastar) ----------------
+     Trechos de respostas reais do assistente em 30/11/2026. A lista acende conforme a rolagem e a janela troca a conversa. */
+  var CONVERSAS = [
+    { p: 'Como está o mercado hoje?', st: 'Consultando cotações e notícias', r: 'O Ibovespa fechou esta segunda-feira (30/11) em alta de **1,01%**, aos **178.348 pontos**, e acumulou ganho de **6,2% em novembro**.\n\nNo câmbio, o dólar fechou a **R$ 5,5685** (+0,19%), acompanhando a força do dólar no mundo. Nos EUA, o S&P 500 subiu 0,65% e a Nasdaq, 1,45%.' },
+    { p: 'O que mexeu com o dólar hoje?', st: 'Lendo as manchetes do dia', r: 'O dólar fechou em alta de **0,19%**, a **R$ 5,5685**, descolado da alta da bolsa. As manchetes apontam o ambiente externo:\n- O **DXY**, que mede o dólar contra moedas fortes, subiu **0,39%**, com apostas sobre os juros do Fed (FXStreet).\n- O fortalecimento global da moeda americana pressionou os emergentes, mesmo num dia de alta da bolsa brasileira (InfoMoney).' },
+    { p: 'O estrangeiro está comprando ou vendendo na B3?', st: 'Consultando o fluxo da B3', r: 'Vendendo. Pelo boletim mais recente da B3, com dados até **26/11**, o saldo de novembro está negativo em **R$ 10,2 bilhões**, com saída de R$ 1,46 bilhão só no dia 26.\n\nNo ano, o saldo ainda é positivo, em **R$ 25,3 bilhões**.' },
+    { nota: true, st: 'Explicando, sem recomendar', r: '**Explica, não recomenda.**\n- Mostra os números e de onde eles vêm\n- Cita as aulas da Educação quando o assunto é conceito\n- Não diz o que comprar, vender ou quando entrar' }
+  ];
   function md(t) {
     var linhas = esc(String(t || '')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n+/), out = '', lista = false;
     linhas.forEach(function (l) {
-      var it = l.match(/^\s*(?:[-*•]|\d+\.)\s+(.*)$/);
+      var it = l.match(/^\s*[-•]\s+(.*)$/);
       if (it) { if (!lista) { out += '<ul>'; lista = true; } out += '<li>' + it[1] + '</li>'; return; }
       if (lista) { out += '</ul>'; lista = false; }
-      if (l.trim()) out += '<p>' + l.replace(/^#+\s*/, '') + '</p>';
+      if (l.trim()) out += '<p>' + l + '</p>';
     });
     return out + (lista ? '</ul>' : '');
   }
-  fetch('/api/publico/jade').then(okJson).then(function (j) {
-    var it = j.itens || [];
-    document.querySelectorAll('.nv-ia-b[data-q]').forEach(function (b) {
-      var x = it[+b.dataset.q], c = b.querySelector('.nv-ia-c');
-      if (!x) { b.classList.add('nv-ia-fim'); c.remove(); return; }
-      c.innerHTML = '<div class="nv-msg-p">' + esc(x.p) + '</div><div class="nv-msg-r curta"><span class="quem">Assistente Mercado Macro</span>' + md(x.r) + '</div><button type="button" class="nv-mais">Ler a resposta inteira</button>';
-      var r = c.querySelector('.nv-msg-r'), m = c.querySelector('.nv-mais');
-      if (r.scrollHeight <= 300) { r.classList.remove('curta'); m.remove(); } else m.onclick = function () { r.classList.remove('curta'); m.remove(); };
-    });
-    if (j.ts && it.length) $('ia-f').textContent = 'Conversas geradas pelo assistente em ' + new Date(j.ts).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + new Date(j.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ', com os dados do terminal. Conteúdo informativo, não é recomendação.';
-  }).catch(function () {
-    // sem as conversas, os blocos ficam só com o texto
-    document.querySelectorAll('.nv-ia-c').forEach(function (c) { c.closest('.nv-ia-b').classList.add('nv-ia-fim'); c.remove(); });
-  });
+  var iaAtual = -1, iaTimer = null;
+  function iaMostra(i) {
+    if (i === iaAtual) return;
+    iaAtual = i;
+    document.querySelectorAll('#ia-lista li').forEach(function (li) { li.classList.toggle('on', +li.dataset.i === i); });
+    var c = CONVERSAS[i], corpo = $('ia-corpo'), st = $('ia-status');
+    clearTimeout(iaTimer);
+    corpo.innerHTML = c.nota ? '' : '<div class="nv-msg-p">' + esc(c.p) + '</div>';
+    st.querySelector('span').textContent = c.st + '…'; st.classList.add('on');
+    iaTimer = setTimeout(function () {
+      corpo.insertAdjacentHTML('beforeend', '<div class="nv-msg-r' + (c.nota ? ' nota' : '') + '">' + md(c.r) + '</div>');
+      st.classList.remove('on');
+    }, reduz ? 0 : 900);
+  }
+  document.querySelectorAll('#ia-lista li').forEach(function (li) { li.addEventListener('click', function () { iaMostra(+li.dataset.i); }); });
+  iaMostra(0);
+  if ('IntersectionObserver' in window && matchMedia('(min-width: 861px)').matches) {
+    var obIa = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) iaMostra(+e.target.dataset.i); }); }, { rootMargin: '-45% 0px -45% 0px' });
+    document.querySelectorAll('#ia-lista li').forEach(function (li) { obIa.observe(li); });
+  }
+  $('ia-f').textContent = 'Trechos de conversas reais com o assistente em 30/11/2026. Dentro do terminal, as respostas usam os dados do momento. Conteúdo informativo, não é recomendação.';
+
+  /* ---------------- mosaico: próximo Copom (opções de Copom da B3) ---------------- */
+  fetch(RAW + 'copom/copom.json').then(okJson).then(function (d) {
+    var hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+    var r = (d.reunioes || []).filter(function (x) { return x.data >= hoje; })[0];
+    if (!r) return;
+    var dias = Math.round((Date.parse(r.data) - Date.parse(hoje)) / 864e5);
+    $('m-copom-dias').textContent = dias === 0 ? 'Hoje' : dias + (dias === 1 ? ' dia' : ' dias');
+    $('m-copom-data').textContent = r.nome || r.data;
+    $('m-copom-pontos').innerHTML = Array.apply(null, Array(Math.min(30, Math.max(dias, 0)) + 1)).map(function (_, i) { return '<i' + (i === 0 ? ' class="on"' : '') + '></i>'; }).join('');
+    var p = r.vivo && Object.keys(r.vivo).length ? r.vivo : (r.hist && r.hist.length ? r.hist[r.hist.length - 1].p : null);
+    if (p) {
+      var k = Object.keys(p).sort(function (a, b) { return p[b] - p[a]; })[0], v = +k;
+      var nome = v === 0 ? 'manutenção da Selic' : (v > 0 ? 'alta de ' : 'corte de ') + num(Math.abs(v) / 100, 2) + ' ponto';
+      $('m-copom-prob').innerHTML = '<b>' + num(p[k], 0) + '%</b> de chance de ' + esc(nome) + ', pelas opções de Copom da B3';
+    }
+  }).catch(function () { var c = document.querySelector('.m-copom'); if (c) c.hidden = true; });
+  fetch(RAW + 'fundamentos/index.json').then(okJson).then(function (d) {
+    var n = Array.isArray(d.empresas) ? d.empresas.length : (d.empresas ? Object.keys(d.empresas).length : 0);
+    if (n) $('n-empresas').textContent = num(n, 0);
+  }).catch(function () {});
+
 })();
