@@ -46,6 +46,9 @@ async function tabela(env) {
   if (!cols.includes('impacto')) await env.DB.prepare('ALTER TABLE jornal ADD COLUMN impacto TEXT').run();
   // 29/11/2026: gráficos da matéria (lista em JSON); o corpo marca onde cada um entra com [[grafico:N]]
   if (!cols.includes('graficos')) await env.DB.prepare('ALTER TABLE jornal ADD COLUMN graficos TEXT').run();
+  // 01/12/2026: foto própria da matéria (caminho em /jornal-img/materias/) e crédito do fotógrafo
+  if (!cols.includes('foto')) await env.DB.prepare('ALTER TABLE jornal ADD COLUMN foto TEXT').run();
+  if (!cols.includes('foto_credito')) await env.DB.prepare('ALTER TABLE jornal ADD COLUMN foto_credito TEXT').run();
   tabelaOk = true;
 }
 async function ligado(env) {
@@ -260,7 +263,7 @@ async function rodadas(env) {
 
 /* ---------------- administrador: /api/admin/jornal ---------------- */
 const linha = (r) => ({ id: r.id, slug: r.slug, tipo: r.tipo, tipoNome: TIPOS[r.tipo] || r.tipo, secao: r.secao, titulo: r.titulo, linha_fina: r.linha_fina,
-  corpo: JSON.parse(r.corpo || '[]'), fontes: JSON.parse(r.fontes || '[]'), status: r.status, criado: r.criado, publicado: r.publicado, atualizado: r.atualizado || null, impacto: (() => { try { return r.impacto ? JSON.parse(r.impacto) : null; } catch (e) { return null; } })(), dados: (() => { try { return r.dados ? JSON.parse(r.dados) : null; } catch (e) { return null; } })(), graficos: (() => { try { const g = r.graficos ? JSON.parse(r.graficos) : []; return Array.isArray(g) ? g : []; } catch (e) { return []; } })() });
+  corpo: JSON.parse(r.corpo || '[]'), fontes: JSON.parse(r.fontes || '[]'), status: r.status, criado: r.criado, publicado: r.publicado, atualizado: r.atualizado || null, impacto: (() => { try { return r.impacto ? JSON.parse(r.impacto) : null; } catch (e) { return null; } })(), dados: (() => { try { return r.dados ? JSON.parse(r.dados) : null; } catch (e) { return null; } })(), foto: r.foto || null, foto_credito: r.foto_credito || null, graficos: (() => { try { const g = r.graficos ? JSON.parse(r.graficos) : []; return Array.isArray(g) ? g : []; } catch (e) { return []; } })() });
 async function limparCache(slug) {
   if (typeof caches === 'undefined') return;
   const ps = ['/jornal', ...['Mercados', 'Economia', 'Juros', 'Empresas', 'Internacional', 'Commodities'].map((f) => '/jornal?secao=' + encodeURIComponent(f)), '/jornal/rss.xml', '/jornal/hoje.json', '/jornal/sitemap-news.xml', '/sitemap.xml', '/dolar-hoje', '/ibovespa-hoje', '/selic-e-cdi-hoje', ...(slug ? ['/jornal/' + slug] : [])];
@@ -417,6 +420,7 @@ section.cta-capa b{color:#fff}section.cta-capa div:first-child{max-width:640px}s
 .assin b{color:var(--tinta)}
 .mat .corpo p{font-size:19px;line-height:1.7;margin:0 0 18px}
 .mat .corpo p:first-child::first-letter{font:700 3.3em/.8 'Playfair Display',Georgia,serif;float:left;margin:6px 8px 0 0}
+.credito{font-size:12px;color:var(--cinza);margin:-10px 0 14px;text-align:right}
 .graf{margin:26px 0;padding:16px 0 12px;border-top:2px solid var(--tinta);border-bottom:1px solid var(--fio)}
 .graf h3{font:700 17px/1.3 Inter,system-ui,sans-serif;margin:0 0 2px}.mat .corpo .graf .gsub{line-height:1.4;font-size:13px;color:var(--cinza);margin:0 0 12px}
 .gbar{margin:0;padding:0}.gbar li{list-style:none;display:grid;grid-template-columns:minmax(96px,34%) 1fr 58px;align-items:center;gap:10px;padding:5px 0;font-size:14px}
@@ -577,6 +581,8 @@ const IMG_ASSUNTO = [
   [/eua|trump|tarifa|wall street|nova york|\bny\b|s&p|nasdaq|europa/i, 'wallstreet']];
 const IMG_SECAO = { Mercados: 'bolsa', Economia: 'brasilia', Juros: 'brasilia', 'Câmbio': 'cambio', Empresas: 'reuniao', Internacional: 'wallstreet', Cripto: 'cripto', Commodities: 'petroleo2' };
 export function imagemMateria(m) {
+  // 01/12/2026: foto própria da matéria tem prioridade (só arquivos do próprio site, em /jornal-img/materias/)
+  if (m.foto && /^\/jornal-img\/materias\/[a-z0-9-]+\.(jpg|webp|png)$/.test(m.foto)) return `${SITE}${m.foto}`;
   const t = m.titulo || '';
   const a = IMG_ASSUNTO.find(([re]) => re.test(t));
   const nome = a ? a[1] : m.tipo === 'abertura' ? 'nyse' : m.tipo === 'fechamento' ? 'mesa' : IMG_SECAO[m.secao] || 'mesa';
@@ -656,7 +662,7 @@ export function paginaMateria(m, previa = false, outras = []) {
     publisher: { '@type': 'NewsMediaOrganization', name: 'Mercado Macro', url: SITE, publishingPrinciples: `${SITE}/jornal/sobre`, logo: { '@type': 'ImageObject', url: `${SITE}/logo-mercado-macro.png` } } };
   const corpo = `<article class="mat">${previa ? '<div class="previa">Prévia: esta matéria ainda não foi publicada.</div>' : ''}
 <p class="kick">${esc(etiqueta(m))}${m.tipo === 'tema' ? '' : ` · ${esc(m.secao)}`}</p><h1>${esc(tituloLimpo(m.titulo))}</h1><p class="lf">${esc(m.linha_fina)}</p>${seloImpacto(m)}${m.dados && m.dados.abertura ? panoramaHtml(m.dados) : ''}
-<img class="foto" src="${imagem.replace(SITE, '')}" alt="" width="1200" height="630" decoding="async" fetchpriority="high">
+<img class="foto" src="${imagem.replace(SITE, '')}" alt="" width="1200" height="630" decoding="async" fetchpriority="high">${m.foto && m.foto_credito ? `<p class="credito sans">Foto: ${esc(m.foto_credito)}</p>` : ''}
 <p class="assin">Por <b>Redação Mercado Macro</b> · ${esc(dataCurta(quando))}${mudou ? ` · atualizado ${esc(dataCurta(mudou))}` : ''} · ${minutosLeitura(m)} min de leitura<br>Texto produzido com apoio de inteligência artificial a partir dos dados do terminal e de notícias de vários veículos, e revisado antes de publicar. <a href="/jornal/sobre">Como fazemos</a></p>
 <div class="corpo">${corpoComLinks(m.corpo, m.graficos)}</div>
 ${m.dados && m.dados.abertura ? '' : quadroHtml(m.dados)}
