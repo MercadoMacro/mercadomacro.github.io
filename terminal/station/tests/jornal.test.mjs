@@ -168,3 +168,10 @@ test('gráficos da matéria: [[grafico:N]] vira barras ou números, sem script; 
   assert.equal(graficoHtml(null), '');
   assert.equal(corpoComLinks(['[[grafico:0]]']), '');
 });
+
+test('foto própria da matéria: só arquivo do site em /jornal-img/materias/; senão volta à imagem por assunto', async () => {
+  const { imagemMateria } = await import('../src/jornal.js');
+  assert.match(imagemMateria({ titulo: 'x', secao: 'Mercados', foto: '/jornal-img/materias/warren-buffett.jpg' }), /\/jornal-img\/materias\/warren-buffett\.jpg$/);
+  assert.match(imagemMateria({ titulo: 'x', secao: 'Mercados', foto: 'https://outro.site/a.jpg' }), /\/jornal-img\/og\/bolsa\.jpg$/);
+  assert.match(imagemMateria({ titulo: 'x', secao: 'Mercados', foto: '/jornal-img/materias/../x.jpg' }), /\/og\/bolsa\.jpg$/);
+});
