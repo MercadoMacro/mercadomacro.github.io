@@ -185,7 +185,7 @@
   $('voltar').onclick = function () { $('pronto').hidden = true; $('forms').hidden = false; aba(false, true); };
 
   /* ---------------- formatação ---------------- */
-  function num(v, d) { return v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function num(v, d) { if (v == null || !isFinite(v)) return '—'; return (+v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }); }
   function casas(v) { return Math.abs(v) >= 10000 ? 0 : Math.abs(v) >= 100 ? 2 : Math.abs(v) >= 1 ? 2 : 4; }
   function pct(v) { return isFinite(v) ? (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v), 2) + '%' : '—'; }
   function tom(v) { return !isFinite(v) || v === 0 ? 'neu' : v > 0 ? 'pos' : 'neg'; }
@@ -322,7 +322,8 @@
   $('mini').innerHTML = MINI.map(function (s) { return '<div><b>' + esc(INFO[s][1]) + '</b><span><span class="sk">00.000</span></span></div>'; }).join('');
   ['col-br', 'col-mundo', 'col-mc'].forEach(function (id) { $(id).innerHTML = '<div class="nv-rw"><span class="sk">carregando cotações</span></div><div class="nv-rw"><span class="sk">carregando</span></div><div class="nv-rw"><span class="sk">carregando</span></div>'; });
   // com dado guardado, já desenha na hora (marcado como salvo) e troca pelo ao vivo quando chegar
-  (function () { var g = guardado(); if (g) { Q = g.q; origem = 'salvo'; origemQuando = g.t; desenhar([]); } })();
+  // um dado faltando no cache não pode derrubar o resto da página
+  try { (function () { var g = guardado(); if (g) { Q = g.q; origem = 'salvo'; origemQuando = g.t; desenhar([]); } })(); } catch (e) { /* segue sem o cache */ }
   carregarCotacoes();
   setInterval(function () { if (!document.hidden) carregarCotacoes(); }, 120000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - ultima > 120000) carregarCotacoes(); });
