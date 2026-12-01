@@ -71,7 +71,9 @@
     }
     set('wp', wp !== 'grade' ? wp : null);
     H.style.setProperty('--wp-op', P.wpOp);
-    set('glass', P.glass ? 'on' : null);
+    // Cristal (01/12/2026): é o visual clássico com vidro ligado e o fundo escolhido, como o Dante usava
+    const cristal = P.mesa === 'cristal' && P.mode !== 'terminal';
+    set('glass', P.glass || cristal ? 'on' : null);
     set('density', P.density === 'compact' ? 'compact' : null);
     set('scale', P.scale !== 1 ? String(P.scale) : null);
     H.style.setProperty('--ui-zoom', P.scale);
@@ -80,7 +82,8 @@
     set('ticker', P.ticker === 'off' ? 'off' : null);
     set('term', P.mode === 'terminal' ? 'on' : null);
     // temas de mesa (01/12/2026): Grafite, Papel e Marinho; o Terminal segue pelo modo 'terminal'
-    set('mesa', P.mesa && P.mode !== 'terminal' ? P.mesa : null);
+    set('mesa', P.mesa && P.mode !== 'terminal' && !cristal ? P.mesa : null);
+    set('cristal', cristal ? 'on' : null);
     H.style.setProperty('--vidro', (P.vidro ?? 68) + '%');
     set('cardSource', P.cardSource === true ? 'on' : null);
     set('cardTime', P.cardTime === true ? 'on' : null);
@@ -183,7 +186,7 @@
       </section>` : ''}
       <section class="aj-sec">
         <h3>Tema</h3>
-        ${seg('mode', MODES, curMode())}
+        ${seg('mode', MODES, P.mesa && P.mode !== 'terminal' ? '' : curMode())}
         ${P.mode === 'terminal' ? `<div class="aj-term-modo">${seg('termClaro', [['0', 'Terminal escuro', 'fa-moon'], ['1', 'Terminal claro', 'fa-sun']], P.termClaro ? '1' : '0')}</div>` : ''}
         <p class="aj-note">${P.mode === 'terminal' ? 'Letras âmbar, cantos retos e fonte de terminal, no estilo das plataformas profissionais. Escolha acima o Terminal escuro ou claro; o atalho Alt+L também alterna.' : P.mode === 'auto' ? 'Segue o tema do seu computador ou celular e troca sozinho.' : P.mode === 'hour'
           ? `Claro das <select data-num="dayFrom">${[...Array(24).keys()].map((h) => `<option ${h === P.dayFrom ? 'selected' : ''} value="${h}">${h}h</option>`).join('')}</select> às <select data-num="dayTo">${[...Array(24).keys()].map((h) => `<option ${h === P.dayTo ? 'selected' : ''} value="${h}">${h}h</option>`).join('')}</select>, escuro no resto do dia.`
@@ -197,7 +200,7 @@
           <div class="aj-row"><span>Base</span>${seg('cristalClaro', [['0', 'Escuro', 'fa-moon'], ['1', 'Claro', 'fa-sun']], P.cristalClaro ? '1' : '0')}</div>
           <label class="aj-range"><span>Vidro: mais transparente ou mais sólido <b>${P.vidro}%</b></span><input type="range" min="30" max="92" step="2" value="${P.vidro}" data-num="vidro"></label>
           <p class="aj-note" style="margin:10px 0 6px">Fundo atrás do vidro</p>${controlesFundo(hasImg)}</div>` : ''}
-        ${P.mesa && P.mode !== 'terminal' ? '<p class="aj-note">Visual de plataforma de mesa: números alinhados, painéis com faixa de título e cantos retos.' + (P.mesa === 'cristal' ? '' : ' Para usar papel de parede e vidro, escolha o Cristal.') + ' <button type="button" class="aj-link" data-set="mesa" data-v="">Voltar ao visual clássico</button></p>' : '<p class="aj-note">Visuais completos no estilo das plataformas profissionais. Escolha um para testar; dá para voltar quando quiser.</p>'}
+        ${P.mesa && P.mode !== 'terminal' ? (P.mesa === 'cristal' ? '<p class="aj-note">Cristal: o visual clássico com cartões de vidro sobre o fundo que você escolher.' : '<p class="aj-note">Visual de plataforma de mesa: números alinhados, painéis com faixa de título e cantos retos. Para usar papel de parede e vidro, escolha o Cristal.') + ' <button type="button" class="aj-link" data-set="mesa" data-v="">Voltar ao visual clássico</button></p>' : '<p class="aj-note">Visuais completos no estilo das plataformas profissionais. Escolha um para testar; dá para voltar quando quiser.</p>'}
       </section>
       <section class="aj-sec">
         <h3>Cor de destaque</h3>
@@ -535,7 +538,7 @@ ${controlesFundo(hasImg)}
         semTransicao(); delete P.voltaTerminal;
         if (raw === 'terminal') { P.mode = 'terminal'; P.mesa = ''; }
         else { P.mesa = raw; if (P.mode === 'terminal' || P.mode === 'auto' || P.mode === 'hour') P.mode = 'manual'; }
-        if (raw === 'cristal' && (!P.wp || P.wp === 'nenhum' || P.wp === 'grade')) P.wp = 'aurora'; // um fundo que apareça atrás do vidro
+        if (raw === 'cristal' && (!P.wp || P.wp === 'nenhum')) P.wp = 'pontos'; // um fundo que apareça atrás do vidro
         save(); applyAll(); syncTheme(raw === 'papel' || (raw === 'cristal' && P.cristalClaro) ? 'light' : raw === 'terminal' ? null : raw ? 'dark' : null); return render();
       }
       if (k === 'mode') {

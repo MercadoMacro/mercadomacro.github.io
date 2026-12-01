@@ -46,7 +46,8 @@
     if (p.ticker === 'off') d.ticker = 'off';
     if (p.mode === 'terminal') { d.term = 'on'; localStorage.setItem('trader_theme', p.termClaro ? 'light' : 'dark'); }
     // tema de mesa (01/12/2026): Papel é claro; Grafite e Marinho, escuros
-    else if (p.mesa && (!p.mode || p.mode === 'manual')) { d.mesa = p.mesa; localStorage.setItem('trader_theme', p.mesa === 'papel' || (p.mesa === 'cristal' && p.cristalClaro) ? 'light' : 'dark'); }
+    else if (p.mesa === 'cristal' && (!p.mode || p.mode === 'manual')) { d.cristal = 'on'; d.glass = 'on'; localStorage.setItem('trader_theme', p.cristalClaro ? 'light' : 'dark'); }
+    else if (p.mesa && (!p.mode || p.mode === 'manual')) { d.mesa = p.mesa; localStorage.setItem('trader_theme', p.mesa === 'papel' ? 'light' : 'dark'); }
     if (p.vidro) h.style.setProperty('--vidro', p.vidro + '%');
     if (p.cardSource === true) d.cardSource = 'on';
     if (p.cardTime === true) d.cardTime = 'on';
