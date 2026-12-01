@@ -117,6 +117,7 @@ async function agrupar(env, novos) {
 // juros, dólar, bolsa ou setores e por quê), vem com os ativos que tendem a sentir e um tema curto, e o fato sem
 // relação com o mercado fica sem frase. Modelo maior (Mistral Small 24B), ~20 neurônios por assunto.
 export const SEM_RELEVANCIA = '-';
+export const MERCADO_RE = /\b(ibovespa|bolsa|b3\b|d[oó]lar|c[aâ]mbio|juros|selic|copom|infla[çc]|ipca|igp-|caged|emprego|desemprego|pib\b|fiscal|d[ií]vida|arrecada|tesouro|fazenda|haddad|banco central|fed\b|fomc|treasur|petr[oó]leo|brent|min[eé]rio|lucro|balan[çc]o|dividend|a[çc][oõ]es|stocks?\b|wall st|s&p|nasdaq|payroll|cpi\b|pce\b|gdp\b|yields?\b)/i;
 export const ATIVOS_EFEITO = ['Dólar', 'DI', 'Ibovespa', 'S&P 500', 'Nasdaq', 'Treasuries', 'Petróleo', 'Minério', 'Ouro', 'Bitcoin', 'IFIX'];
 // empresas que, citadas nas manchetes, podem aparecer com o código da ação
 export const EMPRESAS_EFEITO = [
@@ -159,7 +160,8 @@ export const SISTEMA_EXPLICA = 'Você é o analista de um terminal de mercado br
   + 'Recebe manchetes sobre o MESMO fato. Responda só com JSON, sem texto fora dele:\n'
   + '{"relevante":true,"tema":"Fed / EUA","porque":"...","efeitos":[{"ativo":"Dólar","direcao":"alta"}]}\n'
   + 'Regras:\n'
-  + '- "relevante": false quando o fato não mexe com juros, câmbio, bolsa, inflação, commodities ou com uma empresa listada (crime comum, política sem efeito econômico, esporte, celebridade). Nesse caso mande só {"relevante":false}.\n'
+  + '- "relevante": quase toda notícia de economia e mercado é true: bolsa, dólar, juros, Selic, inflação, emprego, PIB, contas públicas, ministros e decisões da área econômica, '
+  + 'empresas, bancos, commodities, bancos centrais e dados dos EUA, China e Europa. Só é false para crime comum, saúde de político, política sem efeito econômico, esporte e celebridade; nesse caso mande só {"relevante":false}.\n'
   + '- "porque": UMA frase de 18 a 32 palavras explicando o MECANISMO: o que o fato muda (juros, dólar, risco fiscal, demanda, custo, lucro) e quem sente no Brasil. '
   + 'Seja concreto e afirmativo, como um analista experiente. Proibido: "pode influenciar", "pode afetar", "impactar a confiança", repetir a manchete, inventar números, listas numeradas.\n'
   + '- "efeitos": de 1 a 3 itens com o efeito mais provável. "ativo" só desta lista: ' + ATIVOS_EFEITO.join(', ')
@@ -195,6 +197,8 @@ async function explicar(env, itens, feito) {
         const txt = textoDaResposta(out), u = out && out.usage;
         await somarUso(env, ((u?.prompt_tokens ?? pedacos(SISTEMA_EXPLICA + usuario)) * M.ent + (u?.completion_tokens ?? pedacos(txt)) * M.sai) / 1e6, 0);
         res = limparExplicacao(JSON.parse((txt.match(/\{[\s\S]*\}/) || ['{}'])[0]), tit);
+        // marcou como irrelevante uma manchete claramente de mercado: tenta o outro modelo
+        if (res && res.texto === SEM_RELEVANCIA && m === 'mistral' && MERCADO_RE.test(tit.join(' '))) { res = null; continue; }
         if (res) break;
       } catch (e) { /* tenta o próximo modelo */ }
     }
