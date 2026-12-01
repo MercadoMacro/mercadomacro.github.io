@@ -24,6 +24,8 @@ const brt = (ms) => new Date(ms - 3 * 3600000);
 const diaBR = (ms) => brt(ms).toISOString().slice(0, 10);
 const horaBR = (ms) => brt(ms).toISOString().slice(11, 16).replace(':', 'h');
 const dataLonga = (ms) => { const d = brt(ms); return `${DIAS[d.getUTCDay()]}, ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]} de ${d.getUTCFullYear()}`; };
+// 01/12/2026: na capa, só a hora quando é de hoje ("18h46"); de outro dia, "30/11, 18h46"
+export const horaCapa = (ms, agora = Date.now()) => diaBR(ms) === diaBR(agora) ? horaBR(ms) : `${brt(ms).toISOString().slice(8, 10)}/${brt(ms).toISOString().slice(5, 7)}, ${horaBR(ms)}`;
 const dataCurta = (ms) => { const d = brt(ms); return `${d.getUTCDate()} de ${MESES[d.getUTCMonth()].slice(0, 3)}. de ${d.getUTCFullYear()}, ${horaBR(ms)}`; };
 
 export function slugify(t) {
@@ -360,7 +362,7 @@ a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
 .cab .nome{font:700 clamp(34px,7vw,66px)/1.05 'Playfair Display',Georgia,serif;letter-spacing:-.5px;margin:6px 0 4px}
 .cab .lema{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--cinza)}
 .faixa{max-width:1180px;margin:10px auto 0;padding:7px 16px;border-top:3px double var(--fio2);border-bottom:1px solid var(--fio2);display:flex;justify-content:space-between;gap:16px;font-size:12.5px;flex-wrap:wrap}
-.faixa .cot{display:flex;gap:16px;flex-wrap:wrap}.faixa b{font-weight:700}.up{color:#0a7a3d}.dn{color:#b4231b}
+.faixa .cot{display:flex;gap:16px;flex-wrap:wrap}.faixa b{font-weight:700}.faixa .cot{font-variant-numeric:tabular-nums}.up{color:#0a7a3d}.dn{color:#b4231b}
 main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
 .kick{font:700 11.5px/1.2 Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--acento);margin:0 0 6px}
 .capa{display:grid;grid-template-columns:2fr 1fr;gap:28px;border-bottom:1px solid var(--fio);padding-bottom:22px}
@@ -385,9 +387,10 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
 .termo .td{font-size:12px;color:#b9b3a6;margin:2px 0 10px}.termo .tn b{font:700 34px/1 Inter,system-ui,sans-serif}.termo .tn span{font-size:13px;color:#d8d2c4;margin-left:6px}
 .termo .tb{height:8px;border-radius:99px;background:linear-gradient(90deg,#b4231b,#c58a00 50%,#0a7a3d);margin:10px 0 12px;position:relative}.termo .tb i{position:absolute;left:0;top:-3px;bottom:-3px;border-right:3px solid #fff;border-radius:2px}
 .termo ul{margin:0 0 12px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}.termo li{list-style:none;border:1px solid #3a3a3a;border-radius:6px;padding:6px 8px;font-size:11.5px;color:#b9b3a6;display:flex;justify-content:space-between;gap:6px}
-.termo li b{color:#f3efe6}.termo li b.up{color:#4cc38a}.termo li b.dn{color:#ff7a70}.termo a{display:block;text-align:center;border:1px solid #d9b15a;color:#f0d28a;border-radius:6px;padding:8px;font-weight:700;font-size:13px}
+.termo li b{color:#f3efe6}.termo li b.up{color:#4cc38a}.termo li b.dn{color:#ff7a70}.termo a{display:block;text-align:center;background:#d9b15a;border:1px solid #d9b15a;color:#141414;border-radius:6px;padding:10px 8px;font-weight:700;font-size:13.5px;text-decoration:none}.termo a:hover{background:#e8c470}
 .pregao .tag{display:inline-block;font:700 10px Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:var(--tinta);color:#fff;border-radius:3px;padding:2px 6px;margin:0 0 5px}.pregao li a{display:block}
 .lado h3+ul+h3,.lado .termo+h3{margin-top:6px}.lado ul+h3{margin-top:18px}
+.lado .agenda li{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:7px 0;font:13px/1.35 Inter,system-ui,sans-serif}.lado .agenda b{font-variant-numeric:tabular-nums}
 section.cta.cta-capa{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;margin:22px 0 4px;background:var(--tinta);color:#e9e4d8;border:0;border-radius:8px}
 section.cta-capa b{color:#fff}section.cta-capa div:first-child{max-width:640px}section.cta.cta-capa a{background:#d9b15a;color:var(--tinta);margin:0}section.cta-capa span{display:block;font-size:12px;color:#b9b3a6;margin-top:6px;text-align:center}
 .filtros{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 0}.filtros a{border:1px solid var(--fio);background:#fff;border-radius:999px;padding:6px 13px;font-size:13px;font-weight:600}.filtros a.on{background:var(--tinta);color:#fff;border-color:var(--tinta)}.filtros a:hover{text-decoration:none;border-color:var(--tinta)}
@@ -464,7 +467,7 @@ async function faixaCotacoes(env) {
     const r = await env.DB.prepare('SELECT dia, dados FROM fechamentos ORDER BY dia DESC LIMIT 1').first();
     if (!r) return '';
     const d = JSON.parse(r.dados), c = d.cards || {};
-    const item = (k, cas) => { const x = c[k]; if (!x || x.v == null) return ''; const ch = x.ch; return `<span>${esc(x.nome)} <b>${Number(x.v).toLocaleString('pt-BR', { minimumFractionDigits: cas, maximumFractionDigits: cas })}</b>${ch != null && isFinite(ch) ? ` <span class="${ch >= 0 ? 'up' : 'dn'}">${ch > 0 ? '+' : ''}${ch.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%</span>` : ''}</span>`; };
+    const item = (k, cas) => { const x = c[k]; if (!x || x.v == null) return ''; const ch = x.ch; return `<span>${esc(x.nome)} <b>${Number(x.v).toLocaleString('pt-BR', { minimumFractionDigits: cas, maximumFractionDigits: cas })}</b>${ch != null && isFinite(ch) ? ` <span class="${ch >= 0 ? 'up' : 'dn'}">${ch > 0 ? '▲' : ch < 0 ? '▼' : ''} ${ch > 0 ? '+' : ''}${ch.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%</span>` : ''}</span>`; };
     const cot = [item('ibov', 0), item('dolar', 3), item('sp', 0), item('nasdaq', 0), item('brent', 2), item('btc', 0)].filter(Boolean).join('');
     if (!cot) return '';
     return `<div class="faixa sans"><span class="cot">${cot}</span><span>Fechamento de ${r.dia.slice(8, 10)}/${r.dia.slice(5, 7)} · <a href="/fechamento-do-mercado/${r.dia}">ver</a></span></div>`;
@@ -655,7 +658,15 @@ ${outras.length ? `<section class="leia sans"><h2>Leia também</h2><ul>${outras.
   return moldura({ titulo: `${m.titulo} | Jornal Mercado Macro`, descricao: m.linha_fina, canonico: url, ld, corpo, tipoOg: 'article', imagem });
 }
 
-export async function paginaJornal(req, env, p) {
+// 01/12/2026: agenda do próximo pregão na lateral da capa ({ dia, eventos: [{ hora, pais, titulo }] }), vinda do terminal
+const SEMANA_DIA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+export function blocoAgenda(a) {
+  if (!a || !a.dia || !a.eventos?.length) return '';
+  const nome = SEMANA_DIA[new Date(a.dia + 'T12:00:00Z').getUTCDay()];
+  return `<h3>Agenda de ${a.hoje ? 'hoje' : nome.toLowerCase()} (${a.dia.slice(8, 10)}/${a.dia.slice(5, 7)})</h3><ul class="agenda">${a.eventos.slice(0, 6).map((e) => `<li><b>${esc(e.hora.replace(':', 'h'))}</b><span>${esc(e.pais)} · ${esc(e.titulo)}</span></li>`).join('')}</ul>`;
+}
+
+export async function paginaJornal(req, env, p, agendaFn = null) {
   await tabela(env);
   if (p === '/jornal/rss.xml') return rss(env);
   if (p === '/jornal/sitemap-news.xml') return sitemapNoticias(env);
@@ -679,17 +690,21 @@ export async function paginaJornal(req, env, p) {
         if (fs[0]) fech = { dia: fs[0].dia, d: JSON.parse(fs[0].dados) };
         if (fs[1]) ant = JSON.parse(fs[1].dados);
       } catch (e) { /* sem termômetro */ }
+      let agenda = null;
+      try { agenda = agendaFn ? await agendaFn() : null; } catch (e) { agenda = null; }
       const [l, ...resto] = ms;
       const diaL = diaBR(l.publicado);
-      const pregao = ['abertura', 'fechamento'].map((t) => ms.find((m) => m.tipo === t && diaBR(m.publicado) === diaL)).filter(Boolean);
+      // 01/12/2026: a coluna do pregão não repete a manchete principal
+      const pregao = ['abertura', 'fechamento'].map((t) => ms.find((m) => m.tipo === t && diaBR(m.publicado) === diaL)).filter((m) => m && m.slug !== l.slug);
       const usados = new Set([l.slug, ...pregao.map((m) => m.slug)]);
       const lado = resto.filter((m) => !usados.has(m.slug)).slice(0, 5);
       lado.forEach((m) => usados.add(m.slug));
       const grade = ms.filter((m) => !usados.has(m.slug)).slice(0, 24);
       corpo = `<section class="capa"><div class="lead"><a href="/jornal/${l.slug}" tabindex="-1" aria-hidden="true"><img class="foto" src="${imagemMateria(l).replace(SITE, '')}" alt="" width="1200" height="630" decoding="async" fetchpriority="high"></a><p class="kick">${esc(etiqueta(l))}</p><h2><a href="/jornal/${l.slug}">${esc(tituloLimpo(l.titulo))}</a></h2><p class="lf">${esc(l.linha_fina)}</p>${seloImpacto(l)}<p>${esc(l.corpo[0] || '')}</p><a class="ler" href="/jornal/${l.slug}">Ler matéria completa <span aria-hidden="true">→</span></a><span class="hora">Por Redação Mercado Macro · ${esc(dataCurta(l.publicado))} · ${minutosLeitura(l)} min de leitura</span></div>
 <aside class="lado">${fech ? blocoTermometro(termometro(fech.d, ant), fech.dia) : ''}
-${pregao.length ? `<h3>Pregão de ${diaL.slice(8, 10)}/${diaL.slice(5, 7)}</h3><ul class="pregao">${pregao.map((m) => `<li><span class="tag">${esc(TIPOS[m.tipo])}</span><a href="/jornal/${m.slug}">${esc(tituloLimpo(m.titulo))}</a><span class="hora">${esc(dataCurta(m.publicado))}</span></li>`).join('')}</ul>` : ''}
-<h3>Mais recentes</h3><ul>${lado.map((m) => `<li><a href="/jornal/${m.slug}">${esc(tituloLimpo(m.titulo))}</a><span class="hora">${esc(etiqueta(m))} · ${esc(dataCurta(m.publicado))}</span></li>`).join('') || '<li class="hora">As próximas matérias aparecem aqui.</li>'}</ul></aside></section>
+${pregao.length ? `<h3>Pregão de ${diaL.slice(8, 10)}/${diaL.slice(5, 7)}</h3><ul class="pregao">${pregao.map((m) => `<li><span class="tag">${esc(TIPOS[m.tipo] || m.tipo)}</span><a href="/jornal/${m.slug}">${esc(tituloLimpo(m.titulo))}</a><span class="hora">${esc(horaCapa(m.publicado))}</span></li>`).join('')}</ul>` : ''}
+${blocoAgenda(agenda)}
+<h3>Mais recentes</h3><ul>${lado.map((m) => `<li><a href="/jornal/${m.slug}">${esc(tituloLimpo(m.titulo))}</a><span class="hora">${esc(etiqueta(m))} · ${esc(horaCapa(m.publicado))}</span></li>`).join('') || '<li class="hora">As próximas matérias aparecem aqui.</li>'}</ul></aside></section>
 ${cta}
 ${grade.length ? `${chips}<section class="grade">${grade.map(cartao).join('')}</section>` : chips}
 ${canal}`;

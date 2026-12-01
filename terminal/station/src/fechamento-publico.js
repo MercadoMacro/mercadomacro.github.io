@@ -56,6 +56,38 @@ async function corrigirAnterior(env, hoje) {
   if (novo) await env.DB.prepare('UPDATE fechamentos SET dados = ? WHERE dia = ?').bind(JSON.stringify(novo), r.dia).run();
 }
 
+// 01/12/2026: o fechamento gravado às 18h pegava a última cotação antes do leilão (Ibovespa 175.071, -1,84%, quando o
+// oficial foi 174.631,19, -2,08%) e a faixa do Jornal ficava diferente da matéria. Na mesma noite, quando o robô do
+// histórico grava historico/fechamentos.json (por volta das 19h30), o dia é corrigido com o número oficial.
+export const SIMB_CARD = { ibov: '^BVSP', dolar: 'BRL=X', sp: '^GSPC', nasdaq: '^IXIC', dow: '^DJI', brent: 'BZ=F', ouro: 'GC=F', btc: 'BTC-USD', euro: 'EURBRL=X', stoxx: '^STOXX50E' };
+export function corrigirComOficial(dados, dia, oficiais) {
+  let mudou = false;
+  const cards = { ...(dados.cards || {}) };
+  for (const [k, simb] of Object.entries(SIMB_CARD)) {
+    const c = cards[k], serie = oficiais?.[simb];
+    if (!c || c.v == null || !Array.isArray(serie)) continue;
+    const i = serie.findIndex((x) => x && x[0] === dia);
+    if (i < 1 || c.dia !== dia) continue;
+    const v = Number(serie[i][1]), ant = Number(serie[i - 1][1]);
+    if (!isFinite(v) || !isFinite(ant) || !ant || Math.abs(v - c.v) / v < 0.0005) continue;
+    cards[k] = { ...c, v, a: ant, ch: (v / ant - 1) * 100, corrigido: true };
+    mudou = true;
+  }
+  return mudou ? { ...dados, cards } : null;
+}
+export async function corrigirComFechamentoOficial(env) {
+  await tabela(env);
+  const r = await env.DB.prepare('SELECT dia, dados FROM fechamentos ORDER BY dia DESC LIMIT 1').first();
+  if (!r) return false;
+  const j = await (await fetch('https://raw.githubusercontent.com/MercadoMacro/mercadomacro.github.io/main/terminal/historico/fechamentos.json', { cf: { cacheTtl: 300 } })).json();
+  // o arquivo guarda cada série como {"0": [dia, valor], ...}
+  const oficiais = Object.fromEntries(Object.entries(j.s || {}).map(([k, v]) => [k, Array.isArray(v) ? v : Object.values(v || {})]));
+  const novo = corrigirComOficial(JSON.parse(r.dados), r.dia, oficiais);
+  if (!novo) return false;
+  await env.DB.prepare('UPDATE fechamentos SET dados = ? WHERE dia = ?').bind(JSON.stringify(novo), r.dia).run();
+  return true;
+}
+
 // se o fechamento de hoje foi gravado sem a taxa do Tesouro, completa na mesma noite (as taxas do dia ficam até a manhã seguinte)
 export async function completarJuros(env, jurosTesouro) {
   const b = agoraBRT(), hoje = b.toISOString().slice(0, 10);
