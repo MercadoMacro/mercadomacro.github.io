@@ -187,26 +187,27 @@ a{color:${COR.azul}}.wrap{max-width:1120px;margin:0 auto;padding:16px}
 .barra a.bt,.barra button{font:600 14px Inter,system-ui,sans-serif;border:1px solid #c9d1de;background:#fff;color:${COR.tinta};border-radius:8px;padding:8px 14px;cursor:pointer;text-decoration:none}
 .barra button.pdf{background:${COR.tinta};color:#fff;border-color:${COR.tinta}}
 .pg{background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(11,31,58,.08);margin:0 0 18px;overflow:hidden}
-.cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:20px 26px 10px;border-bottom:3px solid ${COR.laranja}}
+.cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:16px 22px 9px;border-bottom:3px solid ${COR.laranja}}
 .cab h2{margin:0;font-size:22px;letter-spacing:-.01em}.cab h2 small{display:block;font-size:14px;font-weight:500;color:${COR.claro};margin-top:2px}
 .cab .d{text-align:right;font-size:12px;color:${COR.claro};white-space:nowrap}.cab .d b{display:block;color:${COR.tinta};font-size:13px}
 .capa .cab{background:${COR.tinta};color:#fff;border-bottom-color:${COR.laranja}}.capa .cab h2{font-size:26px}.capa .cab h2 small,.capa .cab .d{color:#b9c4d6}.capa .cab .d b{color:#fff}
 .capa .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${COR.laranja};margin-bottom:6px}
-.cp{padding:16px 26px 20px}.col2{display:grid;grid-template-columns:1fr 1fr;gap:22px}.col3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 14px}.kpi{border:1px solid ${COR.grade};border-radius:8px;padding:10px 12px}
+.cp{padding:12px 22px 16px}.col2{display:grid;grid-template-columns:1fr 1fr;gap:20px}.col3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 14px}.kpi{border:1px solid ${COR.grade};border-radius:6px;padding:8px 11px}
 .kpi span{display:block;font-size:11.5px;color:${COR.claro};text-transform:uppercase;letter-spacing:.06em;font-weight:600}.kpi b{display:block;font-size:20px;margin-top:2px;font-variant-numeric:tabular-nums}
 .kpi em{font-style:normal;font-weight:700;font-size:13px}.up{color:${COR.verde}}.dn{color:${COR.vermelho}}
-ul.top{margin:0;padding-left:18px}ul.top li{margin:0 0 8px;font-size:14px}ul.top li b{color:${COR.tinta}}
+ul.top{margin:0;padding-left:18px}ul.top li{margin:0 0 7px;font-size:13.5px;line-height:1.45}ul.top li b{color:${COR.tinta}}
 h3{font-size:13px;margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid ${COR.grade};text-transform:uppercase;letter-spacing:.05em;color:${COR.claro}}
 .g{width:100%;height:auto;display:block}.g text{font:11px Inter,system-ui,sans-serif;fill:${COR.tinta}}.g .t{fill:${COR.claro};font-size:10.5px}.g .v{font-weight:600;font-size:10.5px}.g .r{font-size:11px}
 .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:${COR.claro};margin-top:4px}.leg i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
-.fonte{font-size:11px;color:${COR.claro};padding:8px 26px 12px;border-top:1px solid ${COR.grade}}
-table.t{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}table.t th{font-size:11px;color:${COR.claro};text-align:right;padding:5px 6px;border-bottom:1px solid ${COR.grade};font-weight:600}
-table.t th:first-child,table.t td:first-child{text-align:left}table.t td{text-align:right;padding:5px 6px;border-bottom:1px solid #f1f3f7}
+.fonte{font-size:10.5px;color:${COR.claro};padding:7px 22px 10px;border-top:1px solid ${COR.grade}}
+table.t{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}table.t th{font-size:11px;color:${COR.claro};text-align:right;padding:5px 6px;border-bottom:1px solid ${COR.grade};font-weight:600}
+table.t th:first-child,table.t td:first-child{text-align:left}table.t td{text-align:right;padding:4px 6px;border-bottom:1px solid #eef1f5}
 table.t td.p{background:rgba(23,138,82,.12)}table.t td.n{background:rgba(194,55,44,.11)}
 .ag{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid ${COR.grade};border-radius:8px;overflow:hidden}.ag>div{border-left:1px solid ${COR.grade};min-height:160px}.ag>div:first-child{border-left:0}
 .ag h4{margin:0;background:${COR.tinta};color:#fff;font-size:12.5px;text-align:center;padding:7px 4px}.ag ul{margin:0;padding:8px 10px 10px 22px;font-size:12.5px}.ag li{margin:0 0 6px}.ag li span{color:${COR.claro};font-size:11.5px}
 .txt p{margin:0 0 10px;font-size:14px}
+table.emp td.mc{text-align:left;font-size:12px;line-height:1.35}table.emp td span,table.emp2 td span{color:${COR.claro};font-size:11px}table.emp th:nth-child(3){text-align:left}table.emp2 td:nth-child(2),table.emp2 th:nth-child(2){text-align:left}
 table.merc td,table.merc th{padding:4px 6px}table.merc td.up{color:${COR.verde};font-weight:600}table.merc td.dn{color:${COR.vermelho};font-weight:600}
 table.t tr.gr td{background:#f4f6f9;color:${COR.claro};font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;text-align:left;padding:5px 6px}
 table.ag2 td:nth-child(2),table.ag2 td:nth-child(3),table.ag2 th:nth-child(2),table.ag2 th:nth-child(3){text-align:left}table.ag2 tr.alto td{font-weight:700}table.ag2 td.vz{text-align:left;color:${COR.claro}}.vazio{color:${COR.claro};font-size:13px;margin:6px 0}
@@ -276,7 +277,7 @@ export function tabelaCurva(cv) {
   return linhasT.length ? `<table class="t merc"><tr><th>Título</th><th>Taxa</th><th>Semana</th><th>Um mês</th></tr>${linhasT.join('')}</table>` : '';
 }
 
-export function montarRelatorio(r, txt) {
+export function montarRelatorio(r, txt, manch = {}) {
   const [seg, fim] = r.semana, nome = nomeSemana(seg, fim), dataFim = `${Number(fim.slice(8, 10))} de ${MESES[Number(fim.slice(5, 7)) - 1]} de ${fim.slice(0, 4)}`;
   const parcial = r.dias && r.dias.length < 5 ? ` (${r.dias.length} ${r.dias.length === 1 ? 'pregão' : 'pregões'})` : '';
   const ib = r.ibov || {}, dol = r.dolar || {};
@@ -316,6 +317,7 @@ ${fonte('Mercado Macro, com dados da B3 e do Yahoo Finance. Juros em pontos-base
 <div><h3>Melhores e piores ações do Ibovespa</h3>${barras(melhoresPiores, { rotulo: 70, linha: 20 })}</div></div>
 ${fonte(`Mercado Macro, com dados da B3 e do Yahoo Finance; setores da CVM. ${r.acoes?.n || 0} ações do Ibovespa acompanhadas; o setor é a média simples das ações dele`)}</section>`;
 
+  const pe = paginaEmpresas(r, manch, nome, dataFim, fonte);
   const cv = r.curva;
   const curvaSeries = cv ? [
     { nome: `Hoje (${dm(cv.datas[0])})`, cor: COR.tinta, pts: cv.atual.pre, grossa: true },
@@ -348,7 +350,28 @@ ${fonte('Mercado Macro, com dados do calendário econômico (Investing.com e Tra
   const aviso = `<section class="pg">${cabecalho('Aviso', '', dataFim)}<div class="cp aviso"><p>Este relatório é conteúdo informativo do Mercado Macro, produzido com dados públicos e de mercado registrados pelo terminal, e com o apoio de inteligência artificial, revisado antes da publicação. Não é recomendação de compra ou venda de ativos nem análise de valores mobiliários. Rentabilidade passada não garante resultados futuros. Os números podem ter atraso ou diferenças em relação às fontes oficiais. Antes de investir, avalie seu perfil e, se precisar, procure um profissional certificado.</p>
 <p>${r.faltou?.length ? 'Nesta semana, faltaram dados de: ' + esc(r.faltou.join('; ')) + '.' : ''}</p><p><a href="/">Terminal Mercado Macro</a> · <a href="/jornal">Jornal Mercado Macro</a> · <a href="/jornal/sobre">Quem somos e política editorial</a></p></div></section>`;
 
-  return { nome, dataFim, corpo: capa + p1 + p2 + p3 + p4 + p5 + aviso };
+  return { nome, dataFim, corpo: capa + p1 + p2 + pe + p3 + p4 + p5 + aviso };
+}
+
+// empresas da semana (01/12/2026): maiores altas e quedas com a manchete, balanços entregues e proventos
+const bi = (v) => v == null ? '—' : (v < 0 ? '−' : '') + 'R$ ' + num(Math.abs(v) / 1e9, Math.abs(v) >= 1e10 ? 1 : 2) + ' bi';
+const TIPO_PROV = { JCP: 'JCP', Dividendo: 'Dividendo', Rendimento: 'Rendimento' };
+export function paginaEmpresas(r, manch, nome, dataFim, fonte) {
+  const ac = r.acoes || {}, em = r.empresas || {};
+  const mov = [...(ac.melhores || []).slice(0, 5), ...(ac.piores || []).slice(-5).reverse()];
+  if (!mov.length && !em.balancos?.length) return '';
+  const linhaMov = (x) => { const m = manch[x[0]]; return `<tr><td><b>${esc(x[0])}</b></td><td class="${x[1] >= 0 ? 'up' : 'dn'}">${pct(x[1])}</td><td class="mc">${m ? `${esc(m.t)}${m.f ? ` <span>${esc(m.f)}</span>` : ''}` : '<span>Sem manchete com o código da ação no arquivo.</span>'}</td></tr>`; };
+  const tabMov = mov.length ? `<table class="t merc emp"><tr><th>Ação</th><th>Semana</th><th>Manchete relacionada</th></tr><tr class="gr"><td colspan="3">Maiores altas</td></tr>${mov.slice(0, 5).map(linhaMov).join('')}<tr class="gr"><td colspan="3">Maiores quedas</td></tr>${mov.slice(5).map(linhaMov).join('')}</table>` : '';
+  const varP = (a, b) => (a == null || !b ? null : ((a - b) / Math.abs(b)) * 100);
+  const tabBal = em.balancos?.length ? `<table class="t merc emp2"><tr><th>Empresa</th><th>Receita</th><th>vs. ano ant.</th><th>Lucro</th><th>Ano ant.</th></tr>${em.balancos.map((b) => { const vr = varP(b.rec, b.rec_a);
+    return `<tr><td><b>${esc(b.tk)}</b> <span>${esc(b.tri || '')}</span></td><td>${bi(b.rec)}</td><td class="${vr == null ? '' : vr >= 0 ? 'up' : 'dn'}">${vr == null ? '—' : pct(vr)}</td><td class="${b.luc >= 0 ? '' : 'dn'}">${bi(b.luc)}</td><td>${bi(b.luc_a)}</td></tr>`; }).join('')}</table>` : '<p class="vazio">Nenhum balanço de empresa listada entregue à CVM nesta semana.</p>';
+  const provs = (l) => `<table class="t merc emp2"><tr><th>Ação</th><th>Tipo</th><th>Valor por ação</th><th>Data com</th><th>Pagamento</th></tr>${l.map((e) => `<tr><td><b>${esc(e.tk)}</b></td><td>${esc(TIPO_PROV[e.tipo] || e.tipo || '')}</td><td>R$ ${num(e.valor, e.valor < 0.1 ? 4 : 2)}</td><td>${e.com ? dm(e.com) : '—'}</td><td>${e.pag ? dm(e.pag) : 'a definir'}</td></tr>`).join('')}</table>`;
+  const tabProv = em.datacom?.length ? provs(em.datacom) : '<p class="vazio">Nenhum provento com data com nesta semana ou na próxima.</p>';
+  return `<section class="pg">${cabecalho('Empresas da semana', `Semana de ${nome}`, dataFim)}<div class="cp col2">
+<div><h3>Maiores altas e quedas do Ibovespa, e a notícia</h3>${tabMov}<p class="aviso" style="margin-top:6px">A manchete é a notícia mais recente do arquivo do terminal que cita o código da ação; nem sempre é a causa do movimento.</p></div>
+<div><h3>Balanços entregues à CVM na semana</h3>${tabBal}
+<h3 style="margin-top:14px">Proventos: data com nesta semana e na próxima</h3>${tabProv}<p class="aviso" style="margin-top:6px">Data com: último dia para comprar a ação e ter direito ao provento.</p></div></div>
+${fonte('Mercado Macro, com dados da B3, da CVM (ITR e DFP) e do arquivo de notícias do terminal')}</section>`;
 }
 
 // agenda em tabela (01/12/2026): hora, país, evento, projeção e anterior; os de maior impacto em negrito
@@ -368,6 +391,38 @@ export function proximaNoTitulo(h, seg) {
   return (String(h).match(/\d+/g) || []).map(Number).includes(Number(seg.slice(8, 10)));
 }
 
+// manchete de cada maior alta e queda da semana (01/12/2026): a notícia mais recente do arquivo que cita o código da
+// ação, da segunda até o domingo seguinte; resumos genéricos ("destaques da semana") só se não houver outra
+// nome com que a imprensa chama a empresa (com maiúscula, para não pegar palavra comum); sem nome seguro, só o código
+export const NOME_ACAO = { ABEV3: 'Ambev', ALOS3: 'Allos', ASAI3: 'Assaí', AURE3: 'Auren', AZZA3: 'Azzas', B3SA3: 'B3', BBAS3: 'Banco do Brasil', BBDC3: 'Bradesco', BBDC4: 'Bradesco',
+  BBSE3: 'BB Seguridade', BEEF3: 'Minerva', BPAC11: 'BTG', BRAP4: 'Bradespar', BRAV3: 'Brava', BRKM5: 'Braskem', CMIG4: 'Cemig', CMIN3: 'CSN Mineração', COGN3: 'Cogna',
+  CPFE3: 'CPFL', CPLE3: 'Copel', CSAN3: 'Cosan', CSMG3: 'Copasa', CSNA3: 'CSN', CURY3: 'Cury', CXSE3: 'Caixa Seguridade', CYRE3: 'Cyrela', DIRR3: 'Direcional', EGIE3: 'Engie',
+  EMBJ3: 'Embraer', ENEV3: 'Eneva', ENGI11: 'Energisa', EQTL3: 'Equatorial', FLRY3: 'Fleury', GGBR4: 'Gerdau', GOAU4: 'Metalúrgica Gerdau', HAPV3: 'Hapvida', HYPE3: 'Hypera',
+  IGTI11: 'Iguatemi', IRBR3: 'IRB', ISAE4: 'ISA Energia', ITSA4: 'Itaúsa', ITUB4: 'Itaú', KLBN11: 'Klabin', LREN3: 'Renner', MBRF3: 'MBRF', MGLU3: 'Magazine Luiza', MOTV3: 'Motiva',
+  MRVE3: 'MRV', MULT3: 'Multiplan', NATU3: 'Natura', PCAR3: 'Pão de Açúcar', PETR3: 'Petrobras', PETR4: 'Petrobras', POMO4: 'Marcopolo', PRIO3: 'Prio', PSSA3: 'Porto Seguro',
+  RADL3: 'Raia Drogasil', RAIL3: 'Rumo', RAIZ4: 'Raízen', RDOR3: "Rede D'Or", RECV3: 'PetroReconcavo', RENT3: 'Localiza', SANB11: 'Santander', SBSP3: 'Sabesp', SLCE3: 'SLC Agrícola',
+  SMFT3: 'Smart Fit', SMTO3: 'São Martinho', STBP3: 'Santos Brasil', SUZB3: 'Suzano', TAEE11: 'Taesa', TEND3: 'Tenda', TIMS3: 'TIM', TOTS3: 'Totvs', UGPA3: 'Ultrapar',
+  USIM5: 'Usiminas', VALE3: 'Vale', VBBR3: 'Vibra', VIVA3: 'Vivara', VIVT3: 'Vivo', WEGE3: 'WEG', YDUQ3: 'Yduqs' };
+export async function manchetesDasAcoes(env, r) {
+  const out = {};
+  if (!env?.DB || !r?.acoes) return out;
+  const [seg, fim] = r.semana;
+  const de = Date.parse(seg + 'T03:00:00Z'), ate = Date.parse(fim + 'T03:00:00Z') + 3 * 864e5;
+  const tks = [...(r.acoes.melhores || []).slice(0, 5), ...(r.acoes.piores || []).slice(-5)].map((x) => x[0]);
+  await Promise.all([...new Set(tks)].map(async (tk) => {
+    try {
+      const nome = NOME_ACAO[tk];
+      const q = await env.DB.prepare("SELECT titulo, fonte, veiculo, data FROM noticias_hist WHERE data BETWEEN ? AND ? AND (titulo LIKE ? OR titulo LIKE ?) ORDER BY data DESC LIMIT 12")
+        .bind(de, ate, '%' + tk + '%', nome ? '%' + nome + '%' : '%' + tk + '%').all();
+      const reNome = nome ? new RegExp('(^|[^\\p{L}])' + nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\p{L}])', 'u') : null;
+      const l = (q.results || []).filter((x) => new RegExp('\\b' + tk + '\\b').test(x.titulo) || (reNome && reNome.test(x.titulo)));
+      const boa = l.find((x) => !/destaques|maiores altas|maiores quedas|o que mexeu|resumo da semana/i.test(x.titulo)) || l[0];
+      if (boa) out[tk] = { t: String(boa.titulo).slice(0, 170), f: (boa.fonte === 'Google News' ? boa.veiculo || '' : boa.fonte) || '' };
+    } catch (e) { /* sem manchete */ }
+  }));
+  return out;
+}
+
 export async function paginaSemana(req, env, p) {
   const dia = (p.match(/^\/semana\/(\d{4}-\d{2}-\d{2})\/?$/) || [])[1];
   if (!dia) {
@@ -382,7 +437,8 @@ export async function paginaSemana(req, env, p) {
     return new Response('Relatório semanal não encontrado.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
   const txt = await resumoDaSemana(env, r.semana[0], r.semana[1]);
-  const { nome, dataFim, corpo } = montarRelatorio(r, txt);
+  const manch = await manchetesDasAcoes(env, r);
+  const { nome, dataFim, corpo } = montarRelatorio(r, txt, manch);
   const url = `${SITE}/semana/${dia}`;
   const titulo = `Resumo semanal da Bolsa: semana de ${nome} | Mercado Macro`;
   const desc = `Ibovespa ${pct(r.ibov?.sem)} na semana, dólar ${pct(r.dolar?.sem)}. Mercados na semana, no mês e no ano, bolsas do mundo, setores, melhores e piores ações, juros, fluxo na B3 e a agenda da próxima semana.`;

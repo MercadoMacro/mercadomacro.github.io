@@ -79,3 +79,16 @@ test('semanal: agenda em português com meses, períodos e valores arrumados', a
   assert.match('BRL – Posições líquidas de especuladores no relatório da CFTC', AGENDA_FORA);
   assert.equal(eventoPt('Non Farm Payrolls'), 'Payroll (vagas fora do setor agrícola)');
 });
+test('semanal: manchete das ações pelo código ou pelo nome da empresa', async () => {
+  const { manchetesDasAcoes } = await import('../src/semanal.js');
+  const linhas = [
+    { titulo: 'Ibovespa: os destaques da semana com Braskem', fonte: 'X', data: 3 },
+    { titulo: 'Braskem desaba com recuperação extrajudicial', fonte: 'InfoMoney', data: 2 },
+    { titulo: 'Bom humor leva Vamos (VAMO3) a disparar 33%', fonte: 'Google News', veiculo: 'Money Times', data: 1 },
+  ];
+  const env = { DB: { prepare: () => ({ bind: (de, ate, a, b) => ({ all: async () => ({ results: linhas.filter((l) => [a, b].some((p) => l.titulo.includes(p.replace(/%/g, '')))) }) }) }) } };
+  const r = { semana: ['2026-11-23', '2026-11-27'], acoes: { melhores: [['VAMO3', 33.3]], piores: [['BRKM5', -21.9]] } };
+  const m = await manchetesDasAcoes(env, r);
+  assert.equal(m.BRKM5.t, 'Braskem desaba com recuperação extrajudicial');
+  assert.equal(m.VAMO3.f, 'Money Times');
+});
