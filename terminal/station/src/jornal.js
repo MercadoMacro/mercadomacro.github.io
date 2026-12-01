@@ -721,8 +721,10 @@ export async function paginaJornal(req, env, p, agendaFn = null, pregaoFn = null
   if (p === '/jornal/rss.xml') return rss(env);
   if (p === '/jornal/sitemap-news.xml') return sitemapNoticias(env);
   if (p === '/jornal/sobre' || p === '/jornal/sobre/') return paginaSobre();
-  const nova = p === '/jornal/previa-capa';
-  if (p === '/jornal' || p === '/jornal/' || nova) {
+  // 01/12/2026: capa nova aprovada pelo Dante; /jornal/previa-capa leva para /jornal
+  if (p === '/jornal/previa-capa') return Response.redirect(new URL('/jornal', req.url).toString(), 301);
+  const nova = true;
+  if (p === '/jornal' || p === '/jornal/') {
     const u = new URL(req.url), filtro = FILTROS.includes(u.searchParams.get('secao')) ? u.searchParams.get('secao') : null;
     const ms = (await env.DB.prepare("SELECT * FROM jornal WHERE status = 'publicada' ORDER BY publicado DESC LIMIT 60").all()).results.map(linha);
     const faixa = await faixaCotacoes(env);
@@ -757,7 +759,7 @@ export async function paginaJornal(req, env, p, agendaFn = null, pregaoFn = null
       if (nova && pregaoFn && (l.tipo === 'abertura' || l.tipo === 'fechamento')) { try { pregaoGraf = graficoPregao(await pregaoFn()); } catch (e) { pregaoGraf = ''; } }
       const grade = ms.filter((m) => !usados.has(m.slug)).slice(0, 24);
       const editorias = nova ? `<nav class="editorias sans" aria-label="Editorias"><a href="/jornal" class="on">Capa</a><a href="/jornal?secao=Mercados">Mercados</a><a href="/jornal?secao=Empresas">Empresas</a><a href="/jornal?secao=Internacional">Internacional</a><a href="/jornal?secao=Juros">Juros</a><a href="/jornal?secao=Commodities">Commodities</a></nav>` : '';
-      corpo = `${nova ? '<div class="previa sans">Prévia da capa nova (fora do Google). A capa do Jornal segue a atual até a aprovação.</div>' : ''}${editorias}<section class="capa${nova ? ' nova' : ''}"><div class="lead">${nova ? capaNova(l, sec, pregaoGraf) : `<a href="/jornal/${l.slug}" tabindex="-1" aria-hidden="true"><img class="foto" src="${imagemMateria(l).replace(SITE, '')}" alt="" width="1200" height="630" decoding="async" fetchpriority="high"></a><p class="kick">${esc(etiqueta(l))}</p><h2><a href="/jornal/${l.slug}">${esc(tituloLimpo(l.titulo))}</a></h2><p class="lf">${esc(l.linha_fina)}</p>${seloImpacto(l)}<p>${esc(l.corpo[0] || '')}</p><a class="ler" href="/jornal/${l.slug}">Ler matéria completa <span aria-hidden="true">→</span></a><span class="hora">Por Redação Mercado Macro · ${esc(dataCurta(l.publicado))} · ${minutosLeitura(l)} min de leitura</span>`}</div>
+      corpo = `${editorias}<section class="capa${nova ? ' nova' : ''}"><div class="lead">${nova ? capaNova(l, sec, pregaoGraf) : `<a href="/jornal/${l.slug}" tabindex="-1" aria-hidden="true"><img class="foto" src="${imagemMateria(l).replace(SITE, '')}" alt="" width="1200" height="630" decoding="async" fetchpriority="high"></a><p class="kick">${esc(etiqueta(l))}</p><h2><a href="/jornal/${l.slug}">${esc(tituloLimpo(l.titulo))}</a></h2><p class="lf">${esc(l.linha_fina)}</p>${seloImpacto(l)}<p>${esc(l.corpo[0] || '')}</p><a class="ler" href="/jornal/${l.slug}">Ler matéria completa <span aria-hidden="true">→</span></a><span class="hora">Por Redação Mercado Macro · ${esc(dataCurta(l.publicado))} · ${minutosLeitura(l)} min de leitura</span>`}</div>
 <aside class="lado">${fech ? blocoTermometro(termometro(fech.d, ant), fech.dia) : ''}
 ${pregao.length ? `<h3>Pregão de ${diaL.slice(8, 10)}/${diaL.slice(5, 7)}</h3><ul class="pregao">${pregao.map((m) => `<li><span class="tag">${esc(TIPOS[m.tipo] || m.tipo)}</span><a href="/jornal/${m.slug}">${esc(tituloLimpo(m.titulo))}</a><span class="hora">${esc(horaCapa(m.publicado))}</span></li>`).join('')}</ul>` : ''}
 ${blocoAgenda(agenda)}
@@ -767,7 +769,7 @@ ${grade.length ? `${chips}<section class="grade">${grade.map(cartao).join('')}</
 ${canal}`;
     }
     const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: filtro ? `Jornal Mercado Macro: ${filtro}` : 'Jornal Mercado Macro', url: `${SITE}/jornal${filtro ? '?secao=' + encodeURIComponent(filtro) : ''}` };
-    return html(moldura({ robots: nova ? 'noindex,nofollow' : undefined, titulo: filtro ? `${filtro} | Jornal Mercado Macro` : 'Jornal Mercado Macro: economia e mercados hoje', descricao: 'Abertura, fechamento e o assunto do dia no mercado brasileiro e internacional, com dados do terminal Mercado Macro.', canonico: `${SITE}/jornal${filtro ? '?secao=' + encodeURIComponent(filtro) : ''}`, ld, corpo, faixa, ultima: ms[0]?.publicado || null, imagem: IMG_JORNAL }));
+    return html(moldura({ titulo: filtro ? `${filtro} | Jornal Mercado Macro` : 'Jornal Mercado Macro: economia e mercados hoje', descricao: 'Abertura, fechamento e o assunto do dia no mercado brasileiro e internacional, com dados do terminal Mercado Macro.', canonico: `${SITE}/jornal${filtro ? '?secao=' + encodeURIComponent(filtro) : ''}`, ld, corpo, faixa, ultima: ms[0]?.publicado || null, imagem: IMG_JORNAL }));
   }
   // 25/11/2026: matérias de hoje (horário de Brasília) para a faixa "Jornal de hoje" na aba Notícias do terminal
   if (p === '/jornal/hoje.json') {
