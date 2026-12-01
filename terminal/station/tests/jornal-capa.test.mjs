@@ -22,3 +22,14 @@ test('fechamento: troca o número das 18h pelo oficial do dia', () => {
   assert.equal(n.cards.dolar.v, 5.588);
   assert.equal(corrigirComOficial(dados, '2026-12-02', of), null);
 });
+test('capa nova: 3 pontos e gráfico do pregão', async () => {
+  const { tresPontos, graficoPregao } = await import('../src/jornal.js');
+  const p = tresPontos({ corpo: ['O Ibovespa fechou em queda de 2,08%, aos 174.631,19 pontos. Mais texto aqui.', '[[grafico:0]]', 'O dólar subiu 0,4%, a R$ 5,59, com o exterior. Outra frase.', 'Os juros futuros avançaram na ponta longa da curva. E mais.'] });
+  assert.equal(p.length, 3);
+  assert.equal(p[0], 'O Ibovespa fechou em queda de 2,08%, aos 174.631,19 pontos.');
+  assert.deepEqual(tresPontos({ pontos: ['a', 'b', 'c', 'd'] }), ['a', 'b', 'c']);
+  const t = Array.from({ length: 40 }, (_, i) => 1796216400 + i * 300), c = t.map((_, i) => 178000 - i * 80);
+  const g = graficoPregao({ t, c, ant: 178348 });
+  assert.match(g, /<svg/); assert.match(g, /▼/); assert.match(g, /fechamento anterior/);
+  assert.equal(graficoPregao({ t: [1], c: [1] }), '');
+});

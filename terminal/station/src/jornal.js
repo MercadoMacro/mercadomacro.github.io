@@ -390,6 +390,16 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
 .termo li b{color:#f3efe6}.termo li b.up{color:#4cc38a}.termo li b.dn{color:#ff7a70}.termo a{display:block;text-align:center;background:#d9b15a;border:1px solid #d9b15a;color:#141414;border-radius:6px;padding:10px 8px;font-weight:700;font-size:13.5px;text-decoration:none}.termo a:hover{background:#e8c470}
 .pregao .tag{display:inline-block;font:700 10px Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:var(--tinta);color:#fff;border-radius:3px;padding:2px 6px;margin:0 0 5px}.pregao li a{display:block}
 .lado h3+ul+h3,.lado .termo+h3{margin-top:6px}.lado ul+h3{margin-top:18px}
+.editorias{max-width:1180px;margin:0 auto 18px;display:flex;gap:0;border-bottom:1px solid var(--fio);font-size:13px;font-weight:600;overflow-x:auto}
+.editorias a{padding:9px 16px;color:var(--cinza);text-decoration:none;border-right:1px solid var(--fio);white-space:nowrap}.editorias a:first-child{padding-left:0}.editorias a.on{color:var(--tinta)}.editorias a:hover{color:var(--acento)}
+.capa.nova .lf{margin-bottom:8px}.pregao-graf{margin:14px 0 6px;border-top:1px solid var(--fio);border-bottom:1px solid var(--fio);padding:10px 0}
+.pregao-graf figcaption{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:13px;margin-bottom:6px}.pregao-graf figcaption small{color:var(--cinza);margin-left:auto}
+.pregao-graf svg{width:100%;height:220px;display:block}.pregao-graf .eixo{display:flex;justify-content:space-between;font-size:11px;color:var(--cinza);margin-top:4px;font-variant-numeric:tabular-nums}
+.pontos{background:var(--caixa);border-left:3px solid var(--acento);padding:12px 16px 10px;margin:14px 0 10px}.pontos .pk{margin:0 0 6px;font:700 11px Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--acento)}
+.pontos ol{margin:0;padding-left:20px;font-size:15px;line-height:1.5}.pontos li{margin:0 0 6px}
+.secund{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:20px;padding-top:16px;border-top:1px solid var(--fio)}.secund article+article{border-left:1px solid var(--fio);padding-left:18px}
+.secund h3{font:700 17px/1.25 Georgia,serif;margin:4px 0 6px}.secund p{font-size:14px;color:#444;margin:0 0 6px}
+@media (max-width:860px){.secund{grid-template-columns:1fr}.secund article+article{border-left:0;padding-left:0;border-top:1px solid var(--fio);padding-top:12px}}
 .lado .agenda li{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:7px 0;font:13px/1.35 Inter,system-ui,sans-serif}.lado .agenda b{font-variant-numeric:tabular-nums}
 section.cta.cta-capa{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;margin:22px 0 4px;background:var(--tinta);color:#e9e4d8;border:0;border-radius:8px}
 section.cta-capa b{color:#fff}section.cta-capa div:first-child{max-width:640px}section.cta.cta-capa a{background:#d9b15a;color:var(--tinta);margin:0}section.cta-capa span{display:block;font-size:12px;color:#b9b3a6;margin-top:6px;text-align:center}
@@ -441,13 +451,13 @@ footer{max-width:1180px;margin:0 auto;padding:18px 16px 30px;border-top:3px doub
 @media (max-width:560px){.grade{grid-template-columns:1fr}.topo .lema-topo{display:none}.mat .corpo p{font-size:18px}}
 `;
 
-function moldura({ titulo, descricao, canonico, ld, corpo, faixa = '', tipoOg = 'website', imagem = '', ultima = null }) {
+function moldura({ titulo, descricao, canonico, ld, corpo, faixa = '', tipoOg = 'website', imagem = '', ultima = null, robots = 'index,follow,max-image-preview:large' }) {
   const agora = Date.now();
   const estado = `${esc(estadoMercado(agora))}${ultima ? `<span class="lema-topo"> · última matéria ${esc(dataCurta(ultima))}</span>` : ''}`;
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(titulo)}</title><meta name="description" content="${esc(descricao)}"><link rel="canonical" href="${canonico}">
 <meta property="og:type" content="${tipoOg}"><meta property="og:site_name" content="Mercado Macro"><meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(descricao)}">
-<meta property="og:url" content="${canonico}"><meta property="og:image" content="${imagem || SITE + '/previa-link-mercado-macro.png?v=3'}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image"><meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:url" content="${canonico}"><meta property="og:image" content="${imagem || SITE + '/previa-link-mercado-macro.png?v=3'}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image"><meta name="robots" content="${robots}">
 <link rel="alternate" type="application/rss+xml" title="Jornal Mercado Macro" href="${SITE}/jornal/rss.xml">
 <link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;600;700&display=swap">
@@ -666,12 +676,47 @@ export function blocoAgenda(a) {
   return `<h3>Agenda de ${a.hoje ? 'hoje' : nome.toLowerCase()} (${a.dia.slice(8, 10)}/${a.dia.slice(5, 7)})</h3><ul class="agenda">${a.eventos.slice(0, 6).map((e) => `<li><b>${esc(e.hora.replace(':', 'h'))}</b><span>${esc(e.pais)} · ${esc(e.titulo)}</span></li>`).join('')}</ul>`;
 }
 
-export async function paginaJornal(req, env, p, agendaFn = null) {
+// ---------- capa nova (prévia /jornal/previa-capa, 01/12/2026; só vai para /jornal com o ok do Dante) ----------
+// "Em 3 pontos": usa m.pontos quando o gerador escrever; até lá, a primeira frase dos três primeiros parágrafos
+export function tresPontos(m) {
+  if (Array.isArray(m.pontos) && m.pontos.length) return m.pontos.slice(0, 3);
+  return (m.corpo || []).filter((p) => p && !/^\[\[grafico:|^##\s/.test(p)).slice(0, 3)
+    .map((p) => { const f = String(p).match(/^.{40,260}?[.!?](?=\s|$)/); return (f ? f[0] : String(p).slice(0, 220)).replace(/,?\s*(conforme|segundo|de acordo com) (apontou|informou|reportou|divulgou)?\s*[^,.]*\.$/i, '.').trim(); });
+}
+// gráfico do pregão (Ibovespa de 5 em 5 min) em SVG simples, no lugar da foto em Abertura e Fechamento
+export function graficoPregao(serie, nome = 'Ibovespa') {
+  const pts = (serie?.c || []).map((v, i) => [serie.t[i], v]).filter((x) => x[1] != null && isFinite(x[1]));
+  if (pts.length < 10) return '';
+  const vs = pts.map((x) => x[1]), mn = Math.min(...vs), mx = Math.max(...vs), W = 760, H = 250, pad = 8;
+  const ant = serie.ant != null && isFinite(serie.ant) ? serie.ant : vs[0];
+  const lo = Math.min(mn, ant), hi = Math.max(mx, ant), y = (v) => pad + (1 - (v - lo) / ((hi - lo) || 1)) * (H - 2 * pad);
+  const x = (i) => (i / (pts.length - 1)) * W;
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
+  const ult = vs.at(-1), ch = (ult / ant - 1) * 100, cor = ch >= 0 ? '#0a7a3d' : '#b4231b';
+  const hora = (t) => brt(t * 1000).toISOString().slice(11, 16).replace(':', 'h');
+  return `<figure class="pregao-graf sans" role="img" aria-label="${esc(nome)} no pregão: ${num(ult, 0)} pontos, ${ch > 0 ? '+' : ''}${num(ch, 2)}%">
+<figcaption><b>${esc(nome)}</b> <span class="${ch >= 0 ? 'up' : 'dn'}">${num(ult, 0)} · ${ch > 0 ? '▲ +' : '▼ '}${num(ch, 2)}%</span><small>pregão de ${brt(pts[0][0] * 1000).toISOString().slice(8, 10)}/${brt(pts[0][0] * 1000).toISOString().slice(5, 7)}, de 5 em 5 min</small></figcaption>
+<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="${W}" y1="${y(ant).toFixed(1)}" y2="${y(ant).toFixed(1)}" stroke="#bdb6a8" stroke-dasharray="4 4"/><path d="${d}L${W},${H}L0,${H}Z" fill="${cor}" opacity=".08"/><path d="${d}" fill="none" stroke="${cor}" stroke-width="2.2" vector-effect="non-scaling-stroke"/></svg>
+<div class="eixo"><span>${hora(pts[0][0])}</span><span>tracejado: fechamento anterior (${num(ant, 0)})</span><span>${hora(pts.at(-1)[0])}</span></div></figure>`;
+}
+function capaNova(l, sec, pregaoGraf) {
+  const visual = (l.tipo === 'abertura' || l.tipo === 'fechamento') && pregaoGraf ? pregaoGraf
+    : `<a href="/jornal/${l.slug}" tabindex="-1" aria-hidden="true"><img class="foto" src="${imagemMateria(l).replace(SITE, '')}" alt="" width="1200" height="630" decoding="async" fetchpriority="high"></a>`;
+  const pts = tresPontos(l);
+  return `<p class="kick">${esc(etiqueta(l))}</p><h2><a href="/jornal/${l.slug}">${esc(tituloLimpo(l.titulo))}</a></h2><p class="lf">${esc(l.linha_fina)}</p>${seloImpacto(l)}
+${visual}
+${pts.length ? `<div class="pontos sans"><p class="pk">Em 3 pontos</p><ol>${pts.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>` : ''}
+<a class="ler" href="/jornal/${l.slug}">Ler análise completa <span aria-hidden="true">→</span></a><span class="hora">Por Redação Mercado Macro · ${esc(horaCapa(l.publicado))} · ${minutosLeitura(l)} min de leitura</span>
+${sec.length ? `<div class="secund">${sec.map((m) => `<article><p class="kick">${esc(etiqueta(m))}</p><h3><a href="/jornal/${m.slug}">${esc(tituloLimpo(m.titulo))}</a></h3><p>${esc(m.linha_fina)}</p><span class="hora">${esc(horaCapa(m.publicado))}</span></article>`).join('')}</div>` : ''}`;
+}
+
+export async function paginaJornal(req, env, p, agendaFn = null, pregaoFn = null) {
   await tabela(env);
   if (p === '/jornal/rss.xml') return rss(env);
   if (p === '/jornal/sitemap-news.xml') return sitemapNoticias(env);
   if (p === '/jornal/sobre' || p === '/jornal/sobre/') return paginaSobre();
-  if (p === '/jornal' || p === '/jornal/') {
+  const nova = p === '/jornal/previa-capa';
+  if (p === '/jornal' || p === '/jornal/' || nova) {
     const u = new URL(req.url), filtro = FILTROS.includes(u.searchParams.get('secao')) ? u.searchParams.get('secao') : null;
     const ms = (await env.DB.prepare("SELECT * FROM jornal WHERE status = 'publicada' ORDER BY publicado DESC LIMIT 60").all()).results.map(linha);
     const faixa = await faixaCotacoes(env);
@@ -697,10 +742,16 @@ export async function paginaJornal(req, env, p, agendaFn = null) {
       // 01/12/2026: a coluna do pregão não repete a manchete principal
       const pregao = ['abertura', 'fechamento'].map((t) => ms.find((m) => m.tipo === t && diaBR(m.publicado) === diaL)).filter((m) => m && m.slug !== l.slug);
       const usados = new Set([l.slug, ...pregao.map((m) => m.slug)]);
+      // na capa nova, 3 chamadas secundárias logo abaixo da manchete saem da lateral
+      const sec = nova ? resto.filter((m) => !usados.has(m.slug)).slice(0, 3) : [];
+      sec.forEach((m) => usados.add(m.slug));
       const lado = resto.filter((m) => !usados.has(m.slug)).slice(0, 5);
       lado.forEach((m) => usados.add(m.slug));
+      let pregaoGraf = '';
+      if (nova && pregaoFn && (l.tipo === 'abertura' || l.tipo === 'fechamento')) { try { pregaoGraf = graficoPregao(await pregaoFn()); } catch (e) { pregaoGraf = ''; } }
       const grade = ms.filter((m) => !usados.has(m.slug)).slice(0, 24);
-      corpo = `<section class="capa"><div class="lead"><a href="/jornal/${l.slug}" tabindex="-1" aria-hidden="true"><img class="foto" src="${imagemMateria(l).replace(SITE, '')}" alt="" width="1200" height="630" decoding="async" fetchpriority="high"></a><p class="kick">${esc(etiqueta(l))}</p><h2><a href="/jornal/${l.slug}">${esc(tituloLimpo(l.titulo))}</a></h2><p class="lf">${esc(l.linha_fina)}</p>${seloImpacto(l)}<p>${esc(l.corpo[0] || '')}</p><a class="ler" href="/jornal/${l.slug}">Ler matéria completa <span aria-hidden="true">→</span></a><span class="hora">Por Redação Mercado Macro · ${esc(dataCurta(l.publicado))} · ${minutosLeitura(l)} min de leitura</span></div>
+      const editorias = nova ? `<nav class="editorias sans" aria-label="Editorias"><a href="/jornal" class="on">Capa</a><a href="/jornal?secao=Mercados">Mercados</a><a href="/jornal?secao=Empresas">Empresas</a><a href="/jornal?secao=Internacional">Internacional</a><a href="/jornal?secao=Juros">Juros</a><a href="/jornal?secao=Commodities">Commodities</a></nav>` : '';
+      corpo = `${nova ? '<div class="previa sans">Prévia da capa nova (fora do Google). A capa do Jornal segue a atual até a aprovação.</div>' : ''}${editorias}<section class="capa${nova ? ' nova' : ''}"><div class="lead">${nova ? capaNova(l, sec, pregaoGraf) : `<a href="/jornal/${l.slug}" tabindex="-1" aria-hidden="true"><img class="foto" src="${imagemMateria(l).replace(SITE, '')}" alt="" width="1200" height="630" decoding="async" fetchpriority="high"></a><p class="kick">${esc(etiqueta(l))}</p><h2><a href="/jornal/${l.slug}">${esc(tituloLimpo(l.titulo))}</a></h2><p class="lf">${esc(l.linha_fina)}</p>${seloImpacto(l)}<p>${esc(l.corpo[0] || '')}</p><a class="ler" href="/jornal/${l.slug}">Ler matéria completa <span aria-hidden="true">→</span></a><span class="hora">Por Redação Mercado Macro · ${esc(dataCurta(l.publicado))} · ${minutosLeitura(l)} min de leitura</span>`}</div>
 <aside class="lado">${fech ? blocoTermometro(termometro(fech.d, ant), fech.dia) : ''}
 ${pregao.length ? `<h3>Pregão de ${diaL.slice(8, 10)}/${diaL.slice(5, 7)}</h3><ul class="pregao">${pregao.map((m) => `<li><span class="tag">${esc(TIPOS[m.tipo] || m.tipo)}</span><a href="/jornal/${m.slug}">${esc(tituloLimpo(m.titulo))}</a><span class="hora">${esc(horaCapa(m.publicado))}</span></li>`).join('')}</ul>` : ''}
 ${blocoAgenda(agenda)}
@@ -710,7 +761,7 @@ ${grade.length ? `${chips}<section class="grade">${grade.map(cartao).join('')}</
 ${canal}`;
     }
     const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: filtro ? `Jornal Mercado Macro: ${filtro}` : 'Jornal Mercado Macro', url: `${SITE}/jornal${filtro ? '?secao=' + encodeURIComponent(filtro) : ''}` };
-    return html(moldura({ titulo: filtro ? `${filtro} | Jornal Mercado Macro` : 'Jornal Mercado Macro: economia e mercados hoje', descricao: 'Abertura, fechamento e o assunto do dia no mercado brasileiro e internacional, com dados do terminal Mercado Macro.', canonico: `${SITE}/jornal${filtro ? '?secao=' + encodeURIComponent(filtro) : ''}`, ld, corpo, faixa, ultima: ms[0]?.publicado || null, imagem: IMG_JORNAL }));
+    return html(moldura({ robots: nova ? 'noindex,nofollow' : undefined, titulo: filtro ? `${filtro} | Jornal Mercado Macro` : 'Jornal Mercado Macro: economia e mercados hoje', descricao: 'Abertura, fechamento e o assunto do dia no mercado brasileiro e internacional, com dados do terminal Mercado Macro.', canonico: `${SITE}/jornal${filtro ? '?secao=' + encodeURIComponent(filtro) : ''}`, ld, corpo, faixa, ultima: ms[0]?.publicado || null, imagem: IMG_JORNAL }));
   }
   // 25/11/2026: matérias de hoje (horário de Brasília) para a faixa "Jornal de hoje" na aba Notícias do terminal
   if (p === '/jornal/hoje.json') {

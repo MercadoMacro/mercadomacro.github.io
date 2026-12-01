@@ -173,7 +173,7 @@ export default {
       if (p === '/fechamento-do-mercado' || p.startsWith('/fechamento-do-mercado/')) return await naBorda(req, ctx, () => paginaFechamentoPublico(req, env, ctx, p, dadosFechamento, jurosTesouro, () => paginaFixa(req, env, '/vitrine/404', 404)));
       // Jornal Mercado Macro (src/jornal.js): matérias aprovadas no /admin, públicas
       if (p.startsWith('/fonte-icone/') && req.method === 'GET') return await iconeFonte(req, ctx, p);
-      if (p === '/jornal' || p.startsWith('/jornal/')) { if (navegacao(req) && p !== '/jornal/rss.xml') { contar(env, ctx, req, 'jornal'); if (!ROBO.test(req.headers.get('User-Agent') || '')) contarLeitura(env, ctx, p, url.searchParams.get('de') === 'terminal' ? 'Terminal' : origemDe(req.headers.get('Referer'), url.searchParams.get('utm_source')) || 'Dentro do site'); } return await naBorda(req, ctx, () => paginaJornal(req, env, p, () => agendaProxima(env))); }
+      if (p === '/jornal' || p.startsWith('/jornal/')) { if (navegacao(req) && p !== '/jornal/rss.xml') { contar(env, ctx, req, 'jornal'); if (!ROBO.test(req.headers.get('User-Agent') || '')) contarLeitura(env, ctx, p, url.searchParams.get('de') === 'terminal' ? 'Terminal' : origemDe(req.headers.get('Referer'), url.searchParams.get('utm_source')) || 'Dentro do site'); } return await naBorda(req, ctx, () => paginaJornal(req, env, p, () => agendaProxima(env), () => pregaoIbov(env))); }
       if (p === '/balanca-comercial') { if (navegacao(req)) contar(env, ctx, req, 'balanca'); return await naBorda(req, ctx, paginaBalanca); }
       if (p === '/privacidade') return paginaFixa(req, env, '/vitrine/privacidade', 200);
       if (p === '/planos' || p === '/termos') return await paginaPlanos(req, env);
@@ -827,6 +827,17 @@ const ABRE_CARDS = [
   ['nikkei', 'Nikkei (Japão)', '^N225'], ['hsi', 'Hang Seng', '^HSI'], ['xangai', 'Xangai', '000001.SS'],
   ['brent', 'Petróleo Brent', 'BZ=F'], ['ouro', 'Ouro', 'GC=F'], ['btc', 'Bitcoin', 'BTC-USD'],
 ];
+// 01/12/2026: Ibovespa do último pregão de 5 em 5 min, para o gráfico da capa nova do Jornal
+async function pregaoIbov(env) {
+  const req = new Request(await urlDados(env, '/history?r=1d&symbols=%5EBVSP'), { headers: { Origin: ORIGEM_SITE } });
+  const r = env.API ? await env.API.fetch(req) : await fetch(req);
+  if (!r.ok) return null;
+  const j = (await r.json())['^BVSP'];
+  if (!j || !Array.isArray(j.t)) return null;
+  let ant = null;
+  try { const f = await env.DB.prepare('SELECT dados FROM fechamentos ORDER BY dia DESC LIMIT 1').first(); ant = f ? JSON.parse(f.dados).cards?.ibov?.a ?? null : null; } catch (e) { ant = null; }
+  return { t: j.t, c: j.c, ant };
+}
 // 01/12/2026: agenda do próximo pregão para a lateral da capa do Jornal (antes das 17h vale a de hoje, depois a do
 // próximo dia útil). Brasil de média e alta importância, EUA, zona do euro e China só alta. Guardada 30 min.
 async function agendaProxima(env) {
