@@ -37,7 +37,6 @@
 <link rel="stylesheet" href="conforto.css?v=3">
 <link rel="stylesheet" href="ao-vivo-solto.css?v=4">
 <link rel="stylesheet" href="terminal.css?v=4">
-<link rel="stylesheet" href="temas-mesa.css?v=4">
 <style id="prefs-css">
   /* =====================================================================
      AJUSTES DO PAINEL (engrenagem): cor de destaque, papel de parede,
@@ -98,11 +97,7 @@
   /* cartões de vidro (combinam com papel de parede de imagem) */
   html[data-glass="on"] :is(.quote-card, .nc-card, .ana-card, .ecal, .mkt-mv, .mini-cal, .mini-notes, .source-sidebar, .heatmap-wrap, .calendar-iframe-wrap,
     .ana-toggle, .market-note, .heatmap-footer, .calendar-footer, .placeholder, .ticker, .tabs, .side, .ind-card, .mo-card) {
-    background: color-mix(in srgb, var(--surface) var(--vidro, 68%), transparent) !important;
-    -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15); }
-  /* Cristal: o vidro vale também para os cartões da Mesa e do Mercado */
-  html[data-cristal="on"] :is(.mn-card, .ms-box, .ms-card, .card, .panel, .wn-card, .market-section, .topbar) {
-    background: color-mix(in srgb, var(--surface) var(--vidro, 68%), transparent) !important;
+    background: color-mix(in srgb, var(--surface) 68%, transparent) !important;
     -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15); }
 
   /* densidade compacta */
@@ -130,7 +125,7 @@
   .qbanner { border-left-color:#1e90ff !important; }
   @media (max-width: 640px) { .mm-brand .mm-img { height:38px; } }
 </style>
-<script src="boot.js?v=5"></script>
+<script src="boot.js?v=6"></script>
 <style>
   /* carregando: a página fica escondida até os scripts montarem barra lateral, tema e aba (evita ver a página crua ao recarregar) */
   html.mm-boot { background:#06090f; }
@@ -802,7 +797,7 @@
 <script src="mesa-janelas.js?v=15"></script>
 <script src="mesa2.js?v=13"></script>
 <script src="mesa-vinculo.js?v=5"></script>
-<script src="ajustes.js?v=56"></script>
+<script src="ajustes.js?v=57"></script>
 <script src="watchlists-core.js?v=4"></script>
 <script src="watchlists-store.js?v=4"></script>
 <script src="watchlists-ui.js?v=5"></script>

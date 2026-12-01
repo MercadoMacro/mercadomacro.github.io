@@ -14,7 +14,7 @@
   // frasesTopo: faixa de frases no topo, desligada por padrão (a chave antiga "frases" era salva como 'on' para todos e fica ignorada)
   const DEF = {
     mode: 'manual', dayFrom: 7, dayTo: 19, accent: 'ambar', wp: 'grade', wpOp: 1, wpUrl: '', wpDim: 55, wpBlur: 0,
-    mesaLayout: null, cardSource: false, cardTime: false, glass: false, density: 'normal', scale: 1, updown: 'padrao', motion: 'on', ticker: 'on', frasesTopo: 'off', startTab: '', mesa: '', vidro: 68, cristalClaro: false
+    mesaLayout: null, cardSource: false, cardTime: false, glass: false, density: 'normal', scale: 1, updown: 'padrao', motion: 'on', ticker: 'on', frasesTopo: 'off', startTab: ''
   };
   let P;
   try { P = { ...DEF, ...(JSON.parse(localStorage.getItem(KEY) || '{}') || {}) }; } catch (e) { P = { ...DEF }; }
@@ -32,29 +32,6 @@
     ['grade', 'Grade'], ['pontos', 'Pontos'], ['aurora', 'Aurora'], ['candles', 'Candles'],
     ['ondas', 'Ondas'], ['hex', 'Colmeia'], ['diagonal', 'Diagonais'], ['nenhum', 'Liso'], ['imagem', 'Sua imagem']
   ];
-  // [valor, nome, descrição, cores da miniatura: fundo, painel, destaque, texto]
-  const MESAS = [
-    ['grafite', 'Grafite', 'Escuro neutro', ['#0b0d10', '#13161b', '#e0a526', '#e8ebef']],
-    ['papel', 'Papel', 'Claro para o dia', ['#f6f4ef', '#ffffff', '#9a6a12', '#16130e']],
-    ['marinho', 'Marinho', 'Cores da marca', ['#07111f', '#0d1b30', '#d4a63a', '#eaf0f8']],
-    ['cristal', 'Cristal', 'Vidro sobre o seu fundo', ['#1d3d74', '#ffffff29', '#e0b04a', '#eef3fa']],
-    ['terminal', 'Terminal', 'Âmbar, estilo Bloomberg', ['#000000', '#0a0a0a', '#ffa028', '#f2f2f2']],
-  ];
-  // grade de papéis de parede e ajustes do fundo (usados no Papel de parede e no tema Cristal)
-  function controlesFundo(hasImg) {
-    return `
-        <div class="aj-wps">${WPS.map(([v, l]) => `<button type="button" data-set="wp" data-v="${v}" class="aj-wp ${P.wp === v ? 'on' : ''}"><span class="aj-wp-prev wp-${v}" ${v === 'imagem' && hasImg ? `style="background-image:var(--wp-img-prev)"` : ''}>${v === 'imagem' && !hasImg ? '<i class="fas fa-image"></i>' : ''}</span><span>${l}</span></button>`).join('')}</div>
-        ${P.wp === 'imagem' ? `
-          <div class="aj-img">
-            <label class="btn-sm aj-file"><i class="fas fa-upload"></i> Escolher imagem<input type="file" accept="image/*" id="aj-file" hidden></label>
-            <div class="aj-url"><input type="url" id="aj-url" placeholder="ou cole o link de uma imagem (https://...)" value="${esc(P.wpUrl)}"><button type="button" class="btn-sm" data-act="url">Usar</button></div>
-            ${hasImg ? `<button type="button" class="aj-link" data-act="rmimg">Remover imagem</button>` : '<p class="aj-note">A imagem fica salva só neste navegador. Fotos grandes são reduzidas automaticamente.</p>'}
-          </div>
-          <label class="aj-range"><span>Escurecer <b>${P.wpDim}%</b></span><input type="range" min="0" max="90" step="5" value="${P.wpDim}" data-num="wpDim"></label>
-          <label class="aj-range"><span>Desfoque <b>${P.wpBlur}px</b></span><input type="range" min="0" max="24" step="1" value="${P.wpBlur}" data-num="wpBlur"></label>`
-          : P.wp !== 'nenhum' ? `<label class="aj-range"><span>Intensidade <b>${Math.round(P.wpOp * 100)}%</b></span><input type="range" min="0.2" max="1.6" step="0.1" value="${P.wpOp}" data-num="wpOp"></label>` : ''}
-`;
-  }
   const MODES = [['dark', 'Escuro', 'fa-moon'], ['light', 'Claro', 'fa-sun'], ['auto', 'Automático', 'fa-desktop'], ['hour', 'Por horário', 'fa-clock'], ['terminal', 'Terminal', 'fa-terminal']];
 
   /* ---------------- aplicar ---------------- */
@@ -71,9 +48,7 @@
     }
     set('wp', wp !== 'grade' ? wp : null);
     H.style.setProperty('--wp-op', P.wpOp);
-    // Cristal (01/12/2026): é o visual clássico com vidro ligado e o fundo escolhido, como o Dante usava
-    const cristal = P.mesa === 'cristal' && P.mode !== 'terminal';
-    set('glass', P.glass || cristal ? 'on' : null);
+    set('glass', P.glass ? 'on' : null);
     set('density', P.density === 'compact' ? 'compact' : null);
     set('scale', P.scale !== 1 ? String(P.scale) : null);
     H.style.setProperty('--ui-zoom', P.scale);
@@ -81,17 +56,13 @@
     set('motion', P.motion === 'off' ? 'off' : null);
     set('ticker', P.ticker === 'off' ? 'off' : null);
     set('term', P.mode === 'terminal' ? 'on' : null);
-    // temas de mesa (01/12/2026): Grafite, Papel e Marinho; o Terminal segue pelo modo 'terminal'
-    set('mesa', P.mesa && P.mode !== 'terminal' && !cristal ? P.mesa : null);
-    set('cristal', cristal ? 'on' : null);
-    H.style.setProperty('--vidro', (P.vidro ?? 68) + '%');
     set('cardSource', P.cardSource === true ? 'on' : null);
     set('cardTime', P.cardTime === true ? 'on' : null);
     const deskValue = JSON.stringify(P.mesaLayout || null);
     if (deskValue !== deskApplied) { deskApplied = deskValue; window.dispatchEvent(new Event('mesa-layout-changed')); }
   }
   // tema: o painel principal guarda escuro/claro; aqui decidimos quando é automático
-  const wantTheme = () => (P.mode === 'terminal' ? (P.termClaro ? 'light' : 'dark') : P.mesa && P.mode === 'manual' ? (P.mesa === 'papel' || (P.mesa === 'cristal' && P.cristalClaro) ? 'light' : 'dark') : P.mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+  const wantTheme = () => (P.mode === 'terminal' ? (P.termClaro ? 'light' : 'dark') : P.mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
     : P.mode === 'hour' ? (() => { const h = new Date().getHours(); return h >= P.dayFrom && h < P.dayTo ? 'light' : 'dark'; })()
       : null);
   function syncTheme(force) {
@@ -108,10 +79,6 @@
   const semTransicao = () => { const h = document.documentElement; h.classList.add('mm-troca'); requestAnimationFrame(() => requestAnimationFrame(() => h.classList.remove('mm-troca'))); };
   document.getElementById('theme-toggle')?.addEventListener('click', () => {
     const claro = document.body.classList.contains('light');
-    // com tema de mesa, a chave troca entre Papel (claro) e Grafite (escuro)
-    // no Cristal, a chave troca entre Cristal escuro e claro
-    if (P.mesa === 'cristal' && P.mode === 'manual') { semTransicao(); P.cristalClaro = claro; save(); applyAll(); if (box && !box.hidden) setTimeout(render, 30); return; }
-    if (P.mesa && P.mode === 'manual') { semTransicao(); P.mesa = claro ? 'papel' : 'grafite'; save(); applyAll(); if (box && !box.hidden) setTimeout(render, 30); return; }
     if (P.mode === 'terminal') { semTransicao(); P.termClaro = claro; save(); applyAll(); }
     else if (P.mode === 'manual' && P.voltaTerminal && !claro) { semTransicao(); P.mode = 'terminal'; P.termClaro = false; delete P.voltaTerminal; save(); applyAll(); }
     else if (P.mode === 'auto' || P.mode === 'hour') { P.mode = 'manual'; save(); applyAll(); }
@@ -186,29 +153,28 @@
       </section>` : ''}
       <section class="aj-sec">
         <h3>Tema</h3>
-        ${seg('mode', MODES, P.mesa && P.mode !== 'terminal' ? '' : curMode())}
+        ${seg('mode', MODES, curMode())}
         ${P.mode === 'terminal' ? `<div class="aj-term-modo">${seg('termClaro', [['0', 'Terminal escuro', 'fa-moon'], ['1', 'Terminal claro', 'fa-sun']], P.termClaro ? '1' : '0')}</div>` : ''}
         <p class="aj-note">${P.mode === 'terminal' ? 'Letras âmbar, cantos retos e fonte de terminal, no estilo das plataformas profissionais. Escolha acima o Terminal escuro ou claro; o atalho Alt+L também alterna.' : P.mode === 'auto' ? 'Segue o tema do seu computador ou celular e troca sozinho.' : P.mode === 'hour'
           ? `Claro das <select data-num="dayFrom">${[...Array(24).keys()].map((h) => `<option ${h === P.dayFrom ? 'selected' : ''} value="${h}">${h}h</option>`).join('')}</select> às <select data-num="dayTo">${[...Array(24).keys()].map((h) => `<option ${h === P.dayTo ? 'selected' : ''} value="${h}">${h}h</option>`).join('')}</select>, escuro no resto do dia.`
           : 'O atalho Alt+L também troca entre claro e escuro.'}</p>
       </section>
       <section class="aj-sec">
-        <h3>Temas de mesa</h3>
-        <div class="aj-mesas">${MESAS.map(([v, l, d, cores]) => { const on = v === 'terminal' ? P.mode === 'terminal' : P.mesa === v && P.mode !== 'terminal';
-          return `<button type="button" data-set="mesa" data-v="${v}" class="aj-mesa ${on ? 'on' : ''}" aria-pressed="${on}"><span class="aj-mesa-prev" style="--a:${cores[0]};--b:${cores[1]};--c:${cores[2]};--d:${cores[3]}"><i></i><i></i><i></i></span><b>${l}</b><small>${d}</small></button>`; }).join('')}</div>
-        ${P.mesa === 'cristal' && P.mode !== 'terminal' ? `<div class="aj-cristal"><b>Seu Cristal</b>
-          <div class="aj-row"><span>Base</span>${seg('cristalClaro', [['0', 'Escuro', 'fa-moon'], ['1', 'Claro', 'fa-sun']], P.cristalClaro ? '1' : '0')}</div>
-          <label class="aj-range"><span>Vidro: mais transparente ou mais sólido <b>${P.vidro}%</b></span><input type="range" min="30" max="92" step="2" value="${P.vidro}" data-num="vidro"></label>
-          <p class="aj-note" style="margin:10px 0 6px">Fundo atrás do vidro</p>${controlesFundo(hasImg)}</div>` : ''}
-        ${P.mesa && P.mode !== 'terminal' ? (P.mesa === 'cristal' ? '<p class="aj-note">Cristal: o visual clássico com cartões de vidro sobre o fundo que você escolher.' : '<p class="aj-note">Visual de plataforma de mesa: números alinhados, painéis com faixa de título e cantos retos. Para usar papel de parede e vidro, escolha o Cristal.') + ' <button type="button" class="aj-link" data-set="mesa" data-v="">Voltar ao visual clássico</button></p>' : '<p class="aj-note">Visuais completos no estilo das plataformas profissionais. Escolha um para testar; dá para voltar quando quiser.</p>'}
-      </section>
-      <section class="aj-sec">
         <h3>Cor de destaque</h3>
         <div class="aj-swatches">${ACCENTS.map(([v, l, c]) => `<button type="button" data-set="accent" data-v="${v}" class="aj-swatch ${P.accent === v ? 'on' : ''}" style="--c:${c}" title="${l}" aria-label="${l}"><i></i><span>${l}</span></button>`).join('')}</div>
       </section>
-      <section class="aj-sec${P.mesa && P.mode !== 'terminal' ? ' aj-fora' : ''}">
+      <section class="aj-sec">
         <h3>Papel de parede</h3>
-${controlesFundo(hasImg)}
+        <div class="aj-wps">${WPS.map(([v, l]) => `<button type="button" data-set="wp" data-v="${v}" class="aj-wp ${P.wp === v ? 'on' : ''}"><span class="aj-wp-prev wp-${v}" ${v === 'imagem' && hasImg ? `style="background-image:var(--wp-img-prev)"` : ''}>${v === 'imagem' && !hasImg ? '<i class="fas fa-image"></i>' : ''}</span><span>${l}</span></button>`).join('')}</div>
+        ${P.wp === 'imagem' ? `
+          <div class="aj-img">
+            <label class="btn-sm aj-file"><i class="fas fa-upload"></i> Escolher imagem<input type="file" accept="image/*" id="aj-file" hidden></label>
+            <div class="aj-url"><input type="url" id="aj-url" placeholder="ou cole o link de uma imagem (https://...)" value="${esc(P.wpUrl)}"><button type="button" class="btn-sm" data-act="url">Usar</button></div>
+            ${hasImg ? `<button type="button" class="aj-link" data-act="rmimg">Remover imagem</button>` : '<p class="aj-note">A imagem fica salva só neste navegador. Fotos grandes são reduzidas automaticamente.</p>'}
+          </div>
+          <label class="aj-range"><span>Escurecer <b>${P.wpDim}%</b></span><input type="range" min="0" max="90" step="5" value="${P.wpDim}" data-num="wpDim"></label>
+          <label class="aj-range"><span>Desfoque <b>${P.wpBlur}px</b></span><input type="range" min="0" max="24" step="1" value="${P.wpBlur}" data-num="wpBlur"></label>`
+          : P.wp !== 'nenhum' ? `<label class="aj-range"><span>Intensidade <b>${Math.round(P.wpOp * 100)}%</b></span><input type="range" min="0.2" max="1.6" step="0.1" value="${P.wpOp}" data-num="wpOp"></label>` : ''}
         ${sw('glass', P.glass, 'Cartões de vidro (deixam o fundo aparecer)')}
       </section>
       <section class="aj-sec">
@@ -310,7 +276,7 @@ ${controlesFundo(hasImg)}
     const sections = [...body.querySelectorAll(':scope > .aj-sec')];
     const groups = [
       ...(C && C.logado ? [['account', 'Minha conta', ['Celular', 'Trocar senha', 'Aparelhos conectados', 'Excluir minha conta']]] : []),
-      ['appearance', 'Aparência', ['Tema', 'Temas de mesa', 'Cor de destaque', 'Papel de parede', 'Leitura']],
+      ['appearance', 'Aparência', ['Tema', 'Cor de destaque', 'Papel de parede', 'Leitura']],
       ['panel', 'Meu painel', ['Exibição dos cards', 'Painel', 'Minha Mesa']],
       ['jade', 'Jade', ['Jeito da Jade', 'Respostas do Assistente', 'Avisos da Jade', 'Voz e alarmes']],
       ['data', 'Dados', ['Dados']],
@@ -532,18 +498,10 @@ ${controlesFundo(hasImg)}
     if (b.dataset.set) {
       const k = b.dataset.set, raw = b.dataset.v;
       // 17/11/2026 (Dante não achava como trocar no computador: a chave Aparência saiu da barra lateral): escuro/claro do Terminal aqui
-      if (k === 'cristalClaro') { semTransicao(); P.cristalClaro = raw === '1'; save(); applyAll(); syncTheme(); render(); return; }
       if (k === 'termClaro') { semTransicao(); P.termClaro = raw === '1'; save(); applyAll(); syncTheme(); render(); return; }
-      if (k === 'mesa') {
-        semTransicao(); delete P.voltaTerminal;
-        if (raw === 'terminal') { P.mode = 'terminal'; P.mesa = ''; }
-        else { P.mesa = raw; if (P.mode === 'terminal' || P.mode === 'auto' || P.mode === 'hour') P.mode = 'manual'; }
-        if (raw === 'cristal' && (!P.wp || P.wp === 'nenhum')) P.wp = 'pontos'; // um fundo que apareça atrás do vidro
-        save(); applyAll(); syncTheme(raw === 'papel' || (raw === 'cristal' && P.cristalClaro) ? 'light' : raw === 'terminal' ? null : raw ? 'dark' : null); return render();
-      }
       if (k === 'mode') {
         if (P.mode === 'terminal' || raw === 'terminal') semTransicao();
-        delete P.voltaTerminal; P.mesa = '';
+        delete P.voltaTerminal;
         if (raw === 'dark' || raw === 'light') { P.mode = 'manual'; save(); applyAll(); syncTheme(raw); }
         else { P.mode = raw; save(); applyAll(); syncTheme(); }
       } else {
@@ -646,7 +604,7 @@ ${controlesFundo(hasImg)}
       P[t.dataset.num] = +t.value;
       save(); applyAll();
       const b = t.closest('.aj-range')?.querySelector('b');
-      if (b) b.textContent = t.dataset.num === 'wpOp' ? Math.round(P.wpOp * 100) + '%' : t.dataset.num === 'wpBlur' ? P.wpBlur + 'px' : t.dataset.num === 'vidro' ? P.vidro + '%' : P.wpDim + '%';
+      if (b) b.textContent = t.dataset.num === 'wpOp' ? Math.round(P.wpOp * 100) + '%' : t.dataset.num === 'wpBlur' ? P.wpBlur + 'px' : P.wpDim + '%';
     }
   }
   function onChange(e) {
