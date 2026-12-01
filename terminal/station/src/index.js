@@ -159,7 +159,8 @@ export default {
       if (p === '/api/publico/selic') return await respostaSelic(req, ctx);
       if (p === '/api/publico/serie') return await serieCincoDias(req, ctx);
       // 30/11/2026: vitrine nova em prévia, aberta mesmo para quem está logado (para o Dante aprovar)
-      if ((p === '/vitrine-nova' || p === '/vitrine-nova/') && navegacao(req)) return await paginaEntrar(req, env, true, true);
+      // 30/11/2026: a vitrine nova virou a página inicial; o endereço da prévia leva para lá
+      if (p === '/vitrine-nova' || p === '/vitrine-nova/') return Response.redirect(new URL('/', req.url).toString(), 301);
       if (p === '/api/publico/curva') return await curvaResumo(ctx);
       if (p === '/api/publico/passe-chave') return json(await chavePublicaPasse(env), 200, { 'Cache-Control': 'public, max-age=3600' });
       // 27/11/2026 (SEO): dólar, Ibovespa, Selic e CDI hoje
@@ -2743,18 +2744,18 @@ function voltaSegura(v, base) {
   } catch (_) { return '/'; }
 }
 
-// 30/11/2026: nova = vitrine nova em prévia (/vitrine-nova, fora do Google), com os mesmos planos, perguntas e proteção do cadastro
-async function paginaEntrar(req, env, jaSemLogin, nova = false) {
-  if (!jaSemLogin && !nova) {
+// 30/11/2026: a vitrine nova (site/vitrine/nova.html) é a página inicial e a de entrar; a antiga (index.html) fica guardada para voltar se preciso
+async function paginaEntrar(req, env, jaSemLogin) {
+  if (!jaSemLogin) {
     // já logado (ativo ou com o acesso vencido): vai direto para onde o link pedia (ex.: botão Ver os planos do e-mail)
     const v = new URL(req.url).searchParams.get('volta') || '';
     const destino = voltaSegura(v, req.url);
     if (await usuarioDaSessao(req, env)) return redirect(destino);
     if (destino !== '/' && (await contaDaSessao(req, env))) return redirect(destino);
   }
-  const r = await env.ASSETS.fetch(new Request(new URL(nova ? '/vitrine/nova' : '/vitrine/', req.url)));
+  const r = await env.ASSETS.fetch(new Request(new URL('/vitrine/nova', req.url)));
   let corpo = await r.text();
-  corpo = corpo.replace('<!--ROBOTS-->', nova ? 'noindex, nofollow' : 'index, follow, max-image-preview:large');
+  corpo = corpo.replace('<!--ROBOTS-->', 'index, follow, max-image-preview:large');
   // o estilo vai dentro da página: o navegador desenha sem esperar outro arquivo
   const m = corpo.match(/<link rel="stylesheet" href="(\/vitrine\/(?:vitrine|nova)\.css[^"]*)">/);
   if (m) {
