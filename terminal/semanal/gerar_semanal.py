@@ -32,6 +32,13 @@ BOLSAS = [('^BVSP', 'Ibovespa (Brasil)', 'BRL=X', True), ('^NDX', 'Nasdaq-100 (E
           ('^DJI', 'Dow Jones (EUA)', None, False), ('^STOXX50E', 'Euro Stoxx 50 (Europa)', 'EURUSD=X', False),
           ('^GDAXI', 'DAX (Alemanha)', 'EURUSD=X', False), ('^FTSE', 'FTSE 100 (Reino Unido)', 'GBPUSD=X', False),
           ('^N225', 'Nikkei 225 (Japão)', 'JPY=X', True), ('000300.SS', 'CSI 300 (China)', 'CNY=X', True), ('^HSI', 'Hang Seng (Hong Kong)', 'HKD=X', True)]
+# tabela "Mercados na semana" (01/12/2026, padrão Bloomberg): fechamento e variação na semana, no mês e no ano.
+# Juros dos Treasuries (^FVX e ^TNX, em %) variam em pontos-base; o resto em %.
+MERCADOS = [('^BVSP', 'Ibovespa', 'bolsa', 0), ('IFIX.SA', 'IFIX', 'bolsa', 0), ('^GSPC', 'S&P 500', 'bolsa', 2), ('^IXIC', 'Nasdaq', 'bolsa', 2),
+            ('^DJI', 'Dow Jones', 'bolsa', 2), ('^STOXX50E', 'Euro Stoxx 50', 'bolsa', 2), ('^N225', 'Nikkei 225', 'bolsa', 0),
+            ('^HSI', 'Hang Seng', 'bolsa', 0), ('BRL=X', 'Dólar (R$)', 'moeda', 4), ('EURBRL=X', 'Euro (R$)', 'moeda', 4),
+            ('DX-Y.NYB', 'DXY (dólar global)', 'moeda', 2), ('^FVX', 'Treasury 5 anos (%)', 'juros', 2), ('^TNX', 'Treasury 10 anos (%)', 'juros', 2),
+            ('BZ=F', 'Petróleo Brent (US$)', 'commod', 2), ('GC=F', 'Ouro (US$)', 'commod', 0), ('BTC-USD', 'Bitcoin (US$)', 'commod', 0)]
 # moeda com True = cotada como "moeda local por 1 dólar" (divide); False = "dólares por 1 unidade" (multiplica)
 
 
@@ -202,6 +209,26 @@ def main():
     if rel['ibov']['longo'] and rel['ibov']['longo'][-1][0] < fim:
         rel['ibov']['longo'].append([fim, r1(p1, 0)])
 
+    # 3b) tabela de mercados: semana (base = último pregão antes da segunda), mês e ano (último pregão do mês/ano anterior)
+    hm = com_oficial(historico([m[0] for m in MERCADOS], '1y'))
+    ini_mes, ini_ano = fim[:7] + '-01', fim[:4] + '-01-01'
+    tab = []
+    for simb, nome, tipo, casas in MERCADOS:
+        x = hm.get(simb)
+        if not x:
+            continue
+        v1 = ate(x, fim)
+        if v1 is None or not any(seg <= d <= fim for d, _ in x):
+            continue
+        def varia(v0):
+            if not v0:
+                return None
+            return r1((v1 - v0) * 100, 0) if tipo == 'juros' else r1((v1 / v0 - 1) * 100)
+        tab.append([nome, tipo, r1(v1, casas), varia(antes(x, seg)), varia(antes(x, ini_mes)), varia(antes(x, ini_ano))])
+    if len(tab) < 8:
+        faltou.append(f'tabela de mercados: só {len(tab)} ativos')
+    rel['mercados'] = tab
+
     # 4) curva do Tesouro: Prefixados e IPCA+ (sem juros semestrais) no fim da semana, uma semana e um mês antes
     cv = le('historico/curva.json', {}).get('dias', {})
     dc = sorted(d for d in cv if d <= fim)
@@ -279,7 +306,8 @@ def main():
                 continue
             imp = str(e.get('impact', '')).lower()
             if d.date().isoformat() in janela and e.get('country') in ('BRL', 'USD', 'EUR', 'CNY') and (imp == 'high' or (imp == 'medium' and e.get('country') == 'BRL')):
-                ev.append([d.date().isoformat(), d.strftime('%H:%M'), e.get('country'), e.get('title')])
+                ev.append([d.date().isoformat(), d.strftime('%H:%M'), e.get('country'), e.get('title'),
+                           str(e.get('forecast') or '')[:14], str(e.get('previous') or '')[:14], 'alto' if imp == 'high' else 'medio'])
         if not ev:   # rodada anterior da mesma semana já tinha a agenda: mantém
             ant = le(f'semanal/{fim}.json', {}).get('agenda') or {}
             if ant.get('semana', [None])[0] == prox_seg.isoformat() and ant.get('eventos'):

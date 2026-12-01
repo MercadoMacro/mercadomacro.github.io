@@ -47,3 +47,26 @@ test('o que esperar só da semana seguinte', async () => {
   assert.ok(proximaNoTitulo('O que esperar (30 de novembro a 4 de dezembro)', '2026-11-30'));
   assert.ok(!proximaNoTitulo('O que esperar', '2026-11-30'));
 });
+
+test('semanal: resumo escrito no meio da semana não vai para a capa', async () => {
+  const { resumoFinal } = await import('../src/semanal.js');
+  const fim = '2026-11-27';
+  assert.equal(resumoFinal({ txt: 'Semana de 23 a 27 de novembro de 2026\nAté quarta-feira, o Ibovespa subia', ts: Date.parse('2026-11-28T12:00:00Z') }, fim), false);
+  assert.equal(resumoFinal({ txt: 'Semana de 23 a 27 de novembro de 2026\nO Ibovespa subiu 6,1%', ts: Date.parse('2026-11-26T12:00:00Z') }, fim), false);
+  assert.equal(resumoFinal({ txt: 'Semana de 23 a 27 de novembro de 2026\nO Ibovespa subiu 6,1%', ts: Date.parse('2026-11-27T22:00:00Z') }, fim), true);
+});
+test('semanal: tabela de mercados com grupos, pb nos juros e cores', async () => {
+  const { tabelaMercados } = await import('../src/semanal.js');
+  const h = tabelaMercados([['Ibovespa', 'bolsa', 176573, 6.13, 8.2, 40.1], ['Treasury 10 anos (%)', 'juros', 4.02, -12, null, 30]], '2026-11-27');
+  assert.match(h, /Em novembro/); assert.match(h, /Bolsas/); assert.match(h, /Juros dos EUA/);
+  assert.match(h, /class="dn">-12 pb|class="up">-12 pb/);
+  assert.match(h, /class="up">-12 pb/); assert.match(h, /class="dn">\+30 pb/); assert.match(h, /<td>—<\/td>/);
+  assert.equal(tabelaMercados([], '2026-11-27'), '');
+});
+test('semanal: tópicos com os números finais', async () => {
+  const { topicosDosNumeros } = await import('../src/semanal.js');
+  const t = topicosDosNumeros({ ibov: { v: 176573, sem: 6.13, usd: 12.8 }, dolar: { v: 5.5582, sem: -5.91 }, mundo: [['Ibovespa (Brasil)', 12.8, 6.1], ['S&P 500 (EUA)', 5.6, 5.6]],
+    curva: { atual: { pre: [['2032-01-01', 13.96]] }, semana: { pre: [['2032-01-01', 15.43]] } }, mercados: [['S&P 500', 'bolsa', 7344, 5.6, 1, 20]] });
+  assert.match(t[0], /176\.573 pontos/); assert.match(t[0], /melhor desempenho/);
+  assert.match(t[1], /147 pb/); assert.match(t[2], /S&P 500 \+5,6%/);
+});
