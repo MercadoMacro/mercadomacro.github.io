@@ -681,7 +681,7 @@ export function blocoAgenda(a) {
 export function tresPontos(m) {
   if (Array.isArray(m.pontos) && m.pontos.length) return m.pontos.slice(0, 3);
   return (m.corpo || []).filter((p) => p && !/^\[\[grafico:|^##\s/.test(p)).slice(0, 3)
-    .map((p) => { const f = String(p).match(/^.{40,260}?[.!?](?=\s|$)/); return (f ? f[0] : String(p).slice(0, 220)).replace(/,?\s*(conforme|segundo|de acordo com) (apontou|informou|reportou|divulgou)?\s*[^,.]*\.$/i, '.').trim(); });
+    .map((p) => { const f = String(p).match(/^.{40,260}?[.!?](?=\s|$)/); return (f ? f[0] : String(p).slice(0, 220).replace(/[\s,;:]+\S*$/, '') + '…').replace(/,?\s*(conforme|segundo|de acordo com) (apontou|informou|reportou|divulgou)?\s*[^,.]*\.$/i, '.').trim(); });
 }
 // gráfico do pregão (Ibovespa de 5 em 5 min) em SVG simples, no lugar da foto em Abertura e Fechamento
 export function graficoPregao(serie, nome = 'Ibovespa') {
