@@ -15,9 +15,22 @@ export async function iconeFonte(req, ctx, p) {
   if (hit) return hit;
   let r;
   try { r = await fetch('https://www.google.com/s2/favicons?domain=' + encodeURIComponent(dominio) + '&sz=64', { cf: { cacheTtl: 2592000 } }); } catch (e) { r = null; }
-  if (!r || !r.ok) return new Response('Ícone indisponível.', { status: 502, headers: { 'Cache-Control': 'no-store' } });
+  // 30/11/2026: sem favicon (o Google responde 404 para financialjuice.com, por exemplo) vai a inicial da fonte,
+  // guardada 1 dia, em vez de erro 502 no console de quem lê
+  if (!r || !r.ok || !/^image\//.test(r.headers.get('Content-Type') || '')) {
+    const out = new Response(iconeInicial(dominio), { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' } });
+    ctx.waitUntil(caches.default.put(chave, out.clone()));
+    return out;
+  }
   const corpo = await r.arrayBuffer();
   const out = new Response(corpo, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'image/png', 'Cache-Control': 'public, max-age=2592000, immutable' } });
   ctx.waitUntil(caches.default.put(chave, out.clone()));
   return out;
+}
+
+// quadradinho com a inicial da fonte (financialjuice.com -> F)
+export function iconeInicial(dominio) {
+  const letra = (String(dominio).replace(/^(www|br|news)\./, '').match(/[a-z0-9]/i) || ['?'])[0].toUpperCase();
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1c2740"/>'
+    + '<text x="32" y="43" text-anchor="middle" font-family="Arial,sans-serif" font-size="32" font-weight="700" fill="#eef2f9">' + letra + '</text></svg>';
 }
