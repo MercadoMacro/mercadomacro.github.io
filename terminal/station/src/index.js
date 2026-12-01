@@ -14,7 +14,7 @@ import { ligarBoasVindas, apiBoasVindas } from './boasvindas.js';
 import { apiAssistente, apiAdminAssistente, ligarAssistente, apiResumoNoticias, manhaIA, perguntaWhatsApp } from './assistente.js';
 import { reciboAds, apiCartao, apiPix, pixStripeDisponivel, apiAdminStripe, webhookStripe, situacaoCartao, stripeLigado, ligarStripe } from './stripe.js';
 import { PLANOS, planosVitrine, menorPorMes, menorPorDia, perguntasVitrine, ligarAssinatura, emailsDeTeste, garantirAssinatura, contaDaSessao, apiAssinatura, apiAdminAssinatura, paginaAssinar, SCRIPT_ASSINAR, rotinaAssinaturas, GRATIS_DIAS, registrar, normalizarCelular } from './assinatura.js';
-import { salvarFechamento, paginaFechamentoPublico, diasParaSitemap, completarJuros } from './fechamento-publico.js';
+import { salvarFechamento, paginaFechamentoPublico, diasParaSitemap, completarJuros, corrigirComFechamentoOficial } from './fechamento-publico.js';
 import { ligarJornal, paginaJornal, apiAdminJornal, rodadaJornal, slugsParaSitemap, contarLeitura } from './jornal.js';
 import { paginaBalanca } from './balanca-publica.js';
 import { paginaSemana, JS_SEMANA } from './semanal.js';
@@ -72,6 +72,8 @@ export default {
     // a cada minuto: alarmes de preço da Jade (avisa por push quem ligou os avisos)
     if (ev.cron === '* * * * *') { ctx.waitUntil(checarAlarmes(env, (syms) => precosAgora(env, syms)).catch((e) => console.error('alarmes:', e.message))); return; }
     if (ev.cron === '*/15 * * * *') {
+      // 01/12/2026: das 19h30 à meia-noite, troca o fechamento das 18h pelo oficial assim que historico/fechamentos.json sai
+      { const hu = new Date(ev.scheduledTime || Date.now()).getUTCHours(); if (hu >= 22 || hu < 3) ctx.waitUntil(corrigirComFechamentoOficial(env).catch(() => {})); }
       const quando = new Date(ev.scheduledTime);
       // às 11:00 UTC a rodada leva a abertura; as notícias ficam para a próxima
       if (!(quando.getUTCHours() === 11 && quando.getUTCMinutes() === 0)) ctx.waitUntil(noticiasNoCanal(env, ctx).catch((e) => console.error('notícias no canal:', e.message)));
@@ -110,7 +112,7 @@ export default {
     }
     // 18:00 (Brasília) nos dias úteis: dispara o robô do fechamento (resumo.yml) na hora certa, porque o agendador
     // do GitHub às vezes atrasa, e guarda o fechamento do dia para a página pública /fechamento-do-mercado
-    if (ev.cron === '0 23 * * 1-5') { ctx.waitUntil(completarJuros(env, jurosTesouro).catch(() => {})); return; }
+    if (ev.cron === '0 23 * * 1-5') { ctx.waitUntil(completarJuros(env, jurosTesouro).catch(() => {})); ctx.waitUntil(corrigirComFechamentoOficial(env).catch(() => {})); return; }
     if (ev.cron === '0 21 * * 1-5') {
       // com cf_fechamento = '1' em config o próprio site fotografa e manda; sem isso (ou se falhar) dispara o robô do GitHub
       ctx.waitUntil(fechamentoNoSite(env));
@@ -171,7 +173,7 @@ export default {
       if (p === '/fechamento-do-mercado' || p.startsWith('/fechamento-do-mercado/')) return await naBorda(req, ctx, () => paginaFechamentoPublico(req, env, ctx, p, dadosFechamento, jurosTesouro, () => paginaFixa(req, env, '/vitrine/404', 404)));
       // Jornal Mercado Macro (src/jornal.js): matérias aprovadas no /admin, públicas
       if (p.startsWith('/fonte-icone/') && req.method === 'GET') return await iconeFonte(req, ctx, p);
-      if (p === '/jornal' || p.startsWith('/jornal/')) { if (navegacao(req) && p !== '/jornal/rss.xml') { contar(env, ctx, req, 'jornal'); if (!ROBO.test(req.headers.get('User-Agent') || '')) contarLeitura(env, ctx, p, url.searchParams.get('de') === 'terminal' ? 'Terminal' : origemDe(req.headers.get('Referer'), url.searchParams.get('utm_source')) || 'Dentro do site'); } return await naBorda(req, ctx, () => paginaJornal(req, env, p)); }
+      if (p === '/jornal' || p.startsWith('/jornal/')) { if (navegacao(req) && p !== '/jornal/rss.xml') { contar(env, ctx, req, 'jornal'); if (!ROBO.test(req.headers.get('User-Agent') || '')) contarLeitura(env, ctx, p, url.searchParams.get('de') === 'terminal' ? 'Terminal' : origemDe(req.headers.get('Referer'), url.searchParams.get('utm_source')) || 'Dentro do site'); } return await naBorda(req, ctx, () => paginaJornal(req, env, p, () => agendaProxima(env))); }
       if (p === '/balanca-comercial') { if (navegacao(req)) contar(env, ctx, req, 'balanca'); return await naBorda(req, ctx, paginaBalanca); }
       if (p === '/privacidade') return paginaFixa(req, env, '/vitrine/privacidade', 200);
       if (p === '/planos' || p === '/termos') return await paginaPlanos(req, env);
@@ -825,6 +827,35 @@ const ABRE_CARDS = [
   ['nikkei', 'Nikkei (Japão)', '^N225'], ['hsi', 'Hang Seng', '^HSI'], ['xangai', 'Xangai', '000001.SS'],
   ['brent', 'Petróleo Brent', 'BZ=F'], ['ouro', 'Ouro', 'GC=F'], ['btc', 'Bitcoin', 'BTC-USD'],
 ];
+// 01/12/2026: agenda do próximo pregão para a lateral da capa do Jornal (antes das 17h vale a de hoje, depois a do
+// próximo dia útil). Brasil de média e alta importância, EUA, zona do euro e China só alta. Guardada 30 min.
+async function agendaProxima(env) {
+  const chave = new Request('https://cache.local/jornal-agenda-v1');
+  const hit = await caches.default.match(chave);
+  if (hit) return hit.json();
+  const req = new Request(await urlDados(env, '/calendar'), { headers: { Origin: ORIGEM_SITE } });
+  const r = env.API ? await env.API.fetch(req) : await fetch(req);
+  if (!r.ok) return null;
+  const cal = await r.json();
+  if (!Array.isArray(cal)) return null;
+  const b = new Date(Date.now() - 3 * 3600000), hoje = b.toISOString().slice(0, 10);
+  let alvo = hoje, ehHoje = b.getUTCHours() < 17 && b.getUTCDay() >= 1 && b.getUTCDay() <= 5;
+  if (!ehHoje) { const d = new Date(hoje + 'T12:00:00Z'); do { d.setUTCDate(d.getUTCDate() + 1); } while (d.getUTCDay() === 0 || d.getUTCDay() === 6); alvo = d.toISOString().slice(0, 10); }
+  const PAIS = { BRL: 'Brasil', USD: 'EUA', EUR: 'Zona do euro', CNY: 'China' };
+  const MES = { Jan: 'jan', Feb: 'fev', Mar: 'mar', Apr: 'abr', May: 'mai', Jun: 'jun', Jul: 'jul', Aug: 'ago', Sep: 'set', Oct: 'out', Nov: 'nov', Dec: 'dez' };
+  const eventos = cal.map((e) => {
+    const t = Date.parse(e.date), p = PAIS[e.country];
+    if (!p || !isFinite(t) || !e.title) return null;
+    if (!(e.impact === 'High' || (p === 'Brasil' && e.impact === 'Medium'))) return null;
+    const d = new Date(t - 3 * 3600000);
+    if (d.toISOString().slice(0, 10) !== alvo) return null;
+    return { t, hora: d.toISOString().slice(11, 16), pais: p, titulo: String(e.title).replace(/\((Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\)/g, (m, x) => `(${MES[x]})`).replace(/\(Mensal\)/gi, '(no mês)').replace(/\(Anual\)/gi, '(em 12 meses)').slice(0, 80) };
+  }).filter(Boolean).sort((a, b) => a.t - b.t).filter((e, i, l) => !l.slice(0, i).some((x) => x.titulo === e.titulo && x.pais === e.pais)).map(({ t, ...x }) => x);
+  const out = { dia: alvo, hoje: alvo === hoje, eventos };
+  await caches.default.put(chave, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1800' } }));
+  return out;
+}
+
 async function dadosAbertura(env) {
   const api = async (rota) => {
     const req = new Request(await urlDados(env, rota), { headers: { Origin: ORIGEM_SITE } });
