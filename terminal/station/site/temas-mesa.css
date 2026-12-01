@@ -4,8 +4,8 @@
    Marinho (as cores da marca, navy e dourado). O quarto é o Terminal (terminal.css), que segue igual.
    Base comum: sem sombra nem degradê; cantos pequenos; bordas finas; faixa de título nos painéis; números em
    fonte monoespaçada e alinhados. Grafite, Papel e Marinho são lisos (sem papel de parede nem vidro).
-   Cristal (01/12/2026, ideia do Dante): a mesma base com painéis de vidro sobre o fundo que a pessoa escolher,
-   com intensidade do fundo e transparência do vidro ajustáveis (--vidro).
+   Cristal (01/12/2026, ideia do Dante) não usa este arquivo: é o visual clássico com vidro e o fundo escolhido
+   (ajustes.js liga data-glass e data-cristal; a transparência do vidro vem de --vidro no index.html).
    Só vale com html[data-mesa] (Ajustes > Aparência > Temas de mesa). Sem ele, nada muda.
    Para desfazer: tirar o <link> deste arquivo do index.html.
    ========================================================= */
@@ -40,26 +40,6 @@ html[data-mesa="papel"] body.light, html[data-mesa="papel"] body {
   --mesa-bar: #efebe3; --mesa-hover: #f6f1e6;
 }
 
-/* Cristal escuro: azul-noite com dourado; Cristal claro: papel */
-html[data-mesa="cristal"] body {
-  --bg: #050b16; --bg-2: #081224; --surface: #0c1830; --surface-2: #10203b; --surface-3: #152847;
-  --line: #1c3050; --line-2: #26406a;
-  --text: #eef3fa; --text-2: #b3c0d4; --text-3: #8696ae;
-  --accent: #e0b04a; --accent-2: #ecc46e; --accent-soft: rgba(224,176,74,.14); --accent-line: rgba(224,176,74,.48); --accent-ink: #e0b04a;
-  --pos: #2bd08a; --neg: #ff5c66; --info: #6aa8ff;
-  --glass: rgba(12,24,48,.6); --card-hi: #10203b;
-  --mesa-bar: #0e1d36; --mesa-hover: rgba(255,255,255,.05);
-}
-html[data-mesa="cristal"] body.light {
-  --bg: #eef1f6; --bg-2: #e6eaf1; --surface: #ffffff; --surface-2: #f8f9fc; --surface-3: #eef1f6;
-  --line: #dde3ec; --line-2: #c9d2df;
-  --text: #0e1525; --text-2: #3f4a5e; --text-3: #5f6a7d;
-  --accent: #9a6a12; --accent-2: #b7821f; --accent-soft: rgba(154,106,18,.10); --accent-line: rgba(154,106,18,.38); --accent-ink: #8a5e0e;
-  --pos: #0a8043; --neg: #c62828; --info: #1f5fd1;
-  --glass: rgba(255,255,255,.7); --card-hi: #fff;
-  --mesa-bar: #f1f4f8; --mesa-hover: rgba(0,0,0,.035);
-}
-
 /* ---------- base comum ---------- */
 html[data-mesa] body {
   --radius: 4px;
@@ -73,8 +53,8 @@ html[data-mesa] body *, html[data-mesa] body *::before, html[data-mesa] body *::
   text-shadow: none !important;
 }
 /* Grafite, Papel e Marinho: lisos, sem papel de parede, aurora, ondas douradas nem vidro */
-html[data-mesa]:not([data-mesa="cristal"]) body::before, html[data-mesa]:not([data-mesa="cristal"]) body::after { display: none !important; }
-html[data-mesa]:not([data-mesa="cristal"]) body * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html[data-mesa] body::before, html[data-mesa] body::after { display: none !important; }
+html[data-mesa] body * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 /* o anel de foco do teclado continua visível */
 html[data-mesa] body :focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 1px; }
 
@@ -86,13 +66,6 @@ html[data-mesa] body :is(.mn-card, .ms-box, .ms-card, .card, .panel, .quote-card
   border: 1px solid var(--line) !important;
   border-radius: 4px !important;
 }
-/* Cristal: painéis de vidro com desfoque sobre o papel de parede; --vidro = quanto o painel é sólido */
-html[data-mesa="cristal"] body :is(.mn-card, .ms-box, .ms-card, .card, .panel, .quote-card, .ind-card, .wn-card, .nc-card, .market-section, .side, .topbar, .ticker, .source-sidebar, .ana-card, .ecal, .mini-cal, .mini-notes, .heatmap-wrap, .tabs, .mo-card) {
-  background: color-mix(in srgb, var(--surface) var(--vidro, 68%), transparent) !important;
-  border-color: color-mix(in srgb, var(--text) 12%, transparent) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(1.2) !important; backdrop-filter: blur(16px) saturate(1.2) !important;
-}
-html[data-mesa="cristal"] body :is(.ms-head, .mn-head) { background: color-mix(in srgb, var(--mesa-bar) var(--vidro, 68%), transparent) !important; }
 /* faixa de título dos painéis, como nas plataformas de mesa */
 html[data-mesa] body :is(.ms-head, .mn-head) {
   background: var(--mesa-bar) !important;
@@ -122,10 +95,10 @@ html[data-mesa] body :is(.ms-tb tr:hover, .mn-row:hover, .mn-row.on) { backgroun
 html[data-mesa] body .mn-row.on { box-shadow: inset 2px 0 0 var(--accent) !important; }
 
 /* barra lateral e topo lisos */
-html[data-mesa]:not([data-mesa="cristal"]) body :is(.side, .topbar) { background: var(--bg-2) !important; background-image: none !important; }
+html[data-mesa] body :is(.side, .topbar) { background: var(--bg-2) !important; background-image: none !important; }
 html[data-mesa] body :is(.side, .topbar) { border-color: var(--line) !important; }
 html[data-mesa] body .side .side-item:hover { background: var(--mesa-hover) !important; }
-html[data-mesa]:not([data-mesa="cristal"]) body .ticker { background: var(--surface) !important; }
+html[data-mesa] body .ticker { background: var(--surface) !important; }
 html[data-mesa] body .ticker { border: 1px solid var(--line) !important; }
 
 /* botões e campos: retos e com borda fina */
