@@ -33,7 +33,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" data-mm-letra>
 <script src="/vitrine/letras.js?v=1" defer></script>
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="/vitrine/nova.css?v=6">
+<link rel="stylesheet" href="/vitrine/nova.css?v=7">
 <link rel="stylesheet" href="/vitrine/ajuda.css?v=2">
 </head>
 <body>
@@ -115,15 +115,19 @@
     <p class="nv-fino" id="hora-dados"></p>
   </section>
 
-  <!-- notícias explicadas (30/11/2026): cartões com o "Por que importa" e os ativos que tendem a sentir, os mesmos do terminal; a vitrine não chama a IA -->
+  <!-- notícias explicadas (30/11/2026): 3 cartões de exemplo fixos escolhidos pelo Dante, marcados como exemplo; a vitrine não chama a IA -->
   <section class="nv-sec" id="explicadas">
     <div class="nv-cab">
       <p class="nv-kicker">Notícias explicadas</p>
       <h2>Não só a manchete. O porquê.</h2>
       <p>As notícias do Brasil e do mundo, traduzidas na hora, com o que cada uma muda para juros, dólar e bolsa.</p>
     </div>
-    <div class="nv-exp" id="exp-lista"><div class="nv-exp-c sk-c"></div><div class="nv-exp-c sk-c"></div><div class="nv-exp-c sk-c"></div></div>
-    <p class="nv-fino" id="exp-f">Explicação e efeitos feitos por IA a partir das manchetes de várias fontes. Leitura do efeito provável, não é recomendação de compra ou venda.</p>
+    <div class="nv-exp" id="exp-lista">
+      <div class="nv-exp-c"><div class="nv-exp-top"><span><b>Fed / EUA</b> · Traduzido · Exemplo</span><span class="nv-exp-imp">Alto impacto</span></div><h3>Diretor do Fed adota tom cauteloso sobre novos cortes após núcleo do PCE vir acima do consenso</h3><p class="nv-exp-pq"><small>Por que importa (IA Macro)</small><span>Juros americanos altos por mais tempo fortalecem o dólar globalmente e pressionam a ponta longa dos DIs no Brasil, reduzindo o espaço do Copom.</span></p><div class="nv-exp-ef"><span class="up">USD/BRL ↑</span><span class="up">DI1F27 ↑</span><span class="dn">IBOV ↓</span></div></div>
+      <div class="nv-exp-c"><div class="nv-exp-top"><span><b>Fiscal BR</b> · Traduzido · Exemplo</span><span class="nv-exp-imp">Fiscal &amp; juros</span></div><h3>Arrecadação federal registra recorde para o mês e alivia prêmio na curva de juros futuros</h3><p class="nv-exp-pq"><small>Por que importa (IA Macro)</small><span>Surpresa positiva de receita diminui percepção de risco fiscal no curto prazo e favorece varejo, bancos e fundos imobiliários.</span></p><div class="nv-exp-ef"><span class="dn">DI1F27 ↓</span><span class="up">IBOV ↑</span><span class="up">IFIX ↑</span></div></div>
+      <div class="nv-exp-c"><div class="nv-exp-top"><span><b>Commodities</b> · Traduzido · Exemplo</span><span class="nv-exp-imp">Energia</span></div><h3>Estoques de petróleo nos EUA caem acima do esperado e sustentam Brent acima de US$ 73</h3><p class="nv-exp-pq"><small>Por que importa (IA Macro)</small><span>Impulsiona petroleiras brasileiras de maior peso no Ibovespa e ajuda a equilibrar o índice em dias de cautela externa.</span></p><div class="nv-exp-ef"><span class="up">PETR4 ↑</span><span class="up">BRENT ↑</span></div></div>
+    </div>
+    <p class="nv-fino" id="exp-f">Exemplos ilustrativos de como o terminal mostra as notícias; não são notícias reais. No terminal, a explicação e os efeitos são feitos por IA a partir das manchetes do momento. Leitura do efeito provável, não é recomendação de compra ou venda.</p>
     <div class="nv-cta"><button type="button" class="nv-bt" data-ir="cadastrar">Ver todas as notícias explicadas, ao vivo →</button></div>
   </section>
 
@@ -367,7 +371,7 @@
 </div>
 
 <script src="/vitrine/assinatura-ads.js?v=3"></script>
-<script src="/vitrine/nova.js?v=7"></script>
+<script src="/vitrine/nova.js?v=8"></script>
 <script defer src="/vitrine/ajuda-conteudo.js?v=4"></script>
 <script defer src="/vitrine/ajuda.js?v=3"></script>
 </body>

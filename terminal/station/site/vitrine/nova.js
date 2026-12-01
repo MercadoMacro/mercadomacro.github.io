@@ -565,29 +565,7 @@
   }
   $('ia-f').textContent = 'Trechos de conversas reais com o assistente em 30/11/2026. Dentro do terminal, as respostas usam os dados do momento. Conteúdo informativo, não é recomendação.';
 
-  /* ---------------- notícias explicadas (as mesmas do terminal; a vitrine não chama a IA) ---------------- */
-  function haQuanto(t) {
-    var m = Math.max(1, Math.round((Date.now() - t) / 60000));
-    return m < 60 ? 'há ' + m + ' min' : m < 1440 ? 'há ' + Math.round(m / 60) + ' h' : 'há ' + Math.round(m / 1440) + ' d';
-  }
-  fetch('/api/publico/explicadas').then(okJson).then(function (j) {
-    var it = (j && j.itens) || [];
-    if (!it.length) throw new Error('vazio');
-    $('exp-lista').innerHTML = it.map(function (n) {
-      var topo = [n.tema, n.fonte, n.traduzido ? 'traduzido' : '', haQuanto(n.data)].filter(Boolean).map(esc);
-      var imp = n.nivel === 'critico' ? 'Alto impacto' : n.nivel === 'alto' ? 'Relevante' : '';
-      var ef = (n.efeitos || []).map(function (e) {
-        return '<span class="' + (e.d > 0 ? 'up' : 'dn') + '" title="Efeito provável: ' + (e.d > 0 ? 'alta' : 'queda') + '">' + esc(e.a) + ' ' + (e.d > 0 ? '↑' : '↓') + '</span>';
-      }).join('');
-      var tag = n.link ? 'a' : 'div';
-      return '<' + tag + ' class="nv-exp-c"' + (n.link ? ' href="' + esc(n.link) + '" target="_blank" rel="noopener noreferrer"' : '') + '>'
-        + '<div class="nv-exp-top"><span>' + (topo.length ? '<b>' + topo[0] + '</b>' + (topo.length > 1 ? ' · ' + topo.slice(1).join(' · ') : '') : '') + '</span>' + (imp ? '<span class="nv-exp-imp">' + imp + '</span>' : '') + '</div>'
-        + '<h3>' + esc(n.titulo) + '</h3>'
-        + '<p class="nv-exp-pq"><small>Por que importa · IA Macro</small><span>' + esc(n.porque) + '</span></p>'
-        + (ef ? '<div class="nv-exp-ef">' + ef + '</div>' : '')
-        + '</' + tag + '>';
-    }).join('');
-  }).catch(function () { $('explicadas').hidden = true; });
+  /* notícias explicadas: cartões de exemplo fixos no HTML (pedido do Dante, 30/11/2026) */
 
   /* ---------------- mosaico: próximo Copom (opções de Copom da B3) ---------------- */
   fetch(RAW + 'copom/copom.json').then(okJson).then(function (d) {
