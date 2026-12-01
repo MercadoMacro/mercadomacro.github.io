@@ -2620,6 +2620,13 @@ body.nw2 .news-assets .ecal-chip { border-radius:99px; padding:6px 14px; font-si
 
 /* lateral */
 body.nw2 .source-sidebar { padding:12px; gap:9px; top:14px; }
+/* 30/11/2026: lista de fontes cortada embaixo (o grupo aberto encolhia e escondia o resto). O grupo fica no tamanho
+   todo e a lateral inteira rola; a altura cabe na área das notícias (que já desconta o cabeçalho) */
+@media (min-width: 901px) {
+  #source-sidebar > *, #source-sidebar .ns-category, #source-sidebar .ns-sub-list.open { flex-shrink: 0 !important; }
+  #source-sidebar .ns-sub-list.open { max-height: 2400px; }
+  body.nw2 .source-sidebar { max-height: calc(100vh - 200px); overscroll-behavior: contain; }
+}
 body.nw2 .nw2-head { display:flex; justify-content:space-between; align-items:center; padding:0 4px; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text-3); }
 body.nw2 .nw2-head b { font-family:'JetBrains Mono', monospace; font-weight:600; }
 body.nw2 .ns-all-btn { background:var(--accent); color:#1a1205; border-radius:9px; padding:10px 8px; font-size:11px; letter-spacing:.1em; box-shadow:none; }
