@@ -32,3 +32,11 @@ test('vitrine nova: assistente com respostas reais e preço por dia do mesmo lug
   assert.doesNotMatch(js, /api\/publico\/jade/);
   assert.ok(html.includes('<!--PORDIA-->'));
 });
+test('vitrine nova: cada formulário tem a mensagem e o botão de enviar que o script procura', () => {
+  for (const id of ['f-entrar', 'f-cad']) {
+    const i = html.indexOf(`id="${id}"`), f = html.slice(i, html.indexOf('</form>', i));
+    assert.match(f, /class="vt-msg/, id + ' sem .vt-msg');
+    assert.match(f, /<button[^>]*type="submit"/, id + ' sem botão submit');
+  }
+  assert.match(js, /form\.querySelector\('button\[type=submit\]'\)/);
+});

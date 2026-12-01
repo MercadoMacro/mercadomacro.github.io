@@ -101,7 +101,7 @@
   function enviar(form, rota, ok) {
     form.onsubmit = function (ev) {
       ev.preventDefault();
-      var msg = form.querySelector('.vt-msg'), bt = form.querySelector('.vt-enviar');
+      var msg = form.querySelector('.vt-msg'), bt = form.querySelector('button[type=submit]');
       // a verificação ainda está rodando: espera até 8 segundos antes de mandar
       if (rota === 'cadastrar' && tsEl && !tsToken() && !form._tsEsperou) {
         tsCarregar();
