@@ -313,12 +313,24 @@ async function buildCalendar(ctx) {
       const put = (key, ttl) => cache.put(new Request(key), new Response(body, {
         headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttl}` }
       }));
-      ctx.waitUntil(Promise.all([put(CAL_FRESH_KEY, 1800), put(CAL_STALE_KEY, 7 * 86400)]));
+      ctx.waitUntil(Promise.all([put(CAL_FRESH_KEY, validadeCalendario(r.value)), put(CAL_STALE_KEY, 7 * 86400)]));
       return { events: r.value, name };
     }
     errors.push(name + ': ' + (r.status === 'rejected' ? (r.reason?.name === 'TimeoutError' ? 'tempo esgotado' : String(r.reason?.message || r.reason)) : 'lista vazia'));
   }
   throw new Error(errors.join(' | '));
+}
+// 02/12/2026 (Dante: o PIB das 9h saiu no Investing e o site ainda mostrava sem resultado às 9h45): perto de uma
+// divulgação a lista vale só 2 minutos; longe delas, 30 minutos. "Perto" = evento de até 90 min atrás ainda sem
+// resultado, ou evento nos próximos 30 min (a lista expira 1 min depois do horário dele).
+export function validadeCalendario(events, agora = Date.now()) {
+  let ttl = 1800;
+  for (const e of Array.isArray(events) ? events : []) {
+    const t = Date.parse(e && e.date); if (!Number.isFinite(t) || /T00:00:00/.test(e.date)) continue;
+    if (t <= agora && agora - t < 90 * 60000 && !String(e.actual || '').trim()) return 120;
+    if (t > agora && t - agora < 30 * 60000) ttl = Math.min(ttl, Math.max(60, Math.ceil((t - agora) / 1000) + 60));
+  }
+  return ttl;
 }
 // uma atualização em segundo plano por vez (por colo): marca a vez por alguns minutos para não repetir
 // a busca nas fontes a cada pedido quando elas estão fora do ar
@@ -335,7 +347,7 @@ async function handleCalendar(ctx, cors) {
   // passou de 30 min: entrega a última lista boa na hora e atualiza em segundo plano
   const stale = await cache.match(new Request(CAL_STALE_KEY));
   if (stale) {
-    if (await suaVez('calendar', 300)) ctx.waitUntil(buildCalendar(ctx).catch(() => {}));
+    if (await suaVez('calendar', 60)) ctx.waitUntil(buildCalendar(ctx).catch(() => {}));
     return json(await stale.json(), 200, cors, { 'X-Cache': 'STALE' });
   }
   try {
