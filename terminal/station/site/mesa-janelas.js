@@ -55,13 +55,14 @@ globalThis.MMDeskWindows = (() => {
   // Mesa 1 = a de sempre (padrão); Mesa 2 = a nova, com o gráfico vinculado por cor (11/11/2026).
   // Cada mesa tem a própria organização: neste navegador e na conta (k=mesa1 para a 1, k=mesa para a 2).
   const MODO_KEY = 'mm_mesa_modo_v1';
-  const LOJA = { '1': { key: 'mm_mesa_janelas_m1_v1', k: 'mesa1' }, '2': { key: KEY, k: 'mesa' } };
+  // Mesa 3 (01/12/2026): painel fixo no estilo dos terminais, sem janelas soltas (não usa a organização guardada)
+  const LOJA = { '1': { key: 'mm_mesa_janelas_m1_v1', k: 'mesa1' }, '2': { key: KEY, k: 'mesa' }, '3': { key: 'mm_mesa_janelas_m3_v1', k: 'mesa3' } };
   const lerLocal = (m) => { try { const j = JSON.parse(localStorage.getItem(LOJA[m].key) || 'null'); return j && typeof j === 'object' ? j : {}; } catch (e) { return {}; } };
-  let modo = (() => { try { return localStorage.getItem(MODO_KEY) === '2' ? '2' : '1'; } catch (e) { return '1'; } })();
-  const estados = { '1': lerLocal('1'), '2': lerLocal('2') };
+  let modo = (() => { try { const m = localStorage.getItem(MODO_KEY); return m === '2' || m === '3' ? m : '1'; } catch (e) { return '1'; } })();
+  const estados = { '1': lerLocal('1'), '2': lerLocal('2'), '3': {} };
   let est = estados[modo];
   let editando = false, conta = null, timer = null, arraste = null, rootAtual = null;
-  const carregou = { '1': false, '2': false };
+  const carregou = { '1': false, '2': false, '3': true };
   const salvas = () => { const l = limpa(est.dados).itens; return Object.keys(l).length ? l : null; };
   const guardar = (m = modo) => { try { localStorage.setItem(LOJA[m].key, JSON.stringify(estados[m])); } catch (e) { /* sem espaço */ } };
   const estreito = () => innerWidth < 900;
@@ -297,12 +298,12 @@ globalThis.MMDeskWindows = (() => {
   // os botões existem em dois lugares: na barra da Mesa (celular/sem a faixa) e na faixa de frases do topo (computador)
   function rotulos() {
     // a Mesa 2 (mesa2.js, 12/11/2026) tem painel próprio, sem janelas soltas: "Montar mesa" só aparece na Mesa 1
-    document.querySelectorAll('[data-mj-montar]').forEach((b) => { b.textContent = editando ? 'Concluir' : 'Montar mesa'; b.classList.toggle('on', editando); b.hidden = modo === '2'; });
+    document.querySelectorAll('[data-mj-montar]').forEach((b) => { b.textContent = editando ? 'Concluir' : 'Montar mesa'; b.classList.toggle('on', editando); b.hidden = modo !== '1'; });
     document.querySelectorAll('[data-mj-restaurar]').forEach((b) => { b.hidden = !editando; });
     document.querySelectorAll('[data-mj-modo]').forEach((b) => { const on = b.dataset.mjModo === modo; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   }
   function trocarModo(m) {
-    if (m !== '1' && m !== '2') return;
+    if (m !== '1' && m !== '2' && m !== '3') return;
     if (editando) { desligarGrade(); editando = false; rootAtual?.querySelectorAll('.mj-barra, .mj-canto').forEach((n) => n.remove()); if (salvas()) agendar(); }
     modo = m; est = estados[m]; try { localStorage.setItem(MODO_KEY, m); } catch (e) { /* sem espaço */ }
     rotulos();
@@ -317,7 +318,7 @@ globalThis.MMDeskWindows = (() => {
     if (!g) {
       g = document.createElement('span'); g.className = 'qb-mj';
       // (13/11/2026) Restaurar e Montar mesa à esquerda e a chave 1|2 sempre na ponta direita, do mesmo tamanho nas duas Mesas
-      g.innerHTML = '<button type="button" class="qb-mj-b" data-mj-restaurar hidden title="Volta as janelas para a organização padrão">Restaurar</button><button type="button" class="qb-mj-b" data-mj-montar title="Arrastar e redimensionar as janelas da Mesa">Montar mesa</button><span class="qb-mj-seg" role="group" aria-label="Escolher a Mesa"><button type="button" class="qb-mj-b qb-mj-n" data-mj-modo="1" title="Mesa 1: a de sempre" aria-label="Mesa 1, a de sempre">1</button><button type="button" class="qb-mj-b qb-mj-n" data-mj-modo="2" title="Mesa 2: a nova, com o gráfico vinculado por cor" aria-label="Mesa 2, a nova">2</button></span>';
+      g.innerHTML = '<button type="button" class="qb-mj-b" data-mj-restaurar hidden title="Volta as janelas para a organização padrão">Restaurar</button><button type="button" class="qb-mj-b" data-mj-montar title="Arrastar e redimensionar as janelas da Mesa">Montar mesa</button><span class="qb-mj-seg" role="group" aria-label="Escolher a Mesa"><button type="button" class="qb-mj-b qb-mj-n" data-mj-modo="1" title="Mesa 1: a de sempre" aria-label="Mesa 1, a de sempre">1</button><button type="button" class="qb-mj-b qb-mj-n" data-mj-modo="2" title="Mesa 2: a nova, com o gráfico vinculado por cor" aria-label="Mesa 2, a nova">2</button><button type="button" class="qb-mj-b qb-mj-n" data-mj-modo="3" title="Mesa 3: estilo terminal profissional" aria-label="Mesa 3, estilo terminal">3</button></span>';
       const temp = qb.querySelector('.qb-temp');
       if (temp) temp.after(g); else qb.append(g);
       rotulos();

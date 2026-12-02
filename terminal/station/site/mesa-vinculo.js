@@ -52,7 +52,7 @@ globalThis.MMDeskLink = (() => {
   }
 
   // chamado pelo mesa.js logo depois de redesenhar a Mesa
-  const mesa1 = () => globalThis.MMDeskWindows?.modo?.() === '1'; // Mesa 1: nada de vínculo, clique abre a tela cheia
+  const mesa1 = () => globalThis.MMDeskWindows?.modo?.() !== '2'; // vínculo por cor só na Mesa 2; na 1 e na 3 o clique abre a tela cheia
   function montar(root, c) {
     rootAtual = root; ctx = c;
     if (mesa1()) return;
