@@ -187,7 +187,7 @@ body:has(#mesa-panel.active .m3) #ia-fab { display: none !important; }
 .m3-jan { display: none; }
 @media (min-width: 1000px) {
   html.m3-cheia, html.m3-cheia body { overflow: hidden !important; }
-  html.m3-cheia #mesa-panel.active { position: fixed !important; inset: 0 !important; z-index: 2147483000; width: 100vw !important; height: 100vh !important; height: 100dvh !important; max-width: none !important; margin: 0 !important; padding: 0 !important; background: #000; overflow: hidden !important; }
+  html.m3-cheia #mesa-panel.active { position: fixed !important; inset: 0 !important; z-index: 900; /* acima do menu (40-60) e abaixo das janelas: gráfico, Assistente, busca (1100+) */ width: 100vw !important; height: 100vh !important; height: 100dvh !important; max-width: none !important; margin: 0 !important; padding: 0 !important; background: #000; overflow: hidden !important; }
   html.m3-cheia #mesa-panel.active #mesa-root, html.m3-cheia #mesa-panel.active .ms-wrap-m3 { height: 100% !important; max-height: none !important; margin: 0 !important; border-radius: 0 !important; }
   html.m3-cheia #mesa-panel #mesa-root .ms-wrap-m3 > .ms-bar { display: none !important; }
   html.m3-cheia #mesa-panel #mesa-root .ms-wrap-m3 .m3 { flex: 1; min-height: 0; overflow: auto; }
