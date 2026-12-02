@@ -269,12 +269,7 @@
         <label>Comparar com <select class="ms-cmp" ${pts.length ? '' : 'disabled'}><option value="">Sem comparação</option><option value="ajuste" ${dapCmp ? 'selected' : ''}>ajuste do pregão anterior</option></select></label>
       </div>
       <div class="ms-curve" data-n="${pts.length}">${pts.length >= 2 ? '' : `<div class="ms-empty">${dapTentou && !dapVivo ? 'Curva de juro real indisponível agora.' : 'Carregando curva…'}</div>`}</div>
-      ${L.length && naMesa2() ? contratosCurtos('Contratos DAP', (L.length > 5 ? [0, 1, 2, 3, 4].map((k) => L[Math.round(k * (L.length - 1) / 4)]) : L).map((c) => { const venc = new Date(c.venc + 'T12:00:00'); return { nome: c.s, sub: `DAP ${MES3[venc.getMonth()]}/${venc.getFullYear()}`, t: dapTx(c), a: ajAnt(c) }; })) : ''}
-      ${L.length && !naMesa2() ? `<div class="ms-dilw"><table class="ms-dil"><thead><tr><th>Contrato</th><th>Taxa</th><th title="Diferença para o ajuste do pregão anterior, em pontos percentuais">Var.</th><th>Ajuste ant.</th></tr></thead><tbody>${L.map((c) => {
-        const t = dapTx(c), a = ajAnt(c), v = t != null && a != null ? t - a : null, venc = new Date(c.venc + 'T12:00:00');
-        return `<tr><td class="nm"><b>${esc(c.s)}</b><small>DAP ${MES3[venc.getMonth()]}/${venc.getFullYear()}</small></td><td class="px">${t != null ? nf(t, 3) : '<span title="Sem negócios suficientes hoje">—</span>'}</td>`
-          + `<td class="ch ${cls(v != null ? Math.round(v * 1000) : null)}" title="${v != null ? `${v > 0 ? '+' : ''}${nf(v * 100, 1)} bps` : 'Sem negócio hoje'}">${v != null ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${nf(Math.abs(v), 3)}` : '—'}</td><td class="ajv">${nf(a, 3)}</td></tr>`;
-      }).join('')}</tbody></table></div>` : ''}
+      ${L.length ? contratosCurtos('Contratos DAP', (L.length > 5 ? [0, 1, 2, 3, 4].map((k) => L[Math.round(k * (L.length - 1) / 4)]) : L).map((c) => { const venc = new Date(c.venc + 'T12:00:00'); return { nome: c.s, sub: `DAP ${MES3[venc.getMonth()]}/${venc.getFullYear()}`, t: dapTx(c), a: ajAnt(c) }; })) : ''}
       ${dapVivo ? `<div class="ms-foot">Juro real: DAP (cupom de IPCA) da B3, taxa ao ano acima da inflação. ${negociou ? (s => s[0].toUpperCase() + s.slice(1))(rotuloNegocios(dapVivo && dapVivo.b3)) : 'Sem negócios ainda hoje: taxas do ajuste do pregão anterior'}.</div>` : ''}`;  // 04/11/2026 (Severino): nota curta
   }
   const MES3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -380,10 +375,8 @@
   const diHojePoints = () => (diVivoOk() ? diVivoPoints('t') : diPoints(diCurvas?.hoje));
   const diCmpData = () => (diCmp === 'ajuste' ? 'o ajuste' : diCurvas?.[diCmp] ? diCurvas[diCmp].d.split('-').reverse().slice(0, 2).join('/') : '');
   // lista dos vencimentos de janeiro (os mais negociados), como nas telas de DI: taxa e variação desde o ajuste anterior
-  // 02/12/2026 (Dante): na Mesa 2 os contratos vêm como na Mesa 3: recolhidos numa linha que abre e fecha
-  // (lembrada neste navegador), só 5 vencimentos e variação em bps. Assim a curva não vira uma caixa que rola e
-  // o título "Curva de juros" não some. A Mesa 1 segue com a tabela inteira.
-  const naMesa2 = () => { try { return localStorage.getItem('mm_mesa_modo_v1') === '2'; } catch (e) { return false; } };
+  // 02/12/2026 (Dante): nas Mesas 1 e 2 os contratos vêm como na Mesa 3: recolhidos numa linha que abre e fecha
+  // (lembrada neste navegador, a mesma escolha nas duas), só 5 vencimentos e variação em bps.
   function contratosCurtos(rotulo, L) {
     let aberto = false; try { aberto = localStorage.getItem('mm_m2_contratos') === '1'; } catch (e) { /* sem acesso */ }
     const linhas = aberto ? L.map(({ nome, sub, t, a }) => {
@@ -398,16 +391,9 @@
     const hoje = new Date().getFullYear();
     const L = diVivo.c.filter((c) => /^DI1F\d\d$/.test(c.s) && +c.venc.slice(0, 4) <= hoje + 10);
     if (!L.length) return '';
-    if (naMesa2()) {
-      const anos = [1, 3, 5, 7, 10].map((k) => hoje + k);
-      const C5 = anos.map((y) => L.find((c) => +c.venc.slice(0, 4) === y)).filter(Boolean);
-      return contratosCurtos('Contratos DI', (C5.length ? C5 : L.slice(0, 5)).map((c) => ({ nome: c.s, sub: 'DI jan/' + c.venc.slice(0, 4), t: diTx(c), a: ajAnt(c) })));
-    }
-    return `<div class="ms-dilw"><table class="ms-dil"><thead><tr><th>Contrato</th><th>Taxa</th><th title="Diferença para o ajuste do pregão anterior, em pontos percentuais">Var.</th><th>Ajuste ant.</th></tr></thead><tbody>${L.map((c) => {
-      const t = diTx(c), a = ajAnt(c), v = t != null && a != null ? t - a : null;
-      return `<tr><td class="nm"><b>${esc(c.s)}</b><small>DI jan/${c.venc.slice(0, 4)}</small></td><td class="px">${t != null ? nf(t, 3) : '<span title="Sem negócios suficientes hoje">—</span>'}</td>`
-        + `<td class="ch ${cls(v != null ? Math.round(v * 1000) : null)}" title="${v != null ? `${v > 0 ? '+' : ''}${nf(v * 100, 1)} bps` : 'Sem negócio hoje'}">${v != null ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${nf(Math.abs(v), 3)}` : '—'}</td><td class="ajv">${nf(a, 3)}</td></tr>`;
-    }).join('')}</tbody></table></div>`;
+    const anos = [1, 3, 5, 7, 10].map((k) => hoje + k);
+    const C5 = anos.map((y) => L.find((c) => +c.venc.slice(0, 4) === y)).filter(Boolean);
+    return contratosCurtos('Contratos DI', (C5.length ? C5 : L.slice(0, 5)).map((c) => ({ nome: c.s, sub: 'DI jan/' + c.venc.slice(0, 4), t: diTx(c), a: ajAnt(c) })));
   }
   function curveHTMLdi() {
     loadDI(); loadDIvivo();
