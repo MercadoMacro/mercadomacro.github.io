@@ -53,7 +53,13 @@ globalThis.MMMesa2 = (() => {
   let QE = {}, euaTs = 0, euaBusca = null;
   // cotação: a da Mesa (Yahoo, câmbio e cripto ao vivo) ou, para ações e ETFs americanos, a do /eua/cotacoes
   // 02/12/2026: se a cotação da Mesa vier sem variação (SPY, QQQ antes da abertura), vale a do /eua/cotacoes, que tem
-  const cot = (s) => { const a = api.q(s), e = QE[s]; return a && ok(a.v) && (ok(a.c) || !e || !ok(e.c)) ? a : e || a; };
+  // 02/12/2026: preço ao vivo da Capital sem variação (ação que a Mesa 1 não acompanha): a variação sai do fechamento
+  // anterior que o /eua/cotacoes conhece (preço dele ÷ (1 + variação dele))
+  const cot = (s) => {
+    const a = api.q(s), e = QE[s];
+    if (a && ok(a.v) && !ok(a.c) && e && ok(e.v) && ok(e.c) && e.c > -100) { const ant = e.v / (1 + e.c / 100); return { ...a, c: (a.v / ant - 1) * 100 }; }
+    return a && ok(a.v) && (ok(a.c) || !e || !ok(e.c)) ? a : e || a;
+  };
   function buscarEua() {
     if (!api || !root?.isConnected || document.hidden || euaBusca) return;
     const E = EUA_SET(), syms = [...new Set(abas().flatMap((x) => x.l).map((r) => r.s).concat(sel.s).filter((s) => E.has(s)))].slice(0, 120);
@@ -141,7 +147,9 @@ globalThis.MMMesa2 = (() => {
     if (/=X$/.test(s)) return (n.split('/')[1] || '').trim();
     return '';
   }
-  const euaSim = (s) => !!api && EUA_SET().has(s) && !api.q(s)?.v;
+  // 02/12/2026: as que agora chegam ao vivo pela Capital (forex-live.js) seguem como cotação da corretora, em US$
+  const VIA_CAPITAL = new Set(['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META', 'TSLA', 'AVGO', 'JPM', 'V', 'MA', 'NFLX', 'AMD', 'COST', 'WMT', 'XOM', 'UNH', 'LLY', 'ORCL', 'BAC', 'ARKK', 'TQQQ']);
+  const euaSim = (s) => !!api && EUA_SET().has(s) && (!api.q(s)?.v || VIA_CAPITAL.has(s));
   const prefixo = (s) => (euaSim(s) ? 'US$ ' : s === 'BTC-BRL' || s === 'BRL=X' || s === 'EURBRL=X' ? 'R$ ' : /-USD$/.test(s) || /^(BZ|CL|GC|SI|HG|NG)=F$/.test(s) || s === '__dce' || s === 'TIO=F' ? 'US$ ' : '');
   function preco(s, q, d) {
     if (!q || !ok(q.v)) return '—';
