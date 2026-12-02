@@ -1682,7 +1682,9 @@ let calFeed = null, calFeedTs = 0, calFeedError = null;
 const CAL_FEED_KEY = 'cal_feed_v1';
 try { const c = JSON.parse(localStorage.getItem(CAL_FEED_KEY) || 'null'); if (c && Array.isArray(c.data) && Date.now() - c.ts < 7 * 864e5) calFeed = c.data; } catch (e) { /* silencioso */ }
 async function loadCalendarFeed() {
-  if (calFeed && Date.now() - calFeedTs < 30 * 60 * 1000) return calFeed;
+  // 02/12/2026: perto de uma divulgação (evento de até 90 min atrás sem resultado, ou nos próximos 30 min) a lista vale 2 min
+  const agoraCal = Date.now(), pertoDivulgacao = (calFeed || []).some((e) => { const t = Date.parse(e && e.date); if (!Number.isFinite(t) || /T00:00:00/.test(e.date)) return false; return (t <= agoraCal && agoraCal - t < 90 * 60000 && !String(e.actual || '').trim()) || (t > agoraCal && t - agoraCal < 30 * 60000); });
+  if (calFeed && agoraCal - calFeedTs < (pertoDivulgacao ? 2 : 30) * 60 * 1000) return calFeed;
   // o site do calendário não libera CORS: só funciona via proxy
   const sources = [`${CORS_PROXY}/calendar`];
   const errors = [];
@@ -2137,7 +2139,7 @@ $('#calendar-refresh-btn')?.addEventListener('click', () => {
 ecalSetView(ecalPrefs.view);
 refreshEcal();
 // mantém resultados e o "próximo" em dia
-setInterval(() => { if (ecalPrefs.view === 'list' && $('#calendar-panel')?.classList.contains('active')) refreshEcal(); }, 10 * 60 * 1000);
+setInterval(() => { if (ecalPrefs.view === 'list' && $('#calendar-panel')?.classList.contains('active')) refreshEcal(); }, 2 * 60 * 1000); // 02/12/2026: era 10 min; a lista só busca de novo quando a validade acima passou
 
 /* =========================================================
    EXTRAS: Treasury em bp, "Por que subiu?", Agenda da semana,
