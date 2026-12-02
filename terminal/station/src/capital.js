@@ -42,6 +42,10 @@ const ATIVOS = {
 export const ETFS_EUA = ['SPY', 'VOO', 'QQQ', 'DIA', 'IWM', 'VTI', 'EEM', 'EFA', 'EWZ', 'FXI', 'SHY', 'IEF', 'TLT', 'LQD', 'HYG', 'GLD', 'SLV', 'USO', 'DBC',
   'SMH', 'XLK', 'XLF', 'XLE', 'XLV', 'VNQ', 'ONEQ', 'VGK', 'EWG', 'EWU', 'EWJ', 'EWA', 'EPP', 'EWY', 'EWT', 'INDA', 'BKF'];
 for (const t of ETFS_EUA) ATIVOS[t] = { acao: t };
+// 02/12/2026 (Dante: a FXOpen seguia falhando): as 20 ações e os ETFs que faltavam da Mesa 2 também pela Capital.
+// A mesma lista está em site/forex-live.js. O que a Capital não tiver fica com o /eua/cotacoes (Yahoo).
+export const ACOES_MESA2 = ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META', 'TSLA', 'AVGO', 'JPM', 'V', 'MA', 'NFLX', 'AMD', 'COST', 'WMT', 'XOM', 'UNH', 'LLY', 'ORCL', 'BAC', 'ARKK', 'TQQQ'];
+for (const t of ACOES_MESA2) ATIVOS[t] = { acao: t };
 const POR_CONEXAO = 40; // a Capital aceita até 40 mercados por conexão de streaming; acima disso abre outra
 const MESES = 'FGHJKMNQUVXZ';
 const vencimento = (epic, pre) => {

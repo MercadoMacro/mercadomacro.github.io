@@ -39,7 +39,9 @@ globalThis.MMForexLive = (() => {
     '^N225', '^HSI', '^AXJO', '^GDAXI', '^FTSE', '^FCHI', '^STOXX50E', '^GSPC', '^DJI',
     // ETFs dos EUA da lista pronta da Watchlist (10/11/2026); valem também fora do pregão, enquanto a Capital negociar
     'SPY', 'VOO', 'QQQ', 'DIA', 'IWM', 'VTI', 'EEM', 'EFA', 'EWZ', 'FXI', 'SHY', 'IEF', 'TLT', 'LQD', 'HYG', 'GLD', 'SLV', 'USO', 'DBC',
-    'SMH', 'XLK', 'XLF', 'XLE', 'XLV', 'VNQ', 'ONEQ', 'VGK', 'EWG', 'EWU', 'EWJ', 'EWA', 'EPP', 'EWY', 'EWT', 'INDA', 'BKF']);
+    'SMH', 'XLK', 'XLF', 'XLE', 'XLV', 'VNQ', 'ONEQ', 'VGK', 'EWG', 'EWU', 'EWJ', 'EWA', 'EPP', 'EWY', 'EWT', 'INDA', 'BKF',
+    // 02/12/2026: ações e ETFs da Mesa 2 (a mesma lista de ACOES_MESA2 em src/capital.js)
+    'AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META', 'TSLA', 'AVGO', 'JPM', 'V', 'MA', 'NFLX', 'AMD', 'COST', 'WMT', 'XOM', 'UNH', 'LLY', 'ORCL', 'BAC', 'ARKK', 'TQQQ']);
   const CAP_VELHO = 10 * 60000; // preço da Capital parado há 10 min deixa de valer
   const POLL_VELHO = 3 * 60000; // lote do Yahoo não renovado há 3 min (aba parada): a Mesa volta aos dados dela
 

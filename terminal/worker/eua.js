@@ -1,7 +1,8 @@
 // Ações e ETFs americanos (13/11/2026): catálogo e cotações ao vivo pela API pública da FXOpen (TickTrader, sem chave),
 // com o Yahoo de reserva. Preços da corretora (CFD), não os oficiais da bolsa.
 // Para trocar de vez para o Yahoo (por exemplo, se os termos de uso da FXOpen não permitirem exibir), mude FONTE_EUA.
-export const FONTE_EUA = 'fxopen'; // 'fxopen' | 'yahoo'
+// 02/12/2026: FXOpen instável; o ao vivo vem da Capital.com no navegador e aqui fica o Yahoo de reserva
+export const FONTE_EUA = 'yahoo'; // 'fxopen' | 'yahoo'
 const FX = 'https://ttlivewebapi.fxopen.net/api/v2/public';
 const SIMBOLO = /^[A-Z0-9.\-]{1,12}$/;
 export const MAX_EUA = 120;
