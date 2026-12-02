@@ -132,15 +132,21 @@ globalThis.MMMesa3 = (() => {
     const sinal = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
     const cmpNome = C.cmpRot === 'o ajuste' || C.cmpRot === 'ajuste' ? 'Ajuste' : C.cmpRot || 'Comparação';
     const rot = (v) => (Math.abs(v) === 1 ? 'bp' : 'bps');
-    const contratos = C.contratos.length ? `<table class="m3-t m3-ct">${cab([['Contrato', '', '44%'], ['Taxa', 'num', '18%'], ['Var.', 'num', '18%'], [C.cmp.length && k !== 'di' && k !== 'dap' ? cmpNome : 'Ajuste', 'num', '19%']])}<tbody>${C.contratos.map((c) => {
-      const v = ok(c.taxa) && ok(c.aj) ? c.taxa - c.aj : null, d = C.vivo ? 3 : 2;
-      return `<tr title="${ok(v) ? `${v > 0 ? '+' : ''}${api.nf(v * 100, 1)} bps` : 'Sem negócio hoje'}"><td class="nm"><span class="m3-s m3-amb">${e(c.s)}</span> <span class="m3-mut">${e(c.sub)}</span></td>
-        <td class="num m3-w">${ok(c.taxa) ? api.nf(c.taxa, d) : '—'}</td><td class="num ${api.cls(ok(v) ? Math.round(v * 1000) : null)}">${ok(v) ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${api.nf(Math.abs(v), d)}` : '—'}</td>
-        <td class="num m3-mut">${ok(c.aj) ? api.nf(c.aj, d) : '—'}</td></tr>`;
-    }).join('')}</tbody></table>` : '';
+    // 02/12/2026: contratos em lista curta (5 vencimentos), variação em bps, fechada até a pessoa abrir
+    let aberto = false; try { aberto = localStorage.getItem('mm_m3_contratos') === '1'; } catch (er) { /* sem acesso */ }
+    const ano = new Date().getFullYear(), alvo = [1, 3, 5, 7, 10].map((n) => String(ano + n).slice(2));
+    let lista = k === 'di' ? C.contratos.filter((c) => alvo.includes(String(c.s).slice(-2))) : C.contratos;
+    if (lista.length > 5) { const p = (lista.length - 1) / 4; lista = [0, 1, 2, 3, 4].map((n) => lista[Math.round(n * p)]); }
+    const contratos = lista.length ? `<button type="button" class="m3-ctg" data-m3-ct aria-expanded="${aberto}">${k === 'di' ? 'Contratos DI' : k === 'dap' ? 'Contratos DAP' : 'Títulos'} ${aberto ? '▾' : '▸'}</button>${aberto ? `<table class="m3-t m3-ct">${cab([['Contrato', '', '52%'], ['Taxa', 'num', '24%'], ['Var. (bps)', 'num', '24%']])}<tbody>${lista.map((c) => {
+      const v = ok(c.taxa) && ok(c.aj) ? Math.round((c.taxa - c.aj) * 100) : null, d = C.vivo ? 3 : 2;
+      return `<tr><td class="nm"><span class="m3-s m3-amb">${e(c.s)}</span> <span class="m3-mut">${e(c.sub)}</span></td>
+        <td class="num m3-w">${ok(c.taxa) ? api.nf(c.taxa, d) : '—'}</td><td class="num ${api.cls(v)}">${v != null ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}` : '—'}</td></tr>`;
+    }).join('')}</tbody></table>` : ''}` : '';
+    const cmpSel = C.cmpSel ? C.cmpSel.replace('class="ms-cmp"', 'class="m3-cmp" aria-label="Comparar a curva com"').replace('>Sem comparação<', '>Sem comparação<') : '';
     return `<div class="m3-ph"><h3>Curva de juros</h3><span class="m3-tabs" role="group" aria-label="Tipo de curva">${Object.entries(NOME_CURVA).map(([id, n]) => `<button type="button" data-c3="${id}" class="${id === k ? 'on' : ''}">${n}</button>`).join('')}</span></div>
       <div class="m3-cm"><span>Inclinação 2a-5a: <b>${sl != null ? sinal(sl) + ' bps' : '—'}</b>${dsl != null ? ` <span class="${api.cls(dsl)}">(${sinal(dsl)} ${rot(dsl)} vs ${e(cmpNome.toLowerCase())})</span>` : ''}</span>
         <span class="m3-leg"><i class="m3-la"></i>Atual${C.cmp.length >= 2 ? `<i class="m3-lb"></i>${e(cmpNome)}` : ''}</span></div>
+      ${cmpSel ? `<div class="m3-cmpl"><label>Comparar com ${cmpSel}</label></div>` : ''}
       <div class="m3-cw">${C.pts.length >= 2 ? '' : linhaVazia(C.vazio)}</div>
       ${contratos}
       ${C.fonte ? `<div class="m3-foot">${e(C.fonte)}.</div>` : ''}`;
@@ -318,7 +324,13 @@ globalThis.MMMesa3 = (() => {
       comando(v);
     });
     m.querySelector('.m3-fk').addEventListener('click', (ev) => { const b = ev.target.closest('[data-fn]'); if (b) comando(b.dataset.fn); });
+    m.querySelector('#m3b-crvf').addEventListener('change', (ev) => {
+      if (!ev.target.classList.contains('m3-cmp')) return;
+      api.trocarCmp(ev.target.value); redesenharCurva();
+    });
     m.querySelector('#m3b-crvf').addEventListener('click', (ev) => {
+      const t = ev.target.closest('[data-m3-ct]');
+      if (t) { try { localStorage.setItem('mm_m3_contratos', t.getAttribute('aria-expanded') === 'true' ? '0' : '1'); } catch (er) { /* sem acesso */ } redesenharCurva(); return; }
       const b = ev.target.closest('[data-c3]'); if (!b) return;
       api.trocarCurva(b.dataset.c3); redesenharCurva();
       api.carregarCurva().then(redesenharCurva);

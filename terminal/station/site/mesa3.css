@@ -203,3 +203,9 @@ body:has(#mesa-panel.active .m3) #ia-fab { display: none !important; }
    tabelas da Mesa 3 usam a mesma marca .ms-tb. Na Mesa 3 a Hora fica sempre, e sai o pontinho que substituía a hora. */
 #mesa-panel #mesa-root .m3 .ms-tb td.tm, #mesa-panel #mesa-root .m3 .m3-t td.tm { display: table-cell !important; }
 #mesa-panel #mesa-root .m3 .ms-tb tr.ms-fx-live td.px::before { display: none !important; }
+
+/* curva (02/12/2026): seletor de comparação e lista de contratos que abre e fecha */
+#mesa-panel #mesa-root .m3 .m3-cmpl { padding: 0 10px 4px; font-size: 10.5px; color: var(--m3-mut); }
+#mesa-panel #mesa-root .m3 .m3-cmp { margin-left: 6px; background: #0b0e14; color: var(--m3-tx); border: 1px solid var(--m3-line); font: 10.5px 'JetBrains Mono', monospace; padding: 2px 4px; max-width: 220px; }
+#mesa-panel #mesa-root .m3 .m3-ctg { display: block; width: 100%; text-align: left; background: transparent; border: 0; border-top: 1px solid var(--m3-line); color: var(--m3-amb); font: 700 10.5px 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase; padding: 6px 10px; cursor: pointer; }
+#mesa-panel #mesa-root .m3 .m3-ctg:hover { background: var(--m3-hover); }

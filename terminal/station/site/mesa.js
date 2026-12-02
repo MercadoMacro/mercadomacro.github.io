@@ -826,7 +826,9 @@
   // o que a Mesa 3 (mesa3.js, 01/12/2026) usa daqui: os mesmos dados da Mesa 1, em formato de terminal
   const SIGLA_TD = (n) => (/ipca\+/i.test(n) ? (/semestr/i.test(n) ? 'NTN-B' : 'NTN-B P') : /semestr/i.test(n) ? 'NTN-F' : 'LTN');
   function curva3() {
-    curveHTML(); // escolhe as comparações padrão e dispara as cargas da curva escolhida
+    const h1 = curveHTML(); // escolhe as comparações padrão e dispara as cargas da curva escolhida
+    // 02/12/2026: o mesmo seletor de comparação da Mesa 1, para a Mesa 3 mostrar e trocar (as duas ficam ligadas)
+    const cmpSel = (h1.match(/<select class="ms-cmp"[\s\S]*?<\/select>/) || [''])[0];
     const di = curveKind === 'di', dap = curveKind === 'dap';
     const pts = dap ? dapPoints('t') : di ? diHojePoints() : (curve ? curvePoints(curve.t, curveKind) : []);
     let cmp = [], cmpRot = '';
@@ -843,7 +845,7 @@
       : dap ? (dapVivo ? `DAP (cupom de IPCA) da B3, ${rotuloNegocios(dapVivo.b3)}` : '')
       : curve ? `Taxas de compra do Tesouro Direto${curve.old ? ' (últimas salvas)' : ''}` : '';
     const vazio = pts.length >= 2 ? '' : di ? (diTentou && !diCurvas ? 'Curva DI indisponível agora.' : 'Carregando curva…') : dap ? (dapTentou && !dapVivo ? 'Juro real indisponível agora.' : 'Carregando curva…') : (curve ? 'Sem títulos desse tipo agora.' : (curveErr || 'Carregando curva…'));
-    return { kind: curveKind, pts, cmp, cmpRot, contratos, vivo, fonte, vazio };
+    return { kind: curveKind, pts, cmp, cmpRot, contratos, vivo, fonte, vazio, cmpSel };
   }
   const apiM3 = {
     ...apiM2, CARDS, FOMC, COPOM: () => (typeof COPOM_DECISIONS !== 'undefined' ? COPOM_DECISIONS : []), isoDay, hhmm, cls, esc,
@@ -851,6 +853,7 @@
     noticias: () => (typeof newsAll !== 'undefined' && Array.isArray(newsAll) ? newsAll : []).filter((n) => n && n.titulo && n.data).slice().sort((a, b) => b.data - a.data).slice(0, 18),
     curva: curva3, tipoCurva: () => curveKind,
     trocarCurva: (k) => { if (['di', 'dap', 'pre', 'ipca'].includes(k)) curveKind = k; },
+    trocarCmp: (v) => { if (curveKind === 'di') diCmp = v || ''; else if (curveKind === 'dap') dapCmp = v || ''; else curveCmp = v || ''; },
     carregarCurva: () => Promise.all([loadDI(), loadDIvivo(), loadDAP(), curve ? null : loadCurve()]).catch(() => {}),
   };
   function render() {
