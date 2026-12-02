@@ -5,8 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          date -u
-          echo W; curl -s -m 30 -D - "https://shrill-meadow-89c1.danilo-nillo.workers.dev/eua/cotacoes?s=AAPL,MSFT,SPY,DIA,EWZ,HYG" | head -c 1500; echo
-          echo TICK; curl -s -m 30 -w "\n%{http_code}\n" "https://ttlivewebapi.fxopen.net/api/v2/public/tick/AAPL%20DIA%20SPY" | head -c 1500; echo
-          echo HIST; curl -s -m 30 "https://ttlivewebapi.fxopen.net/api/v2/public/quotehistory/AAPL/D1/bars/bid?timestamp=$(date +%s)000&count=-3" | head -c 800; echo
-          echo CAT; curl -s -m 30 -w "\n%{http_code}\n" "https://shrill-meadow-89c1.danilo-nillo.workers.dev/eua/catalogo" | head -c 300; echo
+          O="Origin: https://mercadomacro.com.br"; W=https://shrill-meadow-89c1.danilo-nillo.workers.dev
+          echo EUA; curl -s -m 40 -H "$O" "$W/eua/cotacoes?s=AAPL,MSFT,SPY,DIA,EWZ,HYG" | head -c 1500; echo
+          echo QUOTES; curl -s -m 40 -H "$O" "$W/quotes?symbols=SPY,DIA,EWZ,AAPL,HYG" | head -c 2500; echo
+          echo CAT; curl -s -m 40 -H "$O" "$W/eua/catalogo" | head -c 200; echo
+          for u in https://ttlivewebapi.fxopen.net/api/v2/public/tick/AAPL https://ttlivewebapi.fxopen.net:8443/api/v2/public/tick/AAPL https://marginalttlivewebapi.fxopen.net/api/v2/public/tick/AAPL https://www.fxopen.com/; do echo "== $u"; curl -s -m 25 -o /tmp/x -w "%{http_code}\n" "$u"; head -c 200 /tmp/x; echo; done
+          echo YH; curl -s -m 25 -A "Mozilla/5.0" "https://query1.finance.yahoo.com/v8/finance/chart/AAPL?interval=1d&range=5d" | head -c 600; echo
