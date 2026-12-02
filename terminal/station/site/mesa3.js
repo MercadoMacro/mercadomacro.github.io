@@ -230,6 +230,7 @@ globalThis.MMMesa3 = (() => {
       <span class="m3-fk">${TECLAS.map((t) => `<button type="button" data-fn="${t}">${t}</button>`).join('')}<button type="button" data-fn="AI" class="m3-ai" title="Abre o Assistente (só responde quando você pergunta)">AI &lt;GO&gt;</button></span>
       <span class="m3-st${st.errMsg ? ' err' : ''}">${st.errMsg ? 'SEM CONEXÃO' : hora ? `ATUALIZ. ${hora}` : st.busy ? 'CARREGANDO…' : 'VALORES SALVOS'}</span>
       <span class="m3-toast" role="status" hidden></span>
+      <span class="m3-jan"><button type="button" class="m3-tela" data-m3-tela title="Tela cheia do navegador (some também a barra de endereço)" aria-label="Tela cheia do navegador">⛶</button><button type="button" class="m3-x" data-m3-fechar title="Fechar a Mesa 3 (Esc)" aria-label="Fechar a Mesa 3">✕</button></span>
     </div>`;
   }
   let toastT = null;
@@ -287,9 +288,22 @@ globalThis.MMMesa3 = (() => {
       </div>
     </div>`;
   }
+  // tela cheia (01/12/2026, pedido do Dante): a Mesa 3 cobre a página inteira; o X (ou Esc) volta para a Mesa de antes
+  function fechar() {
+    document.documentElement.classList.remove('m3-cheia');
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    let ant = '1'; try { ant = localStorage.getItem('mm_mesa_anterior_v1') || '1'; } catch (e) { /* sem acesso */ }
+    globalThis.MMDeskWindows?.trocarModo?.(ant === '2' ? '2' : '1');
+  }
   function depois(r, a) {
     root = r; api = a;
     const m = root.querySelector('.m3'); if (!m) return;
+    if (document.getElementById('mesa-panel')?.classList.contains('active')) document.documentElement.classList.add('m3-cheia');
+    m.querySelector('[data-m3-fechar]')?.addEventListener('click', fechar);
+    m.querySelector('[data-m3-tela]')?.addEventListener('click', () => {
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      else document.documentElement.requestFullscreen?.().catch(() => aviso('O navegador não deixou abrir em tela cheia.'));
+    });
     requestAnimationFrame(desenharCurva);
     const inp = m.querySelector('.m3-inp');
     m.querySelector('.m3-in').addEventListener('submit', (ev) => {
@@ -316,6 +330,16 @@ globalThis.MMMesa3 = (() => {
     const inp = root?.querySelector('.m3 .m3-inp'); if (!inp || !inp.offsetParent) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
     ev.preventDefault(); inp.focus(); inp.select();
+  });
+  // Esc: com algo digitado na barra, limpa; senão fecha a Mesa 3 (na tela cheia do navegador, o primeiro Esc é do navegador)
+  addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape' || !document.documentElement.classList.contains('m3-cheia')) return;
+    // uma janela aberta por cima (gráfico, ajustes) fecha primeiro
+    if ([...document.querySelectorAll('[role="dialog"], [aria-modal="true"], .modal.open')].some((d) => d.offsetParent && !d.closest('#mesa-panel'))) return;
+    const inp = root?.querySelector('.m3 .m3-inp');
+    if (inp && document.activeElement === inp && inp.value) { inp.value = ''; return; }
+    if (!root?.querySelector('.m3')?.offsetParent) return;
+    ev.preventDefault(); fechar();
   });
   let rs = null;
   addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { if (root?.querySelector('.m3-cw')?.offsetParent) desenharCurva(); }, 150); });

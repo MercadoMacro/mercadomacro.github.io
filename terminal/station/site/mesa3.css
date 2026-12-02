@@ -181,3 +181,20 @@
 
 /* o mascote flutuante sai de cima das notícias na Mesa 3: o Assistente fica na tecla AI <GO> da barra de comando */
 body:has(#mesa-panel.active .m3) #ia-fab { display: none !important; }
+
+/* tela cheia (01/12/2026): a partir de 1000px a Mesa 3 cobre a página toda (menu, topo, faixa e frase somem);
+   no celular abre como antes. Sai pelo X vermelho ou Esc, de volta para a Mesa de antes. */
+.m3-jan { display: none; }
+@media (min-width: 1000px) {
+  html.m3-cheia, html.m3-cheia body { overflow: hidden !important; }
+  html.m3-cheia #mesa-panel.active { position: fixed !important; inset: 0 !important; z-index: 2147483000; width: 100vw !important; height: 100vh !important; height: 100dvh !important; max-width: none !important; margin: 0 !important; padding: 0 !important; background: #000; overflow: hidden !important; }
+  html.m3-cheia #mesa-panel.active #mesa-root, html.m3-cheia #mesa-panel.active .ms-wrap-m3 { height: 100% !important; max-height: none !important; margin: 0 !important; border-radius: 0 !important; }
+  html.m3-cheia #mesa-panel #mesa-root .ms-wrap-m3 > .ms-bar { display: none !important; }
+  html.m3-cheia #mesa-panel #mesa-root .ms-wrap-m3 .m3 { flex: 1; min-height: 0; overflow: auto; }
+  html.m3-cheia .m3-jan { display: inline-flex; gap: 4px; margin-left: 8px; align-items: center; }
+  html.m3-cheia .m3-jan button { width: 26px; height: 22px; border: 1px solid #3a3f4b; background: #0b0e14; color: #d8dde6; font: 600 13px/1 system-ui, sans-serif; cursor: pointer; padding: 0; }
+  html.m3-cheia .m3-jan button:hover { border-color: #ff9900; color: #ff9900; }
+  html.m3-cheia .m3-jan .m3-x { background: #b4161b; border-color: #d0242a; color: #fff; }
+  html.m3-cheia .m3-jan .m3-x:hover { background: #d81f25; color: #fff; border-color: #ff4a4f; }
+  html.m3-cheia .mascote, html.m3-cheia #assistente-mascote, html.m3-cheia .robo-flutua { display: none !important; }
+}
