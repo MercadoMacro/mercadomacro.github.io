@@ -171,6 +171,12 @@
   #mesa-panel #mesa-root .m3 .m3-k { border-bottom: 1px solid var(--m3-line) !important; }
   #mesa-panel #mesa-root .m3-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
   #mesa-panel #mesa-root .m3-col { overflow-y: visible; border-bottom: 1px solid var(--m3-line); }
+  /* 02/12/2026 (Dante, tela menor em tela cheia): a grade ficava presa na altura da janela, os blocos se espremiam
+     uns por cima dos outros e os cabeçalhos das tabelas grudavam soltos no meio. Aqui a página rola inteira. */
+  #mesa-panel #mesa-root .m3-grid { flex: none !important; min-height: auto; }
+  #mesa-panel #mesa-root .m3 .m3-p { flex-shrink: 0; }
+  #mesa-panel #mesa-root .m3 .m3-c4 .m3-top { flex: none; }
+  #mesa-panel #mesa-root .m3 .m3-t th { position: static; }
 }
 @media (max-width: 900px) {
   #mesa-panel #mesa-root .m3-fk, #mesa-panel #mesa-root .m3-st { display: none; }
@@ -187,7 +193,7 @@ body:has(#mesa-panel.active .m3) #ia-fab { display: none !important; }
 .m3-jan { display: none; }
 @media (min-width: 1000px) {
   html.m3-cheia, html.m3-cheia body { overflow: hidden !important; }
-  html.m3-cheia #mesa-panel.active { position: fixed !important; inset: 0 !important; z-index: 900; /* acima do menu (40-60) e abaixo das janelas: gráfico, Assistente, busca (1100+) */ width: 100vw !important; height: 100vh !important; height: 100dvh !important; max-width: none !important; margin: 0 !important; padding: 0 !important; background: #000; overflow: hidden !important; }
+  html.m3-cheia #mesa-panel.active { position: fixed !important; inset: 0 !important; z-index: 900; /* acima do menu (40-60) e abaixo das janelas: gráfico, Assistente, busca (1100+) */ /* sem 100vw/100vh: com o ajuste de tamanho do site (zoom 90%) a Mesa cobria só 90% da janela */ width: auto !important; height: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; background: #000; overflow: hidden !important; }
   html.m3-cheia #mesa-panel.active #mesa-root, html.m3-cheia #mesa-panel.active .ms-wrap-m3 { height: 100% !important; max-height: none !important; margin: 0 !important; border-radius: 0 !important; }
   html.m3-cheia #mesa-panel #mesa-root .ms-wrap-m3 > .ms-bar { display: none !important; }
   html.m3-cheia #mesa-panel #mesa-root .ms-wrap-m3 .m3 { flex: 1; min-height: 0; overflow: auto; }
