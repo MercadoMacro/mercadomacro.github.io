@@ -33,3 +33,23 @@ test('capa nova: 3 pontos e gráfico do pregão', async () => {
   assert.match(g, /<svg/); assert.match(g, /▼/); assert.match(g, /fechamento anterior/);
   assert.equal(graficoPregao({ t: [1], c: [1] }), '');
 });
+test('jornal: revisão de acentos e erros comuns', async () => {
+  const { revisarTexto } = await import('../src/jornal.js');
+  assert.equal(revisarTexto('Divida publica sobe a 83,7% do PIB'), 'Dívida pública sobe a 83,7% do PIB');
+  assert.equal(revisarTexto('com anote de 10 anos superando 5%'), 'com a nota de 10 anos superando 5%');
+  assert.equal(revisarTexto('A politica monetaria e a inflacao nao mudaram'), 'A política monetária e a inflação não mudaram');
+  assert.equal(revisarTexto('O governo publica o decreto'), 'O governo publica o decreto');
+});
+test('jornal: pontos só com números que estão no texto', async () => {
+  const { pontosConferidos } = await import('../src/jornal.js');
+  const texto = 'O Ibovespa caiu 2,08%, a 174.631 pontos. O Treasury de 10 anos passou de 5%.';
+  assert.deepEqual(pontosConferidos(['Ibovespa cai 2,08%, a 174.631 pontos.', 'Treasury de 10 anos passa de 5% e pesa.', 'Bancos seguraram parte da queda do índice.'], texto).length, 3);
+  assert.equal(pontosConferidos(['Ibovespa cai 3,5% no dia de hoje.', 'Treasury de 10 anos passa de 5% e pesa.', 'Bancos seguraram parte da queda do índice.'], texto), null);
+});
+test('jornal: mesmo assunto pela empresa ou pelas fontes', async () => {
+  const { mesmoAssunto } = await import('../src/jornal.js');
+  assert.equal(mesmoAssunto({ titulo: 'Vale projeta estabilidade na produção', fontes: [] }, { titulo: 'Vale revê metas de produção', fontes: [] }), true);
+  assert.equal(mesmoAssunto({ titulo: 'Petrobras eleva preço do diesel', fontes: [] }, { titulo: 'Vale revê metas', fontes: [] }), false);
+  assert.equal(mesmoAssunto({ titulo: 'Juros futuros sobem', fontes: [{ link: 'a' }, { link: 'b' }] }, { titulo: 'Curva de juros', fontes: [{ link: 'a' }, { link: 'b' }] }), true);
+  assert.equal(mesmoAssunto({ titulo: 'Valorização do real', fontes: [] }, { titulo: 'Vale revê metas', fontes: [] }), false);
+});
