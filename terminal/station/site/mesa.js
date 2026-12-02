@@ -867,14 +867,14 @@
       // 02/12/2026: a Mesa 3 é redesenhada a cada atualização; guarda e devolve a rolagem, o que está digitado na barra
       // de comando (com o cursor) e o ativo destacado, para a atualização não apagar o que a pessoa está fazendo
       const v3 = root.querySelector('.m3');
-      const est3 = v3 ? { top: v3.scrollTop, rol: [...v3.querySelectorAll('.m3-col, #m3b-top')].map((e) => e.scrollTop), inp: v3.querySelector('.m3-inp'), hit: v3.querySelector('tr.m3-hit')?.dataset.sym } : null;
+      const est3 = v3 ? { top: v3.scrollTop, rol: [...v3.querySelectorAll('.m3-col, .m3-news')].map((e) => e.scrollTop), inp: v3.querySelector('.m3-inp'), hit: v3.querySelector('tr.m3-hit')?.dataset.sym } : null;
       const foco = est3?.inp && document.activeElement === est3.inp, val = est3?.inp?.value || '', ini = est3?.inp?.selectionStart, fim = est3?.inp?.selectionEnd;
       root.innerHTML = `<div class="ms-wrap ms-wrap-m3">${barraHTML()}${window.MMMesa3.html(apiM3)}</div>`;
       window.MMMesa3.depois(root, apiM3);
       const n3 = root.querySelector('.m3');
       if (est3 && n3) {
         n3.scrollTop = est3.top;
-        n3.querySelectorAll('.m3-col, #m3b-top').forEach((e, i) => { if (est3.rol[i]) e.scrollTop = est3.rol[i]; });
+        n3.querySelectorAll('.m3-col, .m3-news').forEach((e, i) => { if (est3.rol[i]) e.scrollTop = est3.rol[i]; });
         const ni = n3.querySelector('.m3-inp');
         if (ni && val) ni.value = val;
         if (ni && foco) { ni.focus({ preventScroll: true }); try { ni.setSelectionRange(ini, fim); } catch (e) { /* campo sem seleção */ } }
