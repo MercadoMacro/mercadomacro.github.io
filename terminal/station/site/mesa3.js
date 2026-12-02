@@ -47,7 +47,7 @@ globalThis.MMMesa3 = (() => {
   }
   const linhaVazia = (txt) => `<div class="m3-vazio">${e(txt)}</div>`;
   const cab = (cols) => `<thead><tr>${cols.map(([t, c, w]) => `<th${c ? ` class="${c}"` : ''}${w ? ` style="width:${w}"` : ''}>${t}</th>`).join('')}</tr></thead>`;
-  const CAB_ATIVO = cab([['Ativo', '', '39%'], ['Últ', 'num', '26%'], ['Var%', 'num', '20%'], ['Hora', 'num', '15%']]);
+  const CAB_ATIVO = cab([['Ativo', '', '38%'], ['Últ', 'num', '27%'], ['Var%', 'num', '20%'], ['Hora', 'num', '15%']]);
 
   function linha(r, i, tid) {
     const [s, n, cc, d] = r;
