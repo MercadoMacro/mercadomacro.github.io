@@ -1,5 +1,5 @@
-name: sonda-eua
-on: { push: { branches: [sonda-eua] } }
+name: sonda-eua2
+on: { push: { branches: [sonda-eua2] } }
 jobs:
   s:
     runs-on: ubuntu-latest
