@@ -207,3 +207,47 @@ body.light .m2-vidro::before{display:none}
 .m2-ind button[aria-pressed="true"] i{opacity:1}
 .m2-indv{margin-left:auto;font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @media (max-width:700px){.m2-indv{margin-left:0;flex-basis:100%}}
+
+/* ---------- 02/12/2026: prévia compacta (html.m2c, ligada por ?m2c=1; ver COMPACTA em mesa2.js) ---------- */
+html.m2c .m2{gap:8px;margin-top:0}
+html.m2c .m2-box{border-radius:10px}
+html.m2c .m2-head{min-height:32px;padding:0 10px}
+html.m2c .m2-body{padding:8px 10px;gap:6px}
+/* gráfico: preço menor, períodos e indicadores numa linha só */
+html.m2c .m2-preco{padding:8px 12px 0;gap:8px}
+html.m2c .m2-preco b{font-size:26px}
+html.m2c .m2-per-linha.m2-uma{padding:6px 10px 0;gap:10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+html.m2c .m2-uma .m2-per,html.m2c .m2-uma .m2-ind{flex-wrap:nowrap;gap:4px}
+html.m2c .m2-per button{padding:3px 8px;font-size:11.5px}
+html.m2c .m2-uma .m2-ind{padding-left:10px;border-left:1px solid var(--line)}
+html.m2c .m2-uma .m2-ind button{padding:3px 8px;font-size:11px}
+html.m2c .m2-hov-linha{display:flex;gap:10px;min-height:16px;padding:2px 12px 0;font-size:11px;color:var(--text-2)}
+html.m2c .m2-hov-linha .m2-hover{margin-left:0}
+html.m2c .m2-c-graf{min-height:360px}
+html.m2c .m2-c-sel{max-height:none}
+/* tabelas: linhas mais baixas, cabem quase todos os 20 ativos sem rolar */
+html.m2c .m2-tabs{padding:4px 8px 0}
+html.m2c .m2-tabs button{padding:6px 9px 7px;font-size:12px}
+html.m2c .m2-tb{font-size:12px}
+html.m2c .m2-tb thead th{padding:5px 10px}
+html.m2c .m2-tb td{padding:3px 10px}
+html.m2c .m2-tb td .ms-mk{transform:scale(.88)}
+/* Pulso global em lista: 3 colunas, nome, último e variação */
+html.m2c .m2-c-pulso,html.m2c .m2-c-juros,html.m2c .m2-c-news{min-height:270px;max-height:300px}
+.m2-pl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:6px;padding:8px;flex:1}
+.m2-pli{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:space-between;gap:2px 6px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);text-align:left;cursor:pointer;color:var(--text)}
+.m2-pli.up{background:color-mix(in srgb,var(--pos) calc(5% + var(--f,0) * 13%),var(--surface-2));border-color:color-mix(in srgb,var(--pos) calc(12% + var(--f,0) * 24%),var(--line))}
+.m2-pli.dn{background:color-mix(in srgb,var(--neg) calc(5% + var(--f,0) * 13%),var(--surface-2));border-color:color-mix(in srgb,var(--neg) calc(12% + var(--f,0) * 24%),var(--line))}
+.m2-pli:hover{border-color:var(--line-2)}
+.m2-pli .m2-vn{font-size:11.5px}
+.m2-pli>.m2-plv{font-size:12px;color:var(--text-2)}
+.m2-pli>b{font-size:14px;font-weight:700;justify-self:end;grid-column:1;grid-row:2}
+.m2-pli>.m2-plv{grid-column:1;grid-row:2}
+/* curva: inclinação e comparação já na mesma linha; menos respiro */
+html.m2c .m2 .m2-c-juros>.ms-head{min-height:32px;padding:0 10px}
+html.m2c .m2 .m2-c-juros .ms-curve-sub{padding:6px 10px 0;gap:8px;flex-wrap:nowrap;font-size:11.5px}
+/* notícias mais densas */
+html.m2c .m2-news a{padding:7px 10px;gap:2px}
+html.m2c .m2-news a b{font-size:12.5px}
+html.m2c .m2-news a.top b{font-size:13.5px}
+html.m2c .m2-aviso{padding:6px 10px 2px}

@@ -133,6 +133,17 @@ globalThis.MMMesa2 = (() => {
   }
 
   // [símbolo, nome, marca: país, par de moedas ou tabela (ícone)]
+  // 02/12/2026 (Dante: "aproveitar mais o espaço"): prévia compacta da Mesa 2. Liga com ?m2c=1 no endereço e desliga com
+  // ?m2c=0; fica lembrada neste navegador. Enquanto não for aprovada, quem não pediu continua vendo a Mesa 2 de sempre.
+  const COMPACTA = (() => {
+    try {
+      const v = new URLSearchParams(location.search).get('m2c');
+      if (v === '1') localStorage.setItem('mm_m2_compacta', '1'); else if (v === '0') localStorage.removeItem('mm_m2_compacta');
+      const on = localStorage.getItem('mm_m2_compacta') === '1';
+      document.documentElement.classList.toggle('m2c', on);
+      return on;
+    } catch (e) { return false; }
+  })();
   const PULSO = [['^BVSP', 'Ibovespa', 'BR'], ['^GSPC', 'S&P 500', 'US'], ['^IXIC', 'Nasdaq', 'US'], ['^DJI', 'Dow Jones', 'US'], ['BRL=X', 'Dólar', 'USD/BRL'],
     ['BZ=F', 'Brent', 'co'], ['GC=F', 'Ouro', 'co'], ['BTC-USD', 'Bitcoin', 'cr'], ['^TNX', 'Treasury 10a', 'US']];
   const marcaPulso = (s, n, m) => (m === 'cr' ? api.marca(s, n, '', 'cr') : m === 'co' ? api.marca(s, n, '', 'co') : m.includes('/') ? api.marca(s, m, '', 'em') : api.marca(s, n, m, 'am'));
@@ -150,7 +161,7 @@ globalThis.MMMesa2 = (() => {
   // 02/12/2026: as que agora chegam ao vivo pela Capital (forex-live.js) seguem como cotação da corretora, em US$
   const VIA_CAPITAL = new Set(['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META', 'TSLA', 'AVGO', 'JPM', 'V', 'MA', 'NFLX', 'AMD', 'COST', 'WMT', 'XOM', 'UNH', 'LLY', 'ORCL', 'BAC', 'ARKK', 'TQQQ']);
   const euaSim = (s) => !!api && EUA_SET().has(s) && (!api.q(s)?.v || VIA_CAPITAL.has(s));
-  const prefixo = (s) => (euaSim(s) ? 'US$ ' : s === 'BTC-BRL' || s === 'BRL=X' || s === 'EURBRL=X' ? 'R$ ' : /-USD$/.test(s) || /^(BZ|CL|GC|SI|HG|NG)=F$/.test(s) || s === '__dce' || s === 'TIO=F' ? 'US$ ' : '');
+  const prefixo = (s) => (euaSim(s) ? (COMPACTA ? '' : 'US$ ') : s === 'BTC-BRL' || s === 'BRL=X' || s === 'EURBRL=X' ? 'R$ ' : /-USD$/.test(s) || /^(BZ|CL|GC|SI|HG|NG)=F$/.test(s) || s === '__dce' || s === 'TIO=F' ? 'US$ ' : '');
   function preco(s, q, d) {
     if (!q || !ok(q.v)) return '—';
     // índices grandes sem centavos (Ibovespa 171.324, como nas telas de cotação); o resto como na Mesa 1
@@ -204,8 +215,9 @@ globalThis.MMMesa2 = (() => {
     return `${cab(`Gráfico · <span class="m2-gnome">${esc(sel.n)}</span>`, 'ouro', '<button type="button" class="m2-ic" data-m2-cheio aria-label="Abrir em tela cheia" title="Abrir em tela cheia"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>')}
       <div class="m2-preco"><b class="num" data-m2-px="${esc(sel.s)}">${preco(sel.s, q).replace(/^(R\$|US\$) /, '')}</b><span class="m2-var ${lado(q?.c)}" data-m2-ch="${esc(sel.s)}">${seta(q?.c)} ${api.pct(q?.c)}</span><small>${esc(unidade(sel.s, sel.n))}</small>
         <span class="m2-pervar" data-m2-pervar></span></div>
-      <div class="m2-per-linha"><span class="m2-per" role="group" aria-label="Período do gráfico">${PERIODOS.map(([r]) => `<button type="button" data-m2-per="${r}" aria-pressed="${r === per}">${r}</button>`).join('')}</span><span class="m2-hover num" data-m2-hover aria-live="off"></span></div>
-      <div class="m2-ind-linha"><span class="m2-ind" role="group" aria-label="Indicadores técnicos">${INDS.map(([k, r, c, t]) => `<button type="button" data-m2-ind="${k}" aria-pressed="${inds.includes(k)}" title="${esc(t)}"><i style="background:${c}"></i>${r}</button>`).join('')}</span><span class="m2-indv num" data-m2-indv aria-live="off"></span></div>
+      ${COMPACTA ? `<div class="m2-per-linha m2-uma"><span class="m2-per" role="group" aria-label="Período do gráfico">${PERIODOS.map(([r]) => `<button type="button" data-m2-per="${r}" aria-pressed="${r === per}">${r}</button>`).join('')}</span><span class="m2-ind" role="group" aria-label="Indicadores técnicos">${INDS.map(([k, r, c, t]) => `<button type="button" data-m2-ind="${k}" aria-pressed="${inds.includes(k)}" title="${esc(t)}"><i style="background:${c}"></i>${r}</button>`).join('')}</span></div>
+      <div class="m2-hov-linha"><span class="m2-hover num" data-m2-hover aria-live="off"></span><span class="m2-indv num" data-m2-indv aria-live="off"></span></div>` : `<div class="m2-per-linha"><span class="m2-per" role="group" aria-label="Período do gráfico">${PERIODOS.map(([r]) => `<button type="button" data-m2-per="${r}" aria-pressed="${r === per}">${r}</button>`).join('')}</span><span class="m2-hover num" data-m2-hover aria-live="off"></span></div>
+      <div class="m2-ind-linha"><span class="m2-ind" role="group" aria-label="Indicadores técnicos">${INDS.map(([k, r, c, t]) => `<button type="button" data-m2-ind="${k}" aria-pressed="${inds.includes(k)}" title="${esc(t)}"><i style="background:${c}"></i>${r}</button>`).join('')}</span><span class="m2-indv num" data-m2-indv aria-live="off"></span></div>`}
       <div class="m2-graf-slot"></div>`;
   }
   let ultPer = null;
@@ -324,6 +336,7 @@ globalThis.MMMesa2 = (() => {
   // Pulso global (13/11/2026): verde e vermelho do site, fundo levemente tingido conforme o tamanho do movimento,
   // bandeira ou ícone ao lado do nome
   function pulsoHTML() {
+    if (COMPACTA) return pulsoListaHTML();
     return `${cab('Pulso global', 'vazio', '<span class="m2-hint">variação do dia</span>')}<div class="m2-pulso">${PULSO.map(([s, n, m]) => {
       const q = cot(s), tnx = s === '^TNX', c = q?.c, f = ok(c) ? Math.min(1, Math.abs(c) / (tnx ? 3 : 2)) : 0;
       const valor = tnx ? (q && ok(q.v) ? api.nf(q.v, 2) + '%' : '—') : api.pct(c);
@@ -332,6 +345,16 @@ globalThis.MMMesa2 = (() => {
     }).join('')}</div>`;
   }
 
+
+  // prévia compacta: lista em 3 colunas com nome, último valor e variação (o fundo segue tingido pelo movimento)
+  function pulsoListaHTML() {
+    return `${cab('Pulso global', 'vazio', '<span class="m2-hint">último · dia</span>')}<div class="m2-pl">${PULSO.map(([s, n, m]) => {
+      const q = cot(s), tnx = s === '^TNX', c = q?.c, f = ok(c) ? Math.min(1, Math.abs(c) / (tnx ? 3 : 2)) : 0, v = q && ok(q.v) ? q.v : null;
+      const ult = v == null ? '—' : tnx ? api.nf(v, 2) + '%' : api.nf(v, Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 10 ? 2 : 4);
+      return `<button type="button" class="m2-pli ${lado(c)}" style="--f:${f.toFixed(2)}" data-m2-sym="${esc(s)}" data-name="${esc(n)}" title="Ver ${esc(n)} no gráfico">
+        <span class="m2-vn">${marcaPulso(s, n, m)}${esc(n)}</span><span class="m2-plv num" ${tnx ? `data-m2-pxt="${esc(s)}"` : `data-m2-plv="${esc(s)}"`}>${ult}</span><b class="num ${lado(c)}" ${tnx ? '' : `data-m2-pc="${esc(s)}"`}>${api.pct(c)}</b></button>`;
+    }).join('')}</div>`;
+  }
 
   // Juros (13/11/2026): a mesma curva da Mesa 1 (DI, Real, Pré e IPCA+, comparação, inclinação e tabela dos
   // contratos); os cliques e os dados seguem pelo mesa.js, que acha a caixa pela classe ms-curvebox
@@ -552,8 +575,9 @@ globalThis.MMMesa2 = (() => {
     });
     root.querySelectorAll('[data-m2-pc]').forEach((el) => {
       const q = cot(el.dataset.m2Pc); if (!q || !ok(q.c)) return;
-      el.textContent = api.pct(q.c); const b = el.closest('.m2-vidro'); b.classList.remove('up', 'dn', 'eq', 'na'); b.classList.add(lado(q.c)); b.style.setProperty('--f', Math.min(1, Math.abs(q.c) / 2).toFixed(2));
+      el.textContent = api.pct(q.c); if (el.closest('.m2-pli')) { el.classList.remove('up', 'dn', 'eq', 'na'); el.classList.add(lado(q.c)); } const b = el.closest('.m2-vidro, .m2-pli'); if (!b) return; b.classList.remove('up', 'dn', 'eq', 'na'); b.classList.add(lado(q.c)); b.style.setProperty('--f', Math.min(1, Math.abs(q.c) / 2).toFixed(2));
     });
+    root.querySelectorAll('[data-m2-plv]').forEach((el) => { const q = cot(el.dataset.m2Plv); if (q && ok(q.v)) el.textContent = api.nf(q.v, Math.abs(q.v) >= 1000 ? 0 : Math.abs(q.v) >= 10 ? 2 : 4); });
     root.querySelectorAll('[data-m2-pxt]').forEach((el) => { const q = cot(el.dataset.m2Pxt); if (q && ok(q.v)) el.textContent = api.nf(q.v, 2) + '%'; });
     root.querySelectorAll('[data-m2-t]').forEach((el) => { el.textContent = relogio(+el.dataset.m2T - Date.now()); });
     root.querySelectorAll('[data-m2-prog]').forEach((el) => { el.style.width = (Math.max(0.02, Math.min(1, 1 - (+el.dataset.m2Prog - Date.now()) / 864e5)) * 100).toFixed(1) + '%'; });
