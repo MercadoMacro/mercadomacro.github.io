@@ -2288,6 +2288,9 @@ async function avisoDoVigia(req, env) {
   const chave = canal && /^[a-z]{3,20}-\d{4}-\d{2}-\d{2}$/.test(String(b.chave || '')) ? String(b.chave) : null;
   const ck = chave ? 'canal_ult_' + chave.split('-')[0] : null;
   if (ck && cfg[ck] === chave) return json({ ok: true, pulado: 'já postado' });
+  // 02/12/2026: o GitHub rodou um agendamento atrasado do resumo às 13h31 e o fechamento do dia foi para o canal
+  // no meio do pregão. O fechamento de hoje só entra no canal das 17h50 em diante (horário de Brasília).
+  if (chave && foraDaHoraDoFechamento(chave)) return json({ ok: true, pulado: 'antes das 17h50' });
   const feito = async (r) => { if (ck && r.ok) await salvarConfig(env, { [ck]: chave }); return r; };
   const fotos = b.fotos || (b.foto ? [b.foto] : null);
   if (fotos) {
@@ -2334,6 +2337,11 @@ export function robosDaHora(quando) {
 
 // precisa do segredo GH_TOKEN no worker (token do GitHub só com Actions: leitura e escrita neste repositório).
 // Sem ele, fica valendo só o agendador do próprio GitHub.
+export function foraDaHoraDoFechamento(chave, agora = Date.now()) {
+  const m = /^fechamento-(\d{4}-\d{2}-\d{2})$/.exec(String(chave || '')); if (!m) return false;
+  const br = new Date(agora - 3 * 3600000);
+  return m[1] === br.toISOString().slice(0, 10) && br.getUTCHours() * 60 + br.getUTCMinutes() < 17 * 60 + 50;
+}
 async function dispararFechamento(env) { return dispararRobo(env, 'resumo.yml', { site: true }); }
 async function dispararRobo(env, arquivo, inputs) {
   if (!env.GH_TOKEN) return;
