@@ -49,6 +49,8 @@ async function tabela(env) {
   // 01/12/2026: foto própria da matéria (caminho em /jornal-img/materias/) e crédito do fotógrafo
   if (!cols.includes('foto')) await env.DB.prepare('ALTER TABLE jornal ADD COLUMN foto TEXT').run();
   if (!cols.includes('foto_credito')) await env.DB.prepare('ALTER TABLE jornal ADD COLUMN foto_credito TEXT').run();
+  // 01/12/2026: "Em 3 pontos" escritos pela IA junto com a matéria (lista em JSON)
+  if (!cols.includes('pontos')) await env.DB.prepare('ALTER TABLE jornal ADD COLUMN pontos TEXT').run();
   tabelaOk = true;
 }
 async function ligado(env) {
@@ -60,19 +62,50 @@ async function ligado(env) {
 export const INSTRUCOES_JORNAL = `Você é editor do Jornal Mercado Macro, a redação de um terminal financeiro brasileiro. Escreve matérias curtas, claras e neutras, no estilo de um jornal de economia (Wall Street Journal, Valor Econômico), para o público brasileiro.
 Você recebe: o tipo de matéria, números e agenda vindos do próprio terminal (quando houver) e uma lista numerada de manchetes de vários veículos, com horário de Brasília.
 Responda SOMENTE com um objeto JSON, sem nada antes ou depois, neste formato:
-{"secao": "Mercados", "titulo": "...", "linha_fina": "...", "paragrafos": ["...", "..."], "fontes": [3, 7, 12], "impacto": {"bolsa": "alta", "dolar": "queda", "juros": "queda"}}
+{"secao": "Mercados", "titulo": "...", "linha_fina": "...", "pontos": ["...", "...", "..."], "paragrafos": ["...", "..."], "fontes": [3, 7, 12], "impacto": {"bolsa": "alta", "dolar": "queda", "juros": "queda"}}
 Regras:
 - secao: uma destas: Mercados (bolsa e dólar no dia), Economia (atividade, inflação, contas públicas, governo), Juros (Selic, Copom, Tesouro, juros futuros), Câmbio, Empresas (uma empresa ou setor específico), Internacional (EUA, Europa, China e o resto do mundo), Cripto, Commodities (petróleo, minério, agro). Escolha a que mais combina com o assunto, não use Mercados por padrão.
 - titulo: até 90 caracteres, informativo, sem ponto final, sem pergunta, sem exagero nem sensacionalismo. Pode ter número.
 - Comece o título pelo fato que mexeu com o mercado (por exemplo: "Trabuco na Fazenda faz Bolsa disparar e derruba o dólar"). NÃO use prefixo com dois-pontos como "Ibovespa hoje:", "Mercado hoje:" ou "Petrobras:": o tipo da matéria já aparece numa etiqueta acima do título. Cite no título o ativo ou indicador principal com o nome que as pessoas pesquisam (Ibovespa, dólar, Selic, IPCA, Petrobras, Vale).
 - impacto: a direção do dia para bolsa brasileira, dólar e juros, SOMENTE quando os dados ou as manchetes mostram essa direção ("alta" ou "queda"). Deixe de fora a chave sem direção clara; se nenhuma tiver, mande {}.
 - linha_fina: uma frase de 120 a 200 caracteres que completa o título.
+- pontos: exatamente 3 frases curtas (até 20 palavras cada) para quem só vai ler o resumo: 1) o que aconteceu, com o número principal; 2) por que aconteceu; 3) o que mais pesou ou o que vem pela frente. Não repita o título. Cada número dos pontos precisa estar nos parágrafos.
 - paragrafos: de 4 a 6 parágrafos, de 2 a 4 frases cada, de 280 a 480 palavras no total. O primeiro diz o mais importante (o quê, quanto, por quê). Os outros dão contexto, números e o que vem pela frente na agenda.
 - Use SOMENTE os números, nomes, datas e fatos recebidos. Não invente nada, não arredonde de outro jeito e não calcule números novos. Se não tiver um dado, não fale dele.
 - Escreva com suas palavras: não copie frases das manchetes. Quando um fato vier de um veículo, cite o veículo no texto ("segundo a Reuters").
 - fontes: os números (entre colchetes na lista) das manchetes que você usou, de 2 a 8.
 - Não faça recomendação de compra ou venda, não diga se algo "vale a pena" e não preveja preço. Pode dizer o que o mercado acompanha.
-- Deixe de fora política partidária, opinião, fofoca e esporte. Não use emojis, markdown, negrito nem títulos dentro do texto.`;
+- Deixe de fora política partidária, opinião, fofoca e esporte. Não use emojis, markdown, negrito nem títulos dentro do texto.
+- Escreva em português do Brasil correto, com todos os acentos (dívida pública, política, câmbio, índice) e sem palavras grudadas ("a nota de 10 anos", não "anote").
+- Opinião de executivo, analista ou autoridade vai sempre atribuída a quem disse, no título e no texto ("CEO diz que ações estão subvalorizadas"), nunca como fato do jornal.`;
+
+// 01/12/2026: revisão automática de acentos e erros comuns da IA antes de o rascunho ir para aprovação.
+// Só palavras sem ambiguidade (ou com o par que tira a dúvida): "publica" sozinho pode ser verbo, "dívida pública" não.
+const REVISAO = [
+  [/\bdivida(s)? publica(s)?\b/gi, 'dívida$1 pública$2'], [/\bdivida (bruta|liquida|líquida)\b/gi, (m, x) => `dívida ${x.replace(/liquida/i, 'líquida')}`],
+  [/\bpolitica(s)? (monetaria|fiscal|economica|cambial)\b/gi, (m, s, x) => `política${s || ''} ${x.replace(/monetaria/i, 'monetária').replace(/economica/i, 'econômica')}`],
+  [/\beconomic([oa]s?)\b/gi, 'econômic$1'], [/\bcredito(s)?\b/gi, 'crédito$1'], [/\bdeficit(s)?\b/gi, 'déficit$1'], [/\bsuperavit(s)?\b/gi, 'superávit$1'],
+  [/\binflacao\b/gi, 'inflação'], [/\bprojecao\b/gi, 'projeção'], [/\bprojecoes\b/gi, 'projeções'], [/\bprevisao\b/gi, 'previsão'], [/\bindice(s)?\b/gi, 'índice$1'],
+  [/\bpetroleo\b/gi, 'petróleo'], [/\bminerio\b/gi, 'minério'], [/\bacoes\b/gi, 'ações'], [/\bbilhoes\b/gi, 'bilhões'], [/\bmilhoes\b/gi, 'milhões'],
+  [/\bnao\b/g, 'não'], [/\btambem\b/gi, 'também'], [/\bmes\b/g, 'mês'], [/\bcambio\b/gi, 'câmbio'],
+  [/\bcom anote\b/gi, 'com a nota'], [/\banote de (\d)/gi, 'a nota de $1'], [/\s+([,.;:])/g, '$1'], [/ {2,}/g, ' '],
+];
+export function revisarTexto(t) {
+  let out = String(t || '');
+  for (const [re, sub] of REVISAO) out = out.replace(re, (...a) => {
+    const m = a[0], novo = typeof sub === 'function' ? sub(...a) : m.replace(new RegExp(re.source, re.flags.replace('g', '')), sub);
+    return /^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/.test(m) ? novo.charAt(0).toUpperCase() + novo.slice(1) : novo;
+  });
+  return out;
+}
+// os pontos não podem trazer número que não esteja no texto (evita número inventado no resumo)
+export function pontosConferidos(pontos, texto) {
+  const base = String(texto).replace(/\s+/g, ' ');
+  const nums = (t) => (String(t).match(/\d[\d.,]*/g) || []).map((n) => n.replace(/[.,]$/, ''));
+  const ps = (Array.isArray(pontos) ? pontos : []).map((p) => String(p || '').replace(/\s+/g, ' ').trim().replace(/^[-•\d.)\s]+/, ''))
+    .filter((p) => p.length >= 15 && p.length <= 200 && nums(p).every((n) => base.includes(n)));
+  return ps.length === 3 ? ps : null;
+}
 
 // manchetes numeradas (o número volta em "fontes" e vira o link no fim da matéria)
 function manchetesNumeradas(ms) {
@@ -90,6 +123,7 @@ export function lerMateria(texto, ms) {
   if (i < 0 || f <= i) return null;
   let j;
   try { j = JSON.parse(t.slice(i, f + 1)); } catch (e) { return null; }
+  if (j && j.repetido === true && !j.titulo) return { repetido: true };
   const limpa = (s) => String(s || '').replace(/\*\*|__|#+\s/g, '').replace(/\s+/g, ' ').trim();
   const titulo = limpa(j.titulo).replace(/\.$/, '');
   const linha = limpa(j.linha_fina);
@@ -100,7 +134,9 @@ export function lerMateria(texto, ms) {
   const nums = [...new Set((Array.isArray(j.fontes) ? j.fontes : []).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= ms.length))].slice(0, 8);
   const fontes = nums.map((n) => { const m = ms[n - 1]; return { t: m.titulo, f: m.fonte === 'Google News' && m.veiculo ? m.veiculo : m.fonte, link: m.link }; })
     .filter((x) => /^https?:\/\//i.test(x.link || ''));
-  return { secao: SECOES.includes(j.secao) ? j.secao : 'Mercados', titulo: titulo.slice(0, 120), linha_fina: linha.slice(0, 260), paragrafos: pars, fontes, impacto: lerImpacto(j.impacto) };
+  const tituloR = revisarTexto(titulo.slice(0, 120)), linhaR = revisarTexto(linha.slice(0, 260)), parsR = pars.map(revisarTexto);
+  const pontos = pontosConferidos((Array.isArray(j.pontos) ? j.pontos : []).map((x) => revisarTexto(limpa(x))), [tituloR, linhaR, ...parsR].join(' '));
+  return { secao: SECOES.includes(j.secao) ? j.secao : 'Mercados', titulo: tituloR, linha_fina: linhaR, paragrafos: parsR, fontes, impacto: lerImpacto(j.impacto), pontos, repetido: j.repetido === true };
 }
 // abertura que trata o pregão de hoje como se já tivesse começado
 export function aberturaFalaDoPregao(m) {
@@ -179,14 +215,15 @@ export async function gerarMateria(env, tipo, { agora = Date.now(), chave = null
     quadro = quadroDosDados(d, `Fechamento de ${d.pregaoDia || 'hoje'}`);
   }
   // o assunto do dia não repete o de mais cedo
-  const hoje = (await env.DB.prepare("SELECT titulo FROM jornal WHERE criado >= ? AND status != 'recusada'").bind(agora - 14 * 3600000).all()).results.map((r) => r.titulo);
+  const hoje = (await env.DB.prepare("SELECT titulo FROM jornal WHERE criado >= ? AND status IN ('rascunho', 'publicada')").bind(agora - 14 * 3600000).all()).results.map((r) => r.titulo);
   const pedido = [
     `Tipo de matéria: ${{
       abertura: 'ABERTURA. Como os mercados chegam ao dia (Ásia, Europa, futuros dos EUA, dólar, commodities), o que pesa no Brasil e a agenda de hoje com horários. Título sobre o fato mais forte da manhã. '
         + 'ATENÇÃO: esta matéria sai às 8h15, ANTES da abertura da B3 (10h) e do mercado de câmbio. O Ibovespa e o dólar dos dados são do FECHAMENTO do pregão anterior: '
         + 'escreva "o Ibovespa fechou a sexta (ou o último pregão) em..." e nunca que o Ibovespa abre, abriu, opera, sobe ou cai hoje. O título não pode afirmar direção do Ibovespa hoje. '
         + 'Na agenda, cite só os eventos da lista "Agenda de hoje" dos dados, com o horário dela; não acrescente indicadores que não estejam lá.',
-      tema: 'ASSUNTO DO DIA. Escolha o assunto mais importante para o mercado brasileiro nas manchetes abaixo, de preferência um que apareça em várias fontes, e explique o que aconteceu, por que importa e o que vem pela frente.',
+      tema: 'ASSUNTO DO DIA. Escolha o assunto mais importante para o mercado brasileiro nas manchetes abaixo, de preferência um que apareça em várias fontes, e explique o que aconteceu, por que importa e o que vem pela frente. '
+        + 'O assunto NÃO pode ser a mesma empresa ou o mesmo evento de uma matéria da lista "Já publicamos hoje". Se todos os assuntos fortes já foram publicados, responda só {"repetido": true}.',
       fechamento: 'FECHAMENTO. Como fechou o pregão: Ibovespa, dólar, juros, bolsas de Nova York, commodities, maiores altas e baixas e o que explicou o dia segundo as manchetes.',
     }[tipo]}`,
     `Data: ${dataLonga(agora)}.`,
@@ -201,6 +238,18 @@ export async function gerarMateria(env, tipo, { agora = Date.now(), chave = null
   if (!r.ok) return { erro: r.erro || 'a IA não respondeu' };
   let m = lerMateria(r.texto, ms);
   if (!m) return { erro: 'a IA respondeu fora do formato' };
+  // 01/12/2026 (Dante: duas matérias da Vale no mesmo dia): assunto do dia repetido não vira rascunho; vira aviso
+  // sugerindo atualizar a matéria já publicada, com as manchetes novas
+  if (tipo === 'tema') {
+    const igual = m.repetido ? null : await materiaDoMesmoAssunto(env, m, agora);
+    if (m.repetido || igual) {
+      if (igual && avisar && deps.avisar) await deps.avisar(env, 'Jornal: novidades sobre um assunto já publicado', `O Assunto do dia saiu sobre o mesmo tema de "${igual.titulo}" e não virou rascunho.\n\nManchetes novas:\n${m.fontes.map((f) => `- ${f.f}: ${f.t}`).join('\n')}\n\nSe quiser, acrescente na matéria em ${SITE}/admin#jornal (Editar).`).catch(() => {});
+      // marca a rodada como feita (status 'repetida', fora do site e do admin) para não tentar de novo nem avisar duas vezes
+      if (chave) await env.DB.prepare("INSERT OR IGNORE INTO jornal (slug, chave, tipo, secao, titulo, linha_fina, corpo, fontes, status, criado) VALUES (?, ?, 'tema', ?, ?, '', '[]', ?, 'repetida', ?)")
+        .bind(chave + '-repetida', chave, m.secao || 'Mercados', m.titulo || 'sem assunto novo', JSON.stringify(m.fontes || []), agora).run().catch(() => {});
+      return { erro: igual ? `mesmo assunto de "${igual.titulo}" (sugerida atualização)` : 'sem assunto novo hoje' };
+    }
+  }
   // 30/11/2026: a abertura de 30/11 saiu como "Ibovespa abre em baixa" às 8h15, antes de a B3 abrir. Agora isso volta para a IA
   // uma vez com o aviso; se insistir, a matéria não é gravada (melhor sem abertura que com um fato falso)
   if (tipo === 'abertura' && aberturaFalaDoPregao(m)) {
@@ -212,12 +261,30 @@ export async function gerarMateria(env, tipo, { agora = Date.now(), chave = null
   if (tipo === 'abertura') m.impacto = null;
   let slug = `${dia}-${slugify(m.titulo)}`;
   if (await env.DB.prepare('SELECT 1 FROM jornal WHERE slug = ?').bind(slug).first()) slug += '-' + String(agora).slice(-4);
-  const ins = await env.DB.prepare(`INSERT OR IGNORE INTO jornal (slug, chave, tipo, secao, titulo, linha_fina, corpo, fontes, status, criado, modelo, dados, impacto)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'rascunho', ?, ?, ?, ?)`)
-    .bind(slug, chave, tipo, m.secao, m.titulo, m.linha_fina, JSON.stringify(m.paragrafos), JSON.stringify(m.fontes), agora, r.modelo || null, quadro ? JSON.stringify(quadro) : null, m.impacto ? JSON.stringify(m.impacto) : null).run();
+  const ins = await env.DB.prepare(`INSERT OR IGNORE INTO jornal (slug, chave, tipo, secao, titulo, linha_fina, corpo, fontes, status, criado, modelo, dados, impacto, pontos)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'rascunho', ?, ?, ?, ?, ?)`)
+    .bind(slug, chave, tipo, m.secao, m.titulo, m.linha_fina, JSON.stringify(m.paragrafos), JSON.stringify(m.fontes), agora, r.modelo || null, quadro ? JSON.stringify(quadro) : null, m.impacto ? JSON.stringify(m.impacto) : null, m.pontos ? JSON.stringify(m.pontos) : null).run();
   if (!ins.meta.changes) return { erro: 'já gerada', ja: true };
   if (avisar && deps.avisar) await deps.avisar(env, 'Jornal: matéria para aprovar', `${TIPOS[tipo]} · ${m.titulo}\n\nVeja, edite e aprove em ${SITE}/admin#jornal`).catch(() => {});
   return { ok: true, id: ins.meta.last_row_id, slug, titulo: m.titulo };
+}
+
+// mesmo assunto: outra matéria de hoje (não recusada) com 2+ links de fonte em comum ou a mesma empresa no título
+export const EMPRESAS_JORNAL = ['Petrobras', 'Vale', 'Itaú', 'Bradesco', 'Banco do Brasil', 'Santander', 'BTG', 'Nubank', 'Embraer', 'Ambev', 'WEG', 'Magazine Luiza', 'Magalu', 'Raízen',
+  'Cosan', 'Braskem', 'Gerdau', 'Usiminas', 'CSN', 'Suzano', 'Klabin', 'JBS', 'Marfrig', 'BRF', 'Eletrobras', 'Sabesp', 'Copel', 'Cemig', 'Localiza', 'Natura', 'Hapvida', 'Rede D\'Or',
+  'Prio', 'Vibra', 'Ultrapar', 'Azul', 'Gol', 'TIM', 'Vivo', 'Americanas', 'Casas Bahia', 'Oncoclínicas', 'Banco Master', 'BRB', 'Caixa', 'Berkshire', 'Tesla', 'Nvidia', 'Apple', 'Microsoft', 'Alphabet', 'Amazon', 'Meta'];
+export function mesmoAssunto(a, b) {
+  const links = (x) => new Set((x.fontes || []).map((f) => f.link).filter(Boolean));
+  const la = links(a), comuns = [...links(b)].filter((l) => la.has(l)).length;
+  if (comuns >= 2) return true;
+  const emp = (t) => EMPRESAS_JORNAL.filter((e) => new RegExp('(^|[^\\p{L}])' + e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\p{L}])', 'u').test(t));
+  const ea = emp(a.titulo), eb = emp(b.titulo);
+  return ea.some((e) => eb.includes(e));
+}
+async function materiaDoMesmoAssunto(env, m, agora) {
+  const rs = (await env.DB.prepare("SELECT titulo, fontes FROM jornal WHERE criado >= ? AND status IN ('rascunho', 'publicada') AND tipo = 'tema'").bind(agora - 14 * 3600000).all()).results;
+  for (const r of rs) { let f = []; try { f = JSON.parse(r.fontes || '[]'); } catch (e) {} if (mesmoAssunto(m, { titulo: r.titulo, fontes: f })) return r; }
+  return null;
 }
 
 // cron de 15 minutos: horários do jornal (dias úteis)
@@ -263,7 +330,7 @@ async function rodadas(env) {
 
 /* ---------------- administrador: /api/admin/jornal ---------------- */
 const linha = (r) => ({ id: r.id, slug: r.slug, tipo: r.tipo, tipoNome: TIPOS[r.tipo] || r.tipo, secao: r.secao, titulo: r.titulo, linha_fina: r.linha_fina,
-  corpo: JSON.parse(r.corpo || '[]'), fontes: JSON.parse(r.fontes || '[]'), status: r.status, criado: r.criado, publicado: r.publicado, atualizado: r.atualizado || null, impacto: (() => { try { return r.impacto ? JSON.parse(r.impacto) : null; } catch (e) { return null; } })(), dados: (() => { try { return r.dados ? JSON.parse(r.dados) : null; } catch (e) { return null; } })(), foto: r.foto || null, foto_credito: r.foto_credito || null, graficos: (() => { try { const g = r.graficos ? JSON.parse(r.graficos) : []; return Array.isArray(g) ? g : []; } catch (e) { return []; } })() });
+  corpo: JSON.parse(r.corpo || '[]'), fontes: JSON.parse(r.fontes || '[]'), status: r.status, criado: r.criado, publicado: r.publicado, atualizado: r.atualizado || null, impacto: (() => { try { return r.impacto ? JSON.parse(r.impacto) : null; } catch (e) { return null; } })(), dados: (() => { try { return r.dados ? JSON.parse(r.dados) : null; } catch (e) { return null; } })(), foto: r.foto || null, foto_credito: r.foto_credito || null, pontos: (() => { try { const x = r.pontos ? JSON.parse(r.pontos) : null; return Array.isArray(x) && x.length ? x : null; } catch (e) { return null; } })(), graficos: (() => { try { const g = r.graficos ? JSON.parse(r.graficos) : []; return Array.isArray(g) ? g : []; } catch (e) { return []; } })() });
 async function limparCache(slug) {
   if (typeof caches === 'undefined') return;
   const ps = ['/jornal', ...['Mercados', 'Economia', 'Juros', 'Empresas', 'Internacional', 'Commodities'].map((f) => '/jornal?secao=' + encodeURIComponent(f)), '/jornal/rss.xml', '/jornal/hoje.json', '/jornal/sitemap-news.xml', '/sitemap.xml', '/dolar-hoje', '/ibovespa-hoje', '/selic-e-cdi-hoje', ...(slug ? ['/jornal/' + slug] : [])];
@@ -306,7 +373,7 @@ export async function apiAdminJornal(req, env, json) {
       if (!r) return new Response('Matéria não encontrada.', { status: 404 });
       return html(paginaMateria(linha(r), r.status !== 'publicada'), 200, true);
     }
-    const lista = (await env.DB.prepare(`SELECT * FROM jornal WHERE status IN ('rascunho', 'publicada') OR criado > ? ORDER BY CASE status WHEN 'rascunho' THEN 0 ELSE 1 END, COALESCE(publicado, criado) DESC LIMIT 60`)
+    const lista = (await env.DB.prepare(`SELECT * FROM jornal WHERE status IN ('rascunho', 'publicada') OR (criado > ? AND status != 'repetida') ORDER BY CASE status WHEN 'rascunho' THEN 0 ELSE 1 END, COALESCE(publicado, criado) DESC LIMIT 60`)
       .bind(Date.now() - 3 * 86400000).all()).results.map(linha);
     const pub = await env.DB.prepare("SELECT COUNT(*) n FROM jornal WHERE status = 'publicada'").first();
     return json({ ligado: await ligado(env), publicadas: pub.n, materias: lista, tipos: TIPOS, secoes: SECOES, rodadas: await rodadas(env), leituras: await leiturasJornal(env) });
@@ -661,7 +728,7 @@ export function paginaMateria(m, previa = false, outras = []) {
     author: { '@type': 'Organization', name: 'Redação Mercado Macro', url: `${SITE}/jornal/sobre` },
     publisher: { '@type': 'NewsMediaOrganization', name: 'Mercado Macro', url: SITE, publishingPrinciples: `${SITE}/jornal/sobre`, logo: { '@type': 'ImageObject', url: `${SITE}/logo-mercado-macro.png` } } };
   const corpo = `<article class="mat">${previa ? '<div class="previa">Prévia: esta matéria ainda não foi publicada.</div>' : ''}
-<p class="kick">${esc(etiqueta(m))}${m.tipo === 'tema' ? '' : ` · ${esc(m.secao)}`}</p><h1>${esc(tituloLimpo(m.titulo))}</h1><p class="lf">${esc(m.linha_fina)}</p>${seloImpacto(m)}${m.dados && m.dados.abertura ? panoramaHtml(m.dados) : ''}
+<p class="kick">${esc(etiqueta(m))}${m.tipo === 'tema' ? '' : ` · ${esc(m.secao)}`}</p><h1>${esc(tituloLimpo(m.titulo))}</h1><p class="lf">${esc(m.linha_fina)}</p>${seloImpacto(m)}${m.pontos ? `<div class="pontos sans"><p class="pk">Em 3 pontos</p><ol>${m.pontos.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>` : ''}${m.dados && m.dados.abertura ? panoramaHtml(m.dados) : ''}
 <img class="foto" src="${imagem.replace(SITE, '')}" alt="" width="1200" height="630" decoding="async" fetchpriority="high">${m.foto && m.foto_credito ? `<p class="credito sans">Foto: ${esc(m.foto_credito)}</p>` : ''}
 <p class="assin">Por <b>Redação Mercado Macro</b> · ${esc(dataCurta(quando))}${mudou ? ` · atualizado ${esc(dataCurta(mudou))}` : ''} · ${minutosLeitura(m)} min de leitura<br>Texto produzido com apoio de inteligência artificial a partir dos dados do terminal e de notícias de vários veículos, e revisado antes de publicar. <a href="/jornal/sobre">Como fazemos</a></p>
 <div class="corpo">${corpoComLinks(m.corpo, m.graficos)}</div>
