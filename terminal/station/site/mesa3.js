@@ -261,7 +261,7 @@ globalThis.MMMesa3 = (() => {
       tr.classList.add('m3-hit');
       tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
       aviso(`${tr.querySelector('.m3-s')?.textContent || cmd} <GO>: Enter de novo abre o gráfico`);
-      ultimoAchado = { cmd, tr };
+      ultimoAchado = { cmd, tr, sym: tr.dataset.sym };
       return;
     }
     // ação brasileira (PETR4, VALE3…) ou BDR fora da tela: abre o gráfico direto
@@ -310,7 +310,11 @@ globalThis.MMMesa3 = (() => {
       ev.preventDefault();
       const v = inp.value;
       // Enter de novo no mesmo ativo achado: abre o gráfico dele
-      if (ultimoAchado && norm(v) === ultimoAchado.cmd && ultimoAchado.tr.isConnected) { ultimoAchado.tr.click(); ultimoAchado = null; return; }
+      // (a Mesa pode ter sido redesenhada entre um Enter e outro: acha a linha de novo pelo símbolo)
+      if (ultimoAchado && norm(v) === ultimoAchado.cmd) {
+        const tr = ultimoAchado.tr.isConnected ? ultimoAchado.tr : [...root.querySelectorAll('.m3 tbody tr')].find((t) => t.dataset.sym && t.dataset.sym === ultimoAchado.sym);
+        if (tr) { tr.click(); ultimoAchado = null; return; }
+      }
       comando(v);
     });
     m.querySelector('.m3-fk').addEventListener('click', (ev) => { const b = ev.target.closest('[data-fn]'); if (b) comando(b.dataset.fn); });
