@@ -1,0 +1,12 @@
+name: sonda-eua
+on: { push: { branches: [sonda-eua] } }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          date -u
+          echo W; curl -s -m 30 -D - "https://shrill-meadow-89c1.danilo-nillo.workers.dev/eua/cotacoes?s=AAPL,MSFT,SPY,DIA,EWZ,HYG" | head -c 1500; echo
+          echo TICK; curl -s -m 30 -w "\n%{http_code}\n" "https://ttlivewebapi.fxopen.net/api/v2/public/tick/AAPL%20DIA%20SPY" | head -c 1500; echo
+          echo HIST; curl -s -m 30 "https://ttlivewebapi.fxopen.net/api/v2/public/quotehistory/AAPL/D1/bars/bid?timestamp=$(date +%s)000&count=-3" | head -c 800; echo
+          echo CAT; curl -s -m 30 -w "\n%{http_code}\n" "https://shrill-meadow-89c1.danilo-nillo.workers.dev/eua/catalogo" | head -c 300; echo
