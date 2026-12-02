@@ -791,7 +791,7 @@
         <div><h2>Mesa</h2><span class="ms-sub">${errMsg ? `<span class="ms-err">${esc(errMsg)}</span>` : lastTs ? `Atualizado às ${new Date(lastTs).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}` : busy ? 'Carregando cotações…' : 'Últimos valores salvos'}</span></div>
         <span class="ms-bar-acoes"><button type="button" class="ms-temp-btn" data-mm-temp title="Risk-on ou risk-off: termômetro do apetite a risco com as cotações do dia">Temperatura<span class="ms-tl"> do mercado</span> <span data-mm-temp-v>${window.MMTemp?.badge?.() || ''}</span></button>
         <button type="button" class="ms-temp-btn mm-cg-btn" data-mm-congelar aria-pressed="false" title="Para as cotações na tela para apresentar a alguém; por trás continuam atualizando"><i class="fas fa-snowflake" aria-hidden="true"></i> Congelar</button>
-        <button type="button" class="ms-mj-btn ms-mj-n" data-mj-modo="1" aria-label="Mesa 1, a de sempre">1</button><button type="button" class="ms-mj-btn ms-mj-n" data-mj-modo="2" aria-label="Mesa 2, a nova">2</button><button type="button" class="ms-mj-btn ms-montar" data-mj-montar title="Arrastar e redimensionar as janelas da Mesa">Montar mesa</button><button type="button" class="ms-mj-btn" data-mj-restaurar hidden title="Volta as janelas para a organização padrão">Restaurar</button><button type="button" class="ms-refresh ${busy ? 'busy' : ''}" title="Atualizar tudo" aria-label="Atualizar tudo"><i class="fas fa-rotate-right ms-ri" aria-hidden="true"></i><span class="ms-rt">Atualizar</span></button></span>
+        <button type="button" class="ms-mj-btn ms-mj-n" data-mj-modo="1" aria-label="Mesa 1, a de sempre">1</button><button type="button" class="ms-mj-btn ms-mj-n" data-mj-modo="2" aria-label="Mesa 2, a nova">2</button><button type="button" class="ms-mj-btn ms-mj-n" data-mj-modo="3" aria-label="Mesa 3, estilo terminal">3</button><button type="button" class="ms-mj-btn ms-montar" data-mj-montar title="Arrastar e redimensionar as janelas da Mesa">Montar mesa</button><button type="button" class="ms-mj-btn" data-mj-restaurar hidden title="Volta as janelas para a organização padrão">Restaurar</button><button type="button" class="ms-refresh ${busy ? 'busy' : ''}" title="Atualizar tudo" aria-label="Atualizar tudo"><i class="fas fa-rotate-right ms-ri" aria-hidden="true"></i><span class="ms-rt">Atualizar</span></button></span>
       </div>`;
   // o que a Mesa 2 (mesa2.js) usa daqui: cotações já com câmbio e cripto ao vivo, listas, curva e formatação
   function qAgora(s) {
@@ -823,6 +823,36 @@
       Promise.all([loadDI(), loadDIvivo()]).then(() => { if (marca0(diHojePoints()) !== antes) window.MMMesa2?.atualizar?.('juros'); }).catch(() => {});
     },
   };
+  // o que a Mesa 3 (mesa3.js, 01/12/2026) usa daqui: os mesmos dados da Mesa 1, em formato de terminal
+  const SIGLA_TD = (n) => (/ipca\+/i.test(n) ? (/semestr/i.test(n) ? 'NTN-B' : 'NTN-B P') : /semestr/i.test(n) ? 'NTN-F' : 'LTN');
+  function curva3() {
+    curveHTML(); // escolhe as comparações padrão e dispara as cargas da curva escolhida
+    const di = curveKind === 'di', dap = curveKind === 'dap';
+    const pts = dap ? dapPoints('t') : di ? diHojePoints() : (curve ? curvePoints(curve.t, curveKind) : []);
+    let cmp = [], cmpRot = '';
+    if (dap) { cmp = dapCmp ? dapPoints('aj') : []; cmpRot = 'ajuste'; }
+    else if (di) { cmp = diCmpPoints(); cmpRot = diCmpData(); }
+    else { const snaps = allSnaps(); cmp = curveCmp && snaps[curveCmp] ? mesmos(curvePoints(snaps[curveCmp], curveKind), pts) : []; cmpRot = curveCmp ? curveCmp.split('-').reverse().slice(0, 2).join('/') : ''; }
+    const ano = new Date().getFullYear();
+    let contratos = [];
+    if (di && diVivoOk()) contratos = diVivo.c.filter((c) => /^DI1F\d\d$/.test(c.s) && +c.venc.slice(0, 4) <= ano + 10).map((c) => ({ s: c.s, sub: `01 jan/${c.venc.slice(0, 4)}`, taxa: diTx(c), aj: ajAnt(c) }));
+    else if (dap && dapVivo) contratos = dapVivo.c.filter((c) => c.oi >= 10000).map((c) => { const v = new Date(c.venc + 'T12:00:00'); return { s: c.s, sub: `15 ${MES3[v.getMonth()]}/${v.getFullYear()}`, taxa: dapTx(c), aj: ajAnt(c) }; });
+    else if (!di && !dap) contratos = pts.map((p) => ({ s: `${SIGLA_TD(p.nome)} ${String(p.venc.getFullYear()).slice(2)}`, sub: `${String(p.venc.getDate()).padStart(2, '0')} ${MES3[p.venc.getMonth()]}/${p.venc.getFullYear()}`, taxa: p.taxa, aj: cmp.length ? interp(cmp, p.y) : null }));
+    const vivo = dap || (di && diVivoOk());
+    const fonte = di ? (diVivoOk() ? `DI futuro da B3, ${diVivo.c.some((c) => diTx(c) != null) ? rotuloNegocios(diVivo.b3) : 'sem negócios ainda hoje: ajuste do pregão anterior'}` : diCurvas?.hoje ? `DI x pré da B3, fechamento de ${diCurvas.hoje.d.split('-').reverse().join('/')}` : '')
+      : dap ? (dapVivo ? `DAP (cupom de IPCA) da B3, ${rotuloNegocios(dapVivo.b3)}` : '')
+      : curve ? `Taxas de compra do Tesouro Direto${curve.old ? ' (últimas salvas)' : ''}` : '';
+    const vazio = pts.length >= 2 ? '' : di ? (diTentou && !diCurvas ? 'Curva DI indisponível agora.' : 'Carregando curva…') : dap ? (dapTentou && !dapVivo ? 'Juro real indisponível agora.' : 'Carregando curva…') : (curve ? 'Sem títulos desse tipo agora.' : (curveErr || 'Carregando curva…'));
+    return { kind: curveKind, pts, cmp, cmpRot, contratos, vivo, fonte, vazio };
+  }
+  const apiM3 = {
+    ...apiM2, CARDS, FOMC, COPOM: () => (typeof COPOM_DECISIONS !== 'undefined' ? COPOM_DECISIONS : []), isoDay, hhmm, cls, esc,
+    futB3: () => futB3, estado: () => ({ lastTs, busy, errMsg }), barra: () => barraHTML(), refresh: () => refresh(true),
+    noticias: () => (typeof newsAll !== 'undefined' && Array.isArray(newsAll) ? newsAll : []).filter((n) => n && n.titulo && n.data).slice().sort((a, b) => b.data - a.data).slice(0, 18),
+    curva: curva3, tipoCurva: () => curveKind,
+    trocarCurva: (k) => { if (['di', 'dap', 'pre', 'ipca'].includes(k)) curveKind = k; },
+    carregarCurva: () => Promise.all([loadDI(), loadDIvivo(), loadDAP(), curve ? null : loadCurve()]).catch(() => {}),
+  };
   function render() {
     // montando a mesa (mesa-janelas.js): não redesenha no meio do arraste; ao concluir, volta a atualizar
     if (window.MMDeskWindows?.editando?.() && root.querySelector('.ms-janelas')) return;
@@ -832,6 +862,12 @@
     // posição da rolagem de cada tabela com linhas escondidas (a Mesa redesenha a cada atualização)
     const rolTw = {}; root.querySelectorAll('.ms-tw[data-vis]').forEach((t) => { rolTw[t.closest('[data-tb]')?.dataset.tb] = t.scrollTop; });
     // Mesa 2 (mesa2.js, 12/11/2026): painel próprio, sem a grade de tabelas nem as janelas da Mesa 1
+    // Mesa 3 (mesa3.js, 01/12/2026): painel no estilo dos terminais profissionais, com os dados desta Mesa
+    if (window.MMDeskWindows?.modo?.() === '3' && window.MMMesa3) {
+      root.innerHTML = `<div class="ms-wrap ms-wrap-m3">${barraHTML()}${window.MMMesa3.html(apiM3)}</div>`;
+      window.MMMesa3.depois(root, apiM3);
+      return;
+    }
     if (window.MMDeskWindows?.modo?.() === '2' && window.MMMesa2) {
       if (window.MMMesa2.ocupado?.() && root.querySelector('.m2')) return; // editando a lista do seletor
       root.innerHTML = `<div class="ms-wrap ms-wrap-m2">${barraHTML()}${errMsg ? `<p class="quotes-warning" role="status">Não foi possível atualizar as cotações. Os valores podem estar desatualizados ou indisponíveis.</p>` : ''}${window.MMMesa2.html(apiM2)}</div>`;
@@ -952,7 +988,7 @@
   function syncCrypto() {
     if(!cryptoStream)return;
     // a faixa (Mesa 1) ou a tabela Cripto (Mesa 2): a conexão com a Binance só fica aberta com uma delas à vista
-    const strip=root.querySelector('.ms-crypto')||root.querySelector('.ms-tb[data-tb="cr"]')||root.querySelector('.m2');
+    const strip=root.querySelector('.ms-crypto')||root.querySelector('.ms-tb[data-tb="cr"]')||root.querySelector('.m2')||root.querySelector('.m3');
     if(active())carSetas();
     cryptoStream.setActive(active()&&!window.__mmLoggingOut&&!!strip&&!strip.hidden&&getComputedStyle(strip).display!=='none');
   }

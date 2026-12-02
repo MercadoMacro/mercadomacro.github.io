@@ -1,0 +1,183 @@
+/* =========================================================
+   MESA 3 (01/12/2026): estilo dos terminais profissionais, fiel ao protótipo "estilo Bloomberg".
+   Vale em qualquer tema (é a identidade desta Mesa). Tudo dentro de "#mesa-panel #mesa-root .m3": dois ids para
+   ganhar dos estilos da Mesa 1 (mesa.js) e do tema Terminal (terminal.css), que usam as mesmas classes de linha.
+   Medidas e cores do protótipo: fundo preto, linhas de 1px #262930, âmbar #ff9900 para títulos e códigos,
+   branco para preços, azul #0068ff para teclas e abas, ciano #00d2ff para fontes e a curva de comparação.
+   ========================================================= */
+#mesa-panel #mesa-root .ms-wrap-m3 { padding: 0 !important; display: flex; flex-direction: column; overflow: hidden !important; background: #000; }
+#mesa-panel #mesa-root .ms-wrap-m3 > .ms-bar { padding: 8px 10px 0; margin: 0 0 6px; }
+#mesa-panel #mesa-root .m3 {
+  --m3-bg: #000; --m3-panel: #050608; --m3-hdr: #0b0e14; --m3-alt: #0e1015; --m3-hover: #151c28;
+  --m3-line: #262930; --m3-line2: #3a3f4b; --m3-row: #12151c;
+  --m3-amb: #ff9900; --m3-blue: #0068ff; --m3-blue-bg: #0b2545; --m3-cy: #00d2ff;
+  --m3-tx: #fff; --m3-tx2: #d0d4dc; --m3-mut: #8a8f98;
+  --m3-up: #00c805; --m3-dn: #ff3b30;
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
+  background: var(--m3-bg); color: var(--m3-tx);
+  font-family: 'JetBrains Mono', 'IBM Plex Mono', Consolas, 'Courier New', monospace !important;
+  font-size: 11px; line-height: 1.3; font-variant-numeric: tabular-nums; letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+}
+#mesa-panel #mesa-root .m3 *, #mesa-panel #mesa-root .m3 *::before, #mesa-panel #mesa-root .m3 *::after {
+  box-sizing: border-box; border-radius: 0 !important; box-shadow: none !important; text-shadow: none !important; font-family: inherit !important;
+}
+#mesa-panel #mesa-root .m3 :is(button, input) { font: inherit; }
+#mesa-panel #mesa-root .m3 ::-webkit-scrollbar { width: 5px; height: 5px; }
+#mesa-panel #mesa-root .m3 ::-webkit-scrollbar-track { background: #000; }
+#mesa-panel #mesa-root .m3 ::-webkit-scrollbar-thumb { background: var(--m3-line); }
+#mesa-panel #mesa-root .m3 ::-webkit-scrollbar-thumb:hover { background: var(--m3-amb); }
+#mesa-panel #mesa-root .m3 * { scrollbar-color: var(--m3-line) #000; scrollbar-width: thin; }
+#mesa-panel #mesa-root .m3 .up { color: var(--m3-up) !important; }
+#mesa-panel #mesa-root .m3 .dn { color: var(--m3-dn) !important; }
+#mesa-panel #mesa-root .m3 :is(.eq, .na) { color: var(--m3-mut) !important; }
+
+/* ---------- barra de comando <GO> ---------- */
+#mesa-panel #mesa-root .m3-cmd { position: relative; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px; flex-shrink: 0;
+  background: var(--m3-blue-bg); border-bottom: 1px solid var(--m3-blue); }
+#mesa-panel #mesa-root .m3-in { display: flex; align-items: center; flex: 1; max-width: 460px; min-width: 200px; height: 22px; padding: 0 6px; margin: 0;
+  background: #000; border: 1px solid var(--m3-amb); }
+#mesa-panel #mesa-root .m3-pr { color: var(--m3-amb); font-weight: 700; margin-right: 6px; }
+#mesa-panel #mesa-root .m3 .m3-inp { flex: 1; min-width: 0; height: 100%; padding: 0; margin: 0; background: transparent !important; border: 0 !important; outline: 0 !important;
+  color: var(--m3-amb) !important; caret-color: var(--m3-amb); font-size: 11px; font-weight: 600; text-transform: uppercase; }
+#mesa-panel #mesa-root .m3 .m3-inp::placeholder { color: #8c621c !important; font-weight: 400; }
+#mesa-panel #mesa-root .m3-go { height: 16px; padding: 0 6px; margin-left: 4px; border: 0; background: var(--m3-up); color: #000; font-size: 10px; font-weight: 700; cursor: pointer; }
+#mesa-panel #mesa-root .m3-go:hover { filter: brightness(1.15); }
+#mesa-panel #mesa-root .m3-fk { display: flex; gap: 3px; }
+#mesa-panel #mesa-root .m3-fk button { height: 22px; padding: 0 8px; background: #0d1624; color: var(--m3-tx); border: 1px solid #2b4c7e; font-size: 10px; font-weight: 600; cursor: pointer; transition: background .1s; }
+#mesa-panel #mesa-root .m3-fk button:is(:hover, .on) { background: var(--m3-blue); border-color: var(--m3-blue); color: #fff; }
+#mesa-panel #mesa-root .m3-fk .m3-ai { background: #1a1200; border-color: var(--m3-amb); color: var(--m3-amb); }
+#mesa-panel #mesa-root .m3-fk .m3-ai:hover { background: var(--m3-amb); color: #000; }
+#mesa-panel #mesa-root .m3-st { margin-left: auto; font-size: 10px; font-weight: 600; color: var(--m3-mut); white-space: nowrap; }
+#mesa-panel #mesa-root .m3-st.err { color: var(--m3-dn); }
+#mesa-panel #mesa-root .m3-toast { position: absolute; left: 6px; top: 34px; z-index: 30; padding: 4px 10px; background: var(--m3-blue-bg); border: 1px solid var(--m3-blue); color: #fff; font-size: 10px; }
+#mesa-panel #mesa-root .m3-toast[hidden] { display: none; }
+
+/* ---------- 7 cartões ---------- */
+#mesa-panel #mesa-root .m3-ks-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); flex-shrink: 0; border-bottom: 1px solid var(--m3-line); background: #000; }
+#mesa-panel #mesa-root .m3 .m3-k { display: flex; flex-direction: column; justify-content: space-between; min-height: 76px; padding: 6px 8px !important; margin: 0 !important;
+  background: #000 !important; border: 0 !important; border-right: 1px solid var(--m3-line) !important; outline: 0 !important; color: var(--m3-tx); cursor: default; position: relative; }
+#mesa-panel #mesa-root .m3 .m3-k[data-sym] { cursor: pointer; }
+#mesa-panel #mesa-root .m3 .m3-k::before, #mesa-panel #mesa-root .m3 .m3-k::after { display: none !important; }
+#mesa-panel #mesa-root .m3 .m3-k:last-child { border-right: 0 !important; }
+#mesa-panel #mesa-root .m3 .m3-k:hover { background: #0a0d12 !important; }
+#mesa-panel #mesa-root .m3 .m3-kt { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 0; }
+#mesa-panel #mesa-root .m3 .m3-kt span { color: var(--m3-amb) !important; font-size: 10px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: none; }
+#mesa-panel #mesa-root .m3 .m3-kt em { font-style: normal; font-size: 10px; font-weight: 700; padding: 1px 4px; white-space: nowrap; background: transparent; }
+#mesa-panel #mesa-root .m3 .m3-kt em.up { background: rgba(0,200,5,.18) !important; }
+#mesa-panel #mesa-root .m3 .m3-kt em.dn { background: rgba(255,59,48,.18) !important; }
+#mesa-panel #mesa-root .m3 .m3-kt em.up::before { content: '▲ '; }
+#mesa-panel #mesa-root .m3 .m3-kt em.dn::before { content: '▼ '; }
+#mesa-panel #mesa-root .m3 .m3-kv { color: var(--m3-tx) !important; font-size: 15px; font-weight: 700; margin: 2px 0; letter-spacing: -.02em; white-space: nowrap; }
+#mesa-panel #mesa-root .m3 .m3-sp { display: block; width: 100%; height: 22px; }
+#mesa-panel #mesa-root .m3 .m3-ks { font-size: 9px; color: var(--m3-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mesa-panel #mesa-root .m3 .m3-kr { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; }
+#mesa-panel #mesa-root .m3 .m3-kr em { font-style: normal; color: var(--m3-mut); font-weight: 600; }
+#mesa-panel #mesa-root .m3 .m3-kr b { color: var(--m3-tx); font-weight: 700; }
+
+/* ---------- grade de 4 colunas ---------- */
+#mesa-panel #mesa-root .m3-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.05fr 1.02fr 1.05fr 1.28fr; overflow: hidden; }
+#mesa-panel #mesa-root .m3-col { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; border-right: 1px solid var(--m3-line); background: #000; scroll-margin-top: 4px; }
+#mesa-panel #mesa-root .m3-col:last-child { border-right: 0; }
+#mesa-panel #mesa-root .m3 .m3-p { display: flex; flex-direction: column; margin: 0 !important; padding: 0 !important; background: #000 !important; border: 0 !important; border-bottom: 1px solid var(--m3-line) !important; outline: 0 !important; scroll-margin-top: 4px; }
+#mesa-panel #mesa-root .m3 .m3-c4 .m3-top { flex: 1; border-bottom: 0 !important; min-height: 0; }
+#mesa-panel #mesa-root .m3 .m3-ph { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 22px; padding: 4px 7px;
+  background: var(--m3-hdr) !important; border-bottom: 1px solid var(--m3-line) !important; margin: 0; }
+#mesa-panel #mesa-root .m3 .m3-ph h3 { margin: 0; color: var(--m3-amb) !important; font-size: 10px !important; font-weight: 700 !important; letter-spacing: .04em; text-transform: uppercase; }
+#mesa-panel #mesa-root .m3 .m3-ph h3::before { display: none !important; }
+#mesa-panel #mesa-root .m3 .m3-meta { color: var(--m3-mut); font-size: 9px; white-space: nowrap; }
+#mesa-panel #mesa-root .m3 .m3-lk { background: none; border: 0; padding: 0; cursor: pointer; }
+#mesa-panel #mesa-root .m3 .m3-lk:hover { color: var(--m3-amb); }
+#mesa-panel #mesa-root .m3 .m3-flash { animation: m3Sec .9s ease-out; }
+@keyframes m3Sec { 0% { box-shadow: inset 0 0 0 1px var(--m3-amb); background: #1a1200; } 100% { box-shadow: none; } }
+#mesa-panel #mesa-root .m3 .m3-vazio { padding: 10px 8px; color: var(--m3-mut); font-size: 10px; }
+
+/* ---------- tabelas ---------- */
+#mesa-panel #mesa-root .m3 table.m3-t { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0; }
+#mesa-panel #mesa-root .m3 .m3-t th { text-align: left; font-size: 9px !important; font-weight: 600 !important; color: var(--m3-mut) !important; background: var(--m3-panel) !important;
+  border: 0 !important; border-bottom: 1px solid var(--m3-line) !important; padding: 3px 5px; text-transform: uppercase; letter-spacing: 0; position: sticky; top: 0; z-index: 1; }
+#mesa-panel #mesa-root .m3 .m3-t th.num, #mesa-panel #mesa-root .m3 .m3-t td:is(.num, .px, .ch, .tm) { text-align: right; }
+#mesa-panel #mesa-root .m3 .m3-t tr { background: transparent !important; border: 0 !important; cursor: default; }
+#mesa-panel #mesa-root .m3 .m3-t tr:is([data-sym], [data-x]) { cursor: pointer; }
+#mesa-panel #mesa-root .m3 .m3-t tbody tr:nth-child(even) { background: var(--m3-alt) !important; }
+#mesa-panel #mesa-root .m3 .m3-t tbody tr:hover { background: var(--m3-hover) !important; }
+#mesa-panel #mesa-root .m3 .m3-t tbody tr.m3-hit { background: #2b1d00 !important; outline: 1px solid var(--m3-amb) !important; outline-offset: -1px; }
+#mesa-panel #mesa-root .m3 .m3-t td { padding: 3px 4px !important; font-size: 10.5px; line-height: 1.3; border: 0 !important; border-bottom: 1px solid var(--m3-row) !important;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--m3-tx2); background: transparent; transition: background-color .25s ease; }
+#mesa-panel #mesa-root .m3 .m3-t td.nm { color: var(--m3-tx) !important; font-weight: 600; display: table-cell; }
+#mesa-panel #mesa-root .m3 .m3-t td.px, #mesa-panel #mesa-root .m3 .m3-t td.m3-w { color: var(--m3-tx) !important; font-weight: 600; }
+#mesa-panel #mesa-root .m3 .m3-t td.ch { font-weight: 600; }
+#mesa-panel #mesa-root .m3 .m3-t td.tm { color: var(--m3-mut) !important; font-size: 9.5px !important; font-weight: 400; }
+#mesa-panel #mesa-root .m3 .m3-t tr.old td:is(.px, .ch) { color: var(--m3-mut) !important; }
+#mesa-panel #mesa-root .m3 .m3-n { display: inline-block; width: 22px; color: var(--m3-mut); font-size: 9px; font-weight: 400; }
+#mesa-panel #mesa-root .m3 .m3-cc { display: inline-block; min-width: 20px; margin-right: 5px; padding: 0 3px; font-size: 8.5px; font-weight: 700; line-height: 1.35; text-align: center;
+  color: #a9b4c4; background: #141923; border: 1px solid #283142; vertical-align: 1px; }
+#mesa-panel #mesa-root .m3 .m3-s { color: var(--m3-tx); font-weight: 600; }
+#mesa-panel #mesa-root .m3 .m3-full { display: none; }
+#mesa-panel #mesa-root .m3 .m3-amb { color: var(--m3-amb) !important; }
+#mesa-panel #mesa-root .m3 .m3-cy { color: var(--m3-cy) !important; }
+#mesa-panel #mesa-root .m3 .m3-mut { color: var(--m3-mut) !important; font-weight: 400; font-size: 9.5px; }
+/* piscada quando o preço muda (no desenho e no preço ao vivo do mesa.js) */
+@keyframes m3Up { 0% { background-color: rgba(0,200,5,.45); color: #fff; } 100% { background-color: transparent; } }
+@keyframes m3Dn { 0% { background-color: rgba(255,59,48,.45); color: #fff; } 100% { background-color: transparent; } }
+#mesa-panel #mesa-root .m3 :is(.m3-fu, .ms-tick-up, .ms-tick-up td.px) { animation: m3Up .7s ease-out; }
+#mesa-panel #mesa-root .m3 :is(.m3-fd, .ms-tick-down, .ms-tick-down td.px) { animation: m3Dn .7s ease-out; }
+#mesa-panel #mesa-root .m3 tr:is(.ms-tick-up, .ms-tick-down) { animation: none; }
+
+/* ---------- curva de juros ---------- */
+#mesa-panel #mesa-root .m3 .m3-tabs { display: flex; gap: 2px; }
+#mesa-panel #mesa-root .m3 .m3-tabs button { padding: 1px 7px; background: #10141c; color: var(--m3-mut); border: 1px solid var(--m3-line2); font-size: 9.5px; font-weight: 700; cursor: pointer; }
+#mesa-panel #mesa-root .m3 .m3-tabs button:hover { color: var(--m3-tx); border-color: var(--m3-blue); }
+#mesa-panel #mesa-root .m3 .m3-tabs button.on { background: var(--m3-blue); color: #fff; border-color: var(--m3-blue); }
+#mesa-panel #mesa-root .m3 .m3-cm { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; background: #040507; border-bottom: 1px solid #161920; font-size: 10px; color: var(--m3-tx2); }
+#mesa-panel #mesa-root .m3 .m3-cm b { color: #fff; }
+#mesa-panel #mesa-root .m3 .m3-leg { display: inline-flex; align-items: center; gap: 4px; font-size: 9px; color: var(--m3-mut); white-space: nowrap; }
+#mesa-panel #mesa-root .m3 .m3-leg i { display: inline-block; width: 12px; height: 0; margin-left: 6px; }
+#mesa-panel #mesa-root .m3 .m3-la { border-top: 2px solid var(--m3-amb); }
+#mesa-panel #mesa-root .m3 .m3-lb { border-top: 1px dashed var(--m3-cy); }
+#mesa-panel #mesa-root .m3 .m3-cw { position: relative; width: 100%; min-height: 190px; background: #000; border-bottom: 1px solid var(--m3-line); user-select: none; }
+#mesa-panel #mesa-root .m3 .m3-cw svg { display: block; width: 100%; height: 190px; cursor: crosshair; touch-action: none; }
+#mesa-panel #mesa-root .m3 .m3-cw .m3-vazio { position: absolute; inset: 0; display: grid; place-items: center; }
+#mesa-panel #mesa-root .m3 .m3-g { stroke: #1e222b; stroke-width: 1; stroke-dasharray: 2 3; }
+#mesa-panel #mesa-root .m3 .m3-axl { stroke: var(--m3-line); stroke-width: 1; }
+#mesa-panel #mesa-root .m3 .m3-ax { fill: var(--m3-mut); font-size: 9px; font-family: 'JetBrains Mono', monospace; }
+#mesa-panel #mesa-root .m3 .m3-ca { fill: none; stroke: var(--m3-amb); stroke-width: 1.8; stroke-linejoin: round; }
+#mesa-panel #mesa-root .m3 .m3-cb { fill: none; stroke: var(--m3-cy); stroke-width: 1.2; stroke-dasharray: 3 3; opacity: .75; }
+#mesa-panel #mesa-root .m3 :is(.m3-chv, .m3-chh) { stroke: var(--m3-mut); stroke-width: 1; stroke-dasharray: 2 2; }
+#mesa-panel #mesa-root .m3 .m3-chd { fill: var(--m3-amb); stroke: #000; stroke-width: 1; }
+#mesa-panel #mesa-root .m3 .m3-tip { position: absolute; top: 10px; z-index: 20; min-width: 150px; padding: 4px 7px; pointer-events: none;
+  background: #0b1320; border: 1px solid var(--m3-amb); font-size: 10px; color: var(--m3-tx2); }
+#mesa-panel #mesa-root .m3 .m3-tip[hidden] { display: none; }
+#mesa-panel #mesa-root .m3 .m3-th { color: var(--m3-amb); font-weight: 700; border-bottom: 1px solid #263347; margin-bottom: 3px; padding-bottom: 2px; white-space: nowrap; }
+#mesa-panel #mesa-root .m3 .m3-tr { display: flex; justify-content: space-between; gap: 10px; white-space: nowrap; }
+#mesa-panel #mesa-root .m3 .m3-tr > span:first-child { color: var(--m3-mut); }
+#mesa-panel #mesa-root .m3 .m3-ct td.nm { font-weight: 600; }
+#mesa-panel #mesa-root .m3 .m3-foot { padding: 3px 8px; font-size: 9px; color: var(--m3-mut); border-bottom: 1px solid var(--m3-line); }
+
+/* ---------- notícias (feed TOP) ---------- */
+#mesa-panel #mesa-root .m3 .m3-news { display: flex; flex-direction: column; overflow-y: auto; min-height: 0; flex: 1; }
+#mesa-panel #mesa-root .m3 .m3-ni { display: grid; grid-template-columns: 38px 40px minmax(0, 1fr); gap: 6px; align-items: baseline; padding: 6px 7px; border-bottom: 1px solid #151820; color: inherit; text-decoration: none; }
+#mesa-panel #mesa-root .m3 .m3-ni:nth-child(even) { background: var(--m3-alt); }
+#mesa-panel #mesa-root .m3 .m3-ni:hover { background: var(--m3-hover); }
+#mesa-panel #mesa-root .m3 .m3-nt { color: var(--m3-amb); font-size: 10px; font-weight: 600; }
+#mesa-panel #mesa-root .m3 .m3-ns { color: var(--m3-cy); font-size: 9.5px; font-weight: 700; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+#mesa-panel #mesa-root .m3 .m3-nh { color: var(--m3-tx); font-size: 10.5px; line-height: 1.35; }
+
+/* ---------- telas menores ---------- */
+@media (max-width: 1499px) {
+  #mesa-panel #mesa-root .ms-wrap-m3 { overflow-y: auto !important; }
+  #mesa-panel #mesa-root .m3 { flex: none; }
+  #mesa-panel #mesa-root .m3-ks-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #mesa-panel #mesa-root .m3 .m3-k { border-bottom: 1px solid var(--m3-line) !important; }
+  #mesa-panel #mesa-root .m3-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  #mesa-panel #mesa-root .m3-col { overflow-y: visible; border-bottom: 1px solid var(--m3-line); }
+}
+@media (max-width: 900px) {
+  #mesa-panel #mesa-root .m3-fk, #mesa-panel #mesa-root .m3-st { display: none; }
+  #mesa-panel #mesa-root .m3-ks-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #mesa-panel #mesa-root .m3-grid { grid-template-columns: minmax(0, 1fr); }
+  #mesa-panel #mesa-root .m3 .m3-t td { font-size: 11.5px; padding: 6px 5px !important; }
+}
+
+/* o mascote flutuante sai de cima das notícias na Mesa 3: o Assistente fica na tecla AI <GO> da barra de comando */
+body:has(#mesa-panel.active .m3) #ia-fab { display: none !important; }
