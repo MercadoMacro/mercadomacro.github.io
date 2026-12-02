@@ -341,6 +341,16 @@ globalThis.MMMesa3 = (() => {
     if (!root?.querySelector('.m3')?.offsetParent) return;
     ev.preventDefault(); fechar();
   });
+  // saiu da aba Mesa (TOP <GO>, atalho, menu): sai da tela cheia; voltou com a Mesa 3 escolhida: volta a ela
+  (function vigiarAba() {
+    const p = document.getElementById('mesa-panel');
+    if (!p) { setTimeout(vigiarAba, 500); return; }
+    new MutationObserver(() => {
+      const ativa = p.classList.contains('active');
+      if (!ativa) document.documentElement.classList.remove('m3-cheia');
+      else if (globalThis.MMDeskWindows?.modo?.() === '3' && p.querySelector('.m3')) document.documentElement.classList.add('m3-cheia');
+    }).observe(p, { attributes: true, attributeFilter: ['class'] });
+  })();
   let rs = null;
   addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { if (root?.querySelector('.m3-cw')?.offsetParent) desenharCurva(); }, 150); });
   return { html, depois };
