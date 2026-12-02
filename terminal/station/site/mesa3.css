@@ -198,3 +198,8 @@ body:has(#mesa-panel.active .m3) #ia-fab { display: none !important; }
   html.m3-cheia .m3-jan .m3-x:hover { background: #d81f25; color: #fff; border-color: #ff4a4f; }
   html.m3-cheia .mascote, html.m3-cheia #assistente-mascote, html.m3-cheia .robo-flutua { display: none !important; }
 }
+
+/* 02/12/2026 (Dante: com zoom a hora sumia): a Mesa 1 esconde a coluna Hora entre 1501 e 2040 px (mesa.js), e as
+   tabelas da Mesa 3 usam a mesma marca .ms-tb. Na Mesa 3 a Hora fica sempre, e sai o pontinho que substituía a hora. */
+#mesa-panel #mesa-root .m3 .ms-tb td.tm, #mesa-panel #mesa-root .m3 .m3-t td.tm { display: table-cell !important; }
+#mesa-panel #mesa-root .m3 .ms-tb tr.ms-fx-live td.px::before { display: none !important; }
