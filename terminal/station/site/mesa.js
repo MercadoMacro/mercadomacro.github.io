@@ -432,7 +432,7 @@
     const vivo = dap || (di && diVivoOk()); // a curva da noite tem ~225 vértices: sem bolinhas
     // 02/12/2026: na Mesa 2 com os contratos abertos, a curva encolhe para caber na caixa (antes a caixa rolava e o
     // título, as abas e o "Comparar com" sumiam por cima)
-    const apertada = !!(box.closest('.m2-c-juros') && box.parentElement?.querySelector('.ms-dilc'));
+    const apertada = !!(box.closest('.m2-c-juros, .ms-janelas') && box.parentElement?.querySelector('.ms-dilc')); // Mesa 1 montada (altura fixa) também
     const W = Math.max(260, box.clientWidth), H = apertada ? Math.max(110, Math.min(220, box.clientHeight - 4)) : 220, L = 44, R = 12, T = 12, B = 24;
     const all = [...pts, ...cmp];
     let y0 = Math.min(...all.map((p) => p.taxa)), y1 = Math.max(...all.map((p) => p.taxa));
@@ -1181,6 +1181,12 @@
   .ms-tip[hidden] { display:none; }
   .ms-tip b { color:var(--text); font-size:12px; }
   .ms-foot { padding:4px 12px 10px; font-size:10.5px; color:var(--text-3); line-height:1.5; }
+  /* Mesa 1 montada (janelas com altura fixa): contratos abertos fazem a curva encolher, sem a caixa rolar */
+  .ms-janelas .ms-curvebox:has(.ms-dilc) { display:flex; flex-direction:column; }
+  .ms-janelas .ms-curvebox:has(.ms-dilc) > .ms-fold-body { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+  .ms-janelas .ms-curvebox:has(.ms-dilc) .ms-curve { flex:1 1 0; min-height:110px; overflow:hidden; }
+  .ms-janelas .ms-curvebox:has(.ms-dilc) .ms-dilw.ms-dilc { flex:none; margin-bottom:2px; }
+  .ms-janelas .ms-curvebox:has(.ms-dilc) .ms-foot { display:none; }
   .ms-ctg { display:block; width:calc(100% - 12px); margin:6px 6px 0; padding:5px 8px; border:1px solid var(--line); border-radius:8px; background:none; color:var(--text-2); font:600 11px Inter,system-ui,sans-serif; letter-spacing:.06em; text-transform:uppercase; text-align:left; cursor:pointer; }
   .ms-ctg:hover { color:var(--text); border-color:var(--line-2); }
   .ms-dilw.ms-dilc { max-height:none; overflow:visible; }
