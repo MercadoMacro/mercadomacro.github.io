@@ -175,3 +175,12 @@ test('foto própria da matéria: só arquivo do site em /jornal-img/materias/; s
   assert.match(imagemMateria({ titulo: 'x', secao: 'Mercados', foto: 'https://outro.site/a.jpg' }), /\/jornal-img\/og\/bolsa\.jpg$/);
   assert.match(imagemMateria({ titulo: 'x', secao: 'Mercados', foto: '/jornal-img/materias/../x.jpg' }), /\/og\/bolsa\.jpg$/);
 });
+
+test('fotos próprias das matérias são públicas (sem login), como as imagens por assunto', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+  const re = new RegExp(/const PUBLICO = (\/.*\/);/.exec(src)[1].slice(1, -1));
+  assert.ok(re.test('/jornal-img/materias/warren-buffett-2010.jpg'));
+  assert.ok(re.test('/jornal-img/og/bolsa.jpg'));
+  assert.ok(!re.test('/jornal-img/materias/../segredo.jpg'));
+});
