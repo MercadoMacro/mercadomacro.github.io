@@ -269,7 +269,8 @@
         <label>Comparar com <select class="ms-cmp" ${pts.length ? '' : 'disabled'}><option value="">Sem comparação</option><option value="ajuste" ${dapCmp ? 'selected' : ''}>ajuste do pregão anterior</option></select></label>
       </div>
       <div class="ms-curve" data-n="${pts.length}">${pts.length >= 2 ? '' : `<div class="ms-empty">${dapTentou && !dapVivo ? 'Curva de juro real indisponível agora.' : 'Carregando curva…'}</div>`}</div>
-      ${L.length ? `<div class="ms-dilw"><table class="ms-dil"><thead><tr><th>Contrato</th><th>Taxa</th><th title="Diferença para o ajuste do pregão anterior, em pontos percentuais">Var.</th><th>Ajuste ant.</th></tr></thead><tbody>${L.map((c) => {
+      ${L.length && naMesa2() ? contratosCurtos('Contratos DAP', (L.length > 5 ? [0, 1, 2, 3, 4].map((k) => L[Math.round(k * (L.length - 1) / 4)]) : L).map((c) => { const venc = new Date(c.venc + 'T12:00:00'); return { nome: c.s, sub: `DAP ${MES3[venc.getMonth()]}/${venc.getFullYear()}`, t: dapTx(c), a: ajAnt(c) }; })) : ''}
+      ${L.length && !naMesa2() ? `<div class="ms-dilw"><table class="ms-dil"><thead><tr><th>Contrato</th><th>Taxa</th><th title="Diferença para o ajuste do pregão anterior, em pontos percentuais">Var.</th><th>Ajuste ant.</th></tr></thead><tbody>${L.map((c) => {
         const t = dapTx(c), a = ajAnt(c), v = t != null && a != null ? t - a : null, venc = new Date(c.venc + 'T12:00:00');
         return `<tr><td class="nm"><b>${esc(c.s)}</b><small>DAP ${MES3[venc.getMonth()]}/${venc.getFullYear()}</small></td><td class="px">${t != null ? nf(t, 3) : '<span title="Sem negócios suficientes hoje">—</span>'}</td>`
           + `<td class="ch ${cls(v != null ? Math.round(v * 1000) : null)}" title="${v != null ? `${v > 0 ? '+' : ''}${nf(v * 100, 1)} bps` : 'Sem negócio hoje'}">${v != null ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${nf(Math.abs(v), 3)}` : '—'}</td><td class="ajv">${nf(a, 3)}</td></tr>`;
@@ -379,11 +380,29 @@
   const diHojePoints = () => (diVivoOk() ? diVivoPoints('t') : diPoints(diCurvas?.hoje));
   const diCmpData = () => (diCmp === 'ajuste' ? 'o ajuste' : diCurvas?.[diCmp] ? diCurvas[diCmp].d.split('-').reverse().slice(0, 2).join('/') : '');
   // lista dos vencimentos de janeiro (os mais negociados), como nas telas de DI: taxa e variação desde o ajuste anterior
+  // 02/12/2026 (Dante): na Mesa 2 os contratos vêm como na Mesa 3: recolhidos numa linha que abre e fecha
+  // (lembrada neste navegador), só 5 vencimentos e variação em bps. Assim a curva não vira uma caixa que rola e
+  // o título "Curva de juros" não some. A Mesa 1 segue com a tabela inteira.
+  const naMesa2 = () => { try { return localStorage.getItem('mm_mesa_modo_v1') === '2'; } catch (e) { return false; } };
+  function contratosCurtos(rotulo, L) {
+    let aberto = false; try { aberto = localStorage.getItem('mm_m2_contratos') === '1'; } catch (e) { /* sem acesso */ }
+    const linhas = aberto ? L.map(({ nome, sub, t, a }) => {
+      const v = t != null && a != null ? Math.round((t - a) * 100) : null;
+      return `<tr><td class="nm"><b>${esc(nome)}</b><small>${esc(sub)}</small></td><td class="px">${t != null ? nf(t, 3) : '<span title="Sem negócios suficientes hoje">—</span>'}</td><td class="ch ${cls(v)}">${v != null ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}` : '—'}</td></tr>`;
+    }).join('') : '';
+    return `<button type="button" class="ms-ctg" data-ms-ct aria-expanded="${aberto}">${esc(rotulo)} ${aberto ? '▾' : '▸'}</button>`
+      + (aberto ? `<div class="ms-dilw ms-dilc"><table class="ms-dil"><thead><tr><th>Contrato</th><th>Taxa</th><th title="Diferença para o ajuste do pregão anterior, em pontos-base (0,01 ponto percentual)">Var. (bps)</th></tr></thead><tbody>${linhas}</tbody></table></div>` : '');
+  }
   function diListaHTML() {
     if (!diVivoOk()) return '';
     const hoje = new Date().getFullYear();
     const L = diVivo.c.filter((c) => /^DI1F\d\d$/.test(c.s) && +c.venc.slice(0, 4) <= hoje + 10);
     if (!L.length) return '';
+    if (naMesa2()) {
+      const anos = [1, 3, 5, 7, 10].map((k) => hoje + k);
+      const C5 = anos.map((y) => L.find((c) => +c.venc.slice(0, 4) === y)).filter(Boolean);
+      return contratosCurtos('Contratos DI', (C5.length ? C5 : L.slice(0, 5)).map((c) => ({ nome: c.s, sub: 'DI jan/' + c.venc.slice(0, 4), t: diTx(c), a: ajAnt(c) })));
+    }
     return `<div class="ms-dilw"><table class="ms-dil"><thead><tr><th>Contrato</th><th>Taxa</th><th title="Diferença para o ajuste do pregão anterior, em pontos percentuais">Var.</th><th>Ajuste ant.</th></tr></thead><tbody>${L.map((c) => {
       const t = diTx(c), a = ajAnt(c), v = t != null && a != null ? t - a : null;
       return `<tr><td class="nm"><b>${esc(c.s)}</b><small>DI jan/${c.venc.slice(0, 4)}</small></td><td class="px">${t != null ? nf(t, 3) : '<span title="Sem negócios suficientes hoje">—</span>'}</td>`
@@ -972,6 +991,10 @@
     if (e.target.closest('.ms-refresh')) { refresh(true); return; }
     const cb = e.target.closest('.ms-car-btn');
     if (cb) { const car = root.querySelector('.ms-car'); car?.scrollBy({ left: Math.sign(+cb.dataset.car) * car.clientWidth * 0.8, behavior: 'smooth' }); return; }
+    if (e.target.closest('[data-ms-ct]')) {
+      try { localStorage.setItem('mm_m2_contratos', localStorage.getItem('mm_m2_contratos') === '1' ? '0' : '1'); } catch (er) { /* sem acesso */ }
+      const b = root.querySelector('.ms-curvebox'); if (b) { b.innerHTML = curveHTML(); mobileGroups(); drawCurve(); } return;
+    }
     const cv = e.target.closest('[data-curve]');
     if (cv) { curveKind = cv.dataset.curve; const b = root.querySelector('.ms-curvebox'); if (b) { b.innerHTML = curveHTML(); mobileGroups(); drawCurve(); } return; }
     const go = e.target.closest('[data-go]');
@@ -1169,6 +1192,9 @@
   .ms-tip[hidden] { display:none; }
   .ms-tip b { color:var(--text); font-size:12px; }
   .ms-foot { padding:4px 12px 10px; font-size:10.5px; color:var(--text-3); line-height:1.5; }
+  .ms-ctg { display:block; width:calc(100% - 12px); margin:6px 6px 0; padding:5px 8px; border:1px solid var(--line); border-radius:8px; background:none; color:var(--text-2); font:600 11px Inter,system-ui,sans-serif; letter-spacing:.06em; text-transform:uppercase; text-align:left; cursor:pointer; }
+  .ms-ctg:hover { color:var(--text); border-color:var(--line-2); }
+  .ms-dilw.ms-dilc { max-height:none; overflow:visible; }
   .ms-dilw { margin:6px 6px 4px; max-height:114px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
   .ms-dil { width:100%; border-collapse:collapse; font-size:12px; }
   .ms-dil thead th { position:sticky; top:0; z-index:1; background:var(--surface); }
