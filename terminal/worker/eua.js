@@ -7,6 +7,11 @@ const SIMBOLO = /^[A-Z0-9.\-]{1,12}$/;
 export const MAX_EUA = 120;
 const ETF = /\b(ETF|ETN|Fund|Trust|iShares|SPDR|Vanguard|Invesco|ProShares|Direxion|ARK |Global X|VanEck|Schwab|WisdomTree|Select Sector)\b/i;
 const UA = 'Mozilla/5.0 (compatible; TraderDashboard/1.0)';
+// 02/12/2026: a FXOpen caiu (erro 522) e cada pedido ficava preso esperando por ela; o site desistia antes de o
+// servidor chegar ao Yahoo e as ações americanas apareciam sem cotação. Agora há limite de tempo e, depois de uma
+// falha, a FXOpen fica de lado por 2 minutos e o Yahoo responde direto.
+const FX_MS = 4000, YH_MS = 6000;
+const FX_FORA = new Request('https://cache.local/eua-fx-fora');
 
 const resposta = (obj, cors, ttl, extra = {}) => new Response(JSON.stringify(obj), {
   headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${ttl}`, ...cors, ...extra },
@@ -36,7 +41,7 @@ export function catalogoDe(lista) {
 export async function handleEuaCatalogo(cors) {
   try {
     const l = await doCache('eua-catalogo-v1', 86400, async () => {
-      const r = await fetch(FX + '/symbol', { headers: { Accept: 'application/json', 'User-Agent': UA } });
+      const r = await fetch(FX + '/symbol', { headers: { Accept: 'application/json', 'User-Agent': UA }, signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const c = catalogoDe(await r.json());
       return c.length ? c : null;
@@ -63,14 +68,14 @@ export function fechamentoAnterior(bars, hoje) {
 async function anterior(sym) {
   const hoje = diaNovaYork();
   return doCache(`eua-ant-v2-${sym}-${hoje}`, 21600, async () => {
-    const r = await fetch(`${FX}/quotehistory/${encodeURIComponent(sym)}/D1/bars/bid?timestamp=${Date.now()}&count=-3`, { headers: { Accept: 'application/json', 'User-Agent': UA } });
+    const r = await fetch(`${FX}/quotehistory/${encodeURIComponent(sym)}/D1/bars/bid?timestamp=${Date.now()}&count=-3`, { headers: { Accept: 'application/json', 'User-Agent': UA }, signal: AbortSignal.timeout(FX_MS) });
     if (!r.ok) return null;
     return fechamentoAnterior((await r.json()).Bars, hoje);
   });
 }
 
 async function viaFxopen(syms) {
-  const r = await fetch(`${FX}/tick/${syms.map(encodeURIComponent).join('%20')}`, { headers: { Accept: 'application/json', 'User-Agent': UA } });
+  const r = await fetch(`${FX}/tick/${syms.map(encodeURIComponent).join('%20')}`, { headers: { Accept: 'application/json', 'User-Agent': UA }, signal: AbortSignal.timeout(FX_MS) });
   if (!r.ok) throw new Error('FXOpen HTTP ' + r.status);
   const ticks = await r.json(), out = {};
   const ants = await Promise.all(syms.map((s) => anterior(s).catch(() => null)));
@@ -87,9 +92,9 @@ async function viaYahoo(syms) {
   const out = {};
   await Promise.all(syms.map(async (s) => {
     try {
-      const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?interval=1d&range=5d`, { headers: { 'User-Agent': UA, Accept: 'application/json' }, cf: { cacheTtl: 30, cacheEverything: true } });
+      const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?interval=1d&range=1d`, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(YH_MS), cf: { cacheTtl: 30, cacheEverything: true } });
       const m = (await r.json())?.chart?.result?.[0]?.meta; if (!m || !Number.isFinite(m.regularMarketPrice)) return;
-      const a = m.chartPreviousClose ?? m.previousClose;
+      const a = m.previousClose ?? m.chartPreviousClose; // com range=1d, o fechamento do pregão anterior
       out[s] = { v: m.regularMarketPrice, c: Number.isFinite(a) && a > 0 ? +((m.regularMarketPrice / a - 1) * 100).toFixed(3) : null, ts: (m.regularMarketTime || 0) * 1000 || Date.now(), f: 'yahoo' };
     } catch (e) { /* fica sem esse */ }
   }));
@@ -106,7 +111,12 @@ export async function handleEuaCotacoes(url, ctx, cors) {
   const hit = await caches.default.match(chave);
   if (hit) return new Response(hit.body, { headers: { ...Object.fromEntries(hit.headers), ...cors, 'X-Cache': 'HIT' } });
   let out = {};
-  if (FONTE_EUA === 'fxopen') { try { out = await viaFxopen(syms); } catch (e) { out = {}; } }
+  if (FONTE_EUA === 'fxopen' && !(await caches.default.match(FX_FORA))) {
+    try { out = await viaFxopen(syms); } catch (e) {
+      out = {};
+      ctx.waitUntil(caches.default.put(FX_FORA, new Response('1', { headers: { 'Cache-Control': 'public, max-age=120' } })));
+    }
+  }
   const faltam = syms.filter((s) => !out[s]);
   if (faltam.length) Object.assign(out, await viaYahoo(faltam));
   const body = JSON.stringify(out);
