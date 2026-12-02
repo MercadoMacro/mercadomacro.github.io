@@ -95,6 +95,11 @@ body.light .m2-vidro::before{display:none}
    tabela de contratos); quem cede espaço é a tabela, que rola por dentro */
 .m2 .m2-c-juros .ms-curve{flex:0 0 auto}
 .m2 .m2-c-juros .ms-dilw{flex:1 1 auto;min-height:92px}
+/* 02/12/2026: contratos abertos (botão "Contratos DI"): a tabela tem a altura dela, a curva cede o espaço e a nota
+   do rodapé sai (antes a tabela passava por cima da nota e a caixa rolava, escondendo o título) */
+.m2 .m2-c-juros .ms-dilw.ms-dilc{flex:none;min-height:0;margin-bottom:2px}
+.m2 .m2-c-juros:has(.ms-dilc) .ms-curve{flex:1 1 0;min-height:110px;overflow:hidden}
+.m2 .m2-c-juros:has(.ms-dilc)>.ms-foot{display:none}
 .m2 .m2-c-juros>.ms-head{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-bottom:1px solid var(--line);margin:0}
 .m2 .m2-c-juros>.ms-head::before{content:'';width:8px;height:8px;border-radius:50%;flex:none;background:var(--m2-azul);box-shadow:0 0 10px color-mix(in srgb,var(--m2-azul) 70%,transparent)}
 .m2 .m2-c-juros>.ms-head h3::before{display:none}

@@ -444,7 +444,10 @@
     const cmp = dap ? (dapCmp ? dapPoints('aj') : []) : di ? diCmpPoints() : (curveCmp && snaps[curveCmp] ? mesmos(curvePoints(snaps[curveCmp], curveKind), pts) : []);
     const pontos = !di || diVivoOk();
     const vivo = dap || (di && diVivoOk()); // a curva da noite tem ~225 vértices: sem bolinhas
-    const W = Math.max(260, box.clientWidth), H = 220, L = 44, R = 12, T = 12, B = 24;
+    // 02/12/2026: na Mesa 2 com os contratos abertos, a curva encolhe para caber na caixa (antes a caixa rolava e o
+    // título, as abas e o "Comparar com" sumiam por cima)
+    const apertada = !!(box.closest('.m2-c-juros') && box.parentElement?.querySelector('.ms-dilc'));
+    const W = Math.max(260, box.clientWidth), H = apertada ? Math.max(110, Math.min(220, box.clientHeight - 4)) : 220, L = 44, R = 12, T = 12, B = 24;
     const all = [...pts, ...cmp];
     let y0 = Math.min(...all.map((p) => p.taxa)), y1 = Math.max(...all.map((p) => p.taxa));
     const pad = Math.max(0.1, (y1 - y0) * 0.12); y0 -= pad; y1 += pad;
