@@ -185,3 +185,169 @@ html[data-term="on"] body.light * { scrollbar-color: #c9c2b3 #f3f1ec; }
    (amarelo do Financial Juice, verde-limão da Suno, lilás das etiquetas), que some no papel branco. Escurece só aqui. */
 html[data-term="on"] body.light :is(.nc-source, .nw4-fonte) { filter: brightness(.55) saturate(1.4); }
 html[data-term="on"] body.light .nc-tag { background: transparent !important; filter: brightness(.55) saturate(1.4); }
+
+/* =========================================================
+   TERMINAL, FASE 1 (01/12/2026): cores por função e grade seca, a partir do protótipo "estilo Bloomberg".
+   - Branco: preços, nomes dos ativos e manchetes.
+   - Âmbar: só títulos de seção, códigos, campos de digitar e alertas.
+   - Azul: navegação, aba ativa e botões ligados (no lugar da tecla amarela).
+   - Cinza: horários, eixos, cabeçalhos de tabela e texto de apoio.
+   - Tabelas em linhas alternadas (zebra), painéis encostados com linha fina de 1px.
+   - Notícias como o feed TOP: hora em âmbar, fonte em ciano, manchete em branco.
+   Tudo só com html[data-term="on"]. Para desfazer só esta fase: apagar daqui até o fim do arquivo.
+   ========================================================= */
+html[data-term="on"] body {
+  --bbg-bg: #000;
+  --bbg-panel: #050608;
+  --bbg-btn: #0a0c10;
+  --bbg-row-line: #12151c;
+  --bbg-side-hover: #11151d;
+  --bbg-hdr: #0b0e14;
+  --bbg-row-alt: #0e1015;
+  --bbg-row-hover: #151c28;
+  --bbg-hit: #2b1d00;
+  --bbg-blue: #0068ff;
+  --bbg-blue-bg: #0b2545;
+  --bbg-cyan: #00d2ff;
+  --bbg-text-sec: #d0d4dc;
+  --bbg-muted: #8a8f98;
+  --line: #262930;
+  --line-2: #3a3f4b;
+  --text: #ffffff;
+  --text-2: var(--bbg-text-sec);
+  --text-3: var(--bbg-muted);
+  --accent: #ff9900;
+  --accent-ink: #ff9900;
+  --accent-soft: rgba(255,153,0,.14);
+  --accent-line: rgba(255,153,0,.5);
+  --pos: #00c805;
+  --neg: #ff3b30;
+  --info: var(--bbg-blue);
+  --tt-bar: var(--bbg-hdr);
+  --tt-key: var(--bbg-blue);
+}
+
+/* nomes e rótulos em branco/cinza; o âmbar fica para títulos e códigos */
+html[data-term="on"] body :is(.ms-tb td.nm, .mn-n, .wt-name) { color: var(--text) !important; }
+html[data-term="on"] body .label { color: var(--bbg-muted) !important; }
+html[data-term="on"] body .ticker .label { color: var(--accent) !important; }
+html[data-term="on"] body :is(.mn-sub, .mn-st, .mn-frase, .qbanner, small) { color: var(--bbg-muted) !important; }
+
+/* faixas de título dos blocos: grafite com título âmbar */
+html[data-term="on"] body :is(.ms-head, .mn-head) { background: var(--bbg-hdr) !important; border-bottom: 1px solid var(--line) !important; }
+
+/* barra lateral e abas: cinza parado, branco no mouse, azul quando ativa */
+html[data-term="on"] body .side { background: var(--bbg-panel) !important; border-right: 1px solid var(--line) !important; }
+html[data-term="on"] body .side .side-item { color: var(--bbg-muted) !important; border-bottom: 1px solid var(--bbg-row-line); }
+html[data-term="on"] body .side .side-item:hover { background: var(--bbg-side-hover) !important; color: var(--text) !important; }
+html[data-term="on"] body.has-side .side .side-item.active,
+html[data-term="on"] body .tab-btn.active { background: var(--bbg-blue) !important; color: #fff !important; }
+html[data-term="on"] body.has-side .side .side-item.active :is(.si-svg, svg, i, span) { color: #fff !important; }
+html[data-term="on"] body .tab-btn { color: var(--bbg-muted) !important; }
+html[data-term="on"] body .tab-btn:hover { color: var(--text) !important; }
+
+/* botões: grafite com texto claro; ligado em azul; borda âmbar ao passar o mouse */
+html[data-term="on"] body :is(.btn, .icon-btn, .mn-btn, .ms-seg button, .aj-seg button, .ecal-view-btn, .mn-faixas button) {
+  background: var(--bbg-btn) !important;
+  color: var(--bbg-text-sec) !important;
+  border: 1px solid var(--line-2) !important;
+}
+html[data-term="on"] body :is(.btn, .icon-btn, .mn-btn, .ms-seg button, .aj-seg button, .ecal-view-btn, .mn-faixas button):hover { border-color: var(--accent) !important; color: var(--accent) !important; }
+html[data-term="on"] body :is(.ms-seg button.on, .aj-seg button.on, .ecal-view-btn.active, .mn-faixas button.on, .mn-faixas button[aria-pressed="true"]) {
+  background: var(--bbg-blue) !important;
+  color: #fff !important;
+  border-color: var(--bbg-blue) !important;
+}
+
+/* campos de digitar: âmbar sobre preto, como linha de comando */
+html[data-term="on"] body :is(input, select, textarea) { color: var(--accent) !important; caret-color: var(--accent); }
+html[data-term="on"] body :is(input, textarea)::placeholder { color: #8c621c !important; }
+
+/* tabelas: cabeçalho cinza pequeno, zebra, destaque âmbar na linha escolhida */
+html[data-term="on"] body :is(th, .mn-table-head) {
+  background: var(--bbg-panel) !important;
+  color: var(--bbg-muted) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  border-bottom: 1px solid var(--line) !important;
+}
+html[data-term="on"] body :is(tbody tr:nth-child(even), .mn-rows > .mn-row:nth-child(even)) { background: var(--bbg-row-alt) !important; }
+html[data-term="on"] body :is(.ms-tb tr, .mn-row) { border-color: var(--bbg-row-line) !important; }
+html[data-term="on"] body :is(tbody tr:hover, .mn-row:hover) { background: var(--bbg-row-hover) !important; }
+html[data-term="on"] body .mn-root .mn-rows > .mn-row.on { background: var(--bbg-hit) !important; box-shadow: inset 2px 0 0 var(--accent) !important; }
+
+/* notícias no formato do feed TOP */
+html[data-term="on"] body :is(.nw2-hora, .news-time, time) { color: var(--accent) !important; }
+html[data-term="on"] body :is(.nc-source, .nw4-fonte, .nc-veic) { color: var(--bbg-cyan) !important; font-weight: 700; }
+html[data-term="on"] body .nc-tag { background: transparent !important; color: var(--bbg-muted) !important; border: 1px solid var(--line-2) !important; }
+html[data-term="on"] body :is(.nw2-n, .news-item):nth-child(even) { background: var(--bbg-row-alt) !important; }
+html[data-term="on"] body :is(.nw2-n, .news-item):hover { background: var(--bbg-row-hover) !important; }
+
+/* grade seca: cartões encostados, separados por 1px (o fundo da grade aparece como linha) */
+/* (cada cartão desenha a própria linha com outline; os vizinhos se sobrepõem no espaço de 1px, então a linha fica simples) */
+html[data-term="on"] body :is(.mn-grid, .mesa-grid, #news-panel .nc-grid) { align-items: stretch !important; gap: 1px !important; padding: 1px; }
+html[data-term="on"] body :is(.mn-grid, .mesa-grid, #news-panel .nc-grid) > * { border: 0 !important; margin: 0 !important; outline: 1px solid var(--line) !important; outline-offset: 0; }
+html[data-term="on"] body :is(.mn-card, .ms-box, .ms-card, .card, .panel, .quote-card, .ind-card, .wn-card) { background: var(--bbg-bg) !important; border-color: var(--line) !important; }
+html[data-term="on"] body .mn-root .mn-card { padding: 0 0 4px !important; gap: 0 !important; }
+html[data-term="on"] body .mn-root .mn-card > :not(.mn-head):not(.mn-rows) { padding-inline: 8px; }
+html[data-term="on"] body .mn-root .mn-head { padding: 5px 8px !important; min-height: 26px; margin-bottom: 6px; }
+html[data-term="on"] body .mn-root .mn-head h3 { font-size: 11px !important; letter-spacing: .05em; }
+html[data-term="on"] body .mn-root .mn-sel { color: var(--text) !important; }
+html[data-term="on"] body .mn-root .mn-frase { border-left: 1px solid var(--line-2) !important; margin: 4px 8px 6px; }
+html[data-term="on"] body .mn-root .mn-rows { border-top: 1px solid var(--line); }
+html[data-term="on"] body .mn-root .mn-row { padding: 4px 8px !important; border-bottom: 1px solid var(--bbg-row-line) !important; }
+
+/* chaves e filtros que têm o dourado escrito direto (notícias, calendário): ligado em azul, parado em grafite */
+html[data-term="on"] body :is(.ecal-chip, .nm-toggle button) { background: var(--bbg-btn) !important; color: var(--bbg-text-sec) !important; border: 1px solid var(--line-2) !important; }
+html[data-term="on"] body :is(.ecal-chip.active, .nm-toggle button.active) { background: var(--bbg-blue) !important; background-image: none !important; color: #fff !important; border-color: var(--bbg-blue) !important; }
+/* cartões de notícia: fonte em ciano sem a etiqueta colorida de cada veículo, hora em âmbar */
+html[data-term="on"] body #news-panel .nc-source { background: transparent !important; border-color: transparent !important; color: var(--bbg-cyan) !important; padding-left: 0 !important; }
+html[data-term="on"] body #news-panel .nc-time { color: var(--accent) !important; }
+html[data-term="on"] body #news-panel :is(.nc-title, .nc-card h3, .nc-card h4) { color: var(--text) !important; }
+html[data-term="on"] body #news-panel .nc-lead { color: var(--bbg-text-sec) !important; }
+/* o botão "Todas as fontes" e o Resumo IA usam o dourado das Notícias (--nw5-ouro); no Terminal ficam em azul liso */
+html[data-term="on"] body #news-panel { --nw5-ouro: var(--bbg-blue); --nw5-ouro-brilho: none; }
+html[data-term="on"] body #news-panel .ns-all-btn.active { border-color: var(--bbg-blue) !important; color: #fff !important; }
+
+/* Mesa 1: cartões do topo e janelas encostados por 1px, título do cartão em âmbar, variação como bloco seco */
+html[data-term="on"] body #mesa-panel :is(.ms-cards, .ms-grid, .ms-col) { gap: 1px !important; }
+html[data-term="on"] body #mesa-panel :is(.ms-cards > .ms-card, .ms-col > .ms-box) { margin: 0 !important; border: 0 !important; outline: 1px solid var(--line) !important; outline-offset: 0; }
+html[data-term="on"] body #mesa-panel .ms-cards { padding: 1px; }
+html[data-term="on"] body #mesa-panel .ms-card::before { display: none !important; }
+html[data-term="on"] body #mesa-panel .ms-ct span { color: var(--accent) !important; text-transform: uppercase; font-size: 10.5px; font-weight: 700; letter-spacing: .03em; }
+html[data-term="on"] body #mesa-panel .ms-ct em { font-style: normal; font-weight: 700; padding: 1px 4px; }
+html[data-term="on"] body #mesa-panel .ms-ct em.up { background: rgba(0,200,5,.18) !important; color: var(--pos) !important; }
+html[data-term="on"] body #mesa-panel .ms-ct em.dn { background: rgba(255,59,48,.18) !important; color: var(--neg) !important; }
+html[data-term="on"] body #mesa-panel .ms-tb td.tm { color: var(--bbg-muted) !important; }
+html[data-term="on"] body :is(.ms-mj-btn.on, .qb-mj-b.on) { background: var(--bbg-blue) !important; color: #fff !important; border-color: var(--bbg-blue) !important; }
+
+/* Terminal claro: as mesmas funções de cor em papel claro (azul e ciano mais escuros para ler bem) */
+html[data-term="on"] body.light {
+  --bbg-bg: #fff;
+  --bbg-panel: #faf9f6;
+  --bbg-hdr: #ebe8e1;
+  --bbg-btn: #f3f1ec;
+  --bbg-row-alt: #f5f3ee;
+  --bbg-row-hover: #e7eefb;
+  --bbg-row-line: #ece8df;
+  --bbg-side-hover: #e6e1d6;
+  --bbg-hit: #fff1d6;
+  --bbg-blue: #1f63d6;
+  --bbg-cyan: #00739e;
+  --bbg-text-sec: #333;
+  --bbg-muted: #6b6458;
+  --line: #ddd8cd;
+  --line-2: #c9c2b3;
+  --text: #111;
+  --accent: #b86200;
+  --accent-ink: #a35a00;
+  --accent-soft: rgba(184,98,0,.12);
+  --accent-line: rgba(184,98,0,.45);
+  --pos: #0b8a3e;
+  --neg: #d0211b;
+}
+html[data-term="on"] body.light :is(input, textarea)::placeholder { color: #9a8f7a !important; }
+html[data-term="on"] body.light #mesa-panel .ms-ct em.up { background: rgba(11,138,62,.12) !important; }
+html[data-term="on"] body.light #mesa-panel .ms-ct em.dn { background: rgba(208,33,27,.1) !important; }
