@@ -52,7 +52,8 @@ globalThis.MMMesa2 = (() => {
   const EUA_SET = () => { if (!euaSetMemo || euaSetRef !== euaCat) { euaSetRef = euaCat; euaSetMemo = new Set(itensEua().map((x) => x.s)); } return euaSetMemo; };
   let QE = {}, euaTs = 0, euaBusca = null;
   // cotação: a da Mesa (Yahoo, câmbio e cripto ao vivo) ou, para ações e ETFs americanos, a do /eua/cotacoes
-  const cot = (s) => { const a = api.q(s); return a && ok(a.v) ? a : QE[s] || a; };
+  // 02/12/2026: se a cotação da Mesa vier sem variação (SPY, QQQ antes da abertura), vale a do /eua/cotacoes, que tem
+  const cot = (s) => { const a = api.q(s), e = QE[s]; return a && ok(a.v) && (ok(a.c) || !e || !ok(e.c)) ? a : e || a; };
   function buscarEua() {
     if (!api || !root?.isConnected || document.hidden || euaBusca) return;
     const E = EUA_SET(), syms = [...new Set(abas().flatMap((x) => x.l).map((r) => r.s).concat(sel.s).filter((s) => E.has(s)))].slice(0, 120);
