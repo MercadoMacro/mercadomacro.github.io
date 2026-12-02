@@ -47,7 +47,7 @@ globalThis.MMMesa3 = (() => {
   }
   const linhaVazia = (txt) => `<div class="m3-vazio">${e(txt)}</div>`;
   const cab = (cols) => `<thead><tr>${cols.map(([t, c, w]) => `<th${c ? ` class="${c}"` : ''}${w ? ` style="width:${w}"` : ''}>${t}</th>`).join('')}</tr></thead>`;
-  const CAB_ATIVO = cab([['Ativo', '', '46%'], ['Últ', 'num', '23%'], ['Var%', 'num', '18%'], ['Hora', 'num', '13%']]);
+  const CAB_ATIVO = cab([['Ativo', '', '39%'], ['Últ', 'num', '26%'], ['Var%', 'num', '20%'], ['Hora', 'num', '15%']]);
 
   function linha(r, i, tid) {
     const [s, n, cc, d] = r;
@@ -132,7 +132,7 @@ globalThis.MMMesa3 = (() => {
     const sinal = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
     const cmpNome = C.cmpRot === 'o ajuste' || C.cmpRot === 'ajuste' ? 'Ajuste' : C.cmpRot || 'Comparação';
     const rot = (v) => (Math.abs(v) === 1 ? 'bp' : 'bps');
-    const contratos = C.contratos.length ? `<table class="m3-t m3-ct">${cab([['Contrato', '', '46%'], ['Taxa', 'num', '18%'], ['Var.', 'num', '17%'], [C.cmp.length && k !== 'di' && k !== 'dap' ? cmpNome : 'Ajuste', 'num', '19%']])}<tbody>${C.contratos.map((c) => {
+    const contratos = C.contratos.length ? `<table class="m3-t m3-ct">${cab([['Contrato', '', '44%'], ['Taxa', 'num', '18%'], ['Var.', 'num', '18%'], [C.cmp.length && k !== 'di' && k !== 'dap' ? cmpNome : 'Ajuste', 'num', '19%']])}<tbody>${C.contratos.map((c) => {
       const v = ok(c.taxa) && ok(c.aj) ? c.taxa - c.aj : null, d = C.vivo ? 3 : 2;
       return `<tr title="${ok(v) ? `${v > 0 ? '+' : ''}${api.nf(v * 100, 1)} bps` : 'Sem negócio hoje'}"><td class="nm"><span class="m3-s m3-amb">${e(c.s)}</span> <span class="m3-mut">${e(c.sub)}</span></td>
         <td class="num m3-w">${ok(c.taxa) ? api.nf(c.taxa, d) : '—'}</td><td class="num ${api.cls(ok(v) ? Math.round(v * 1000) : null)}">${ok(v) ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${api.nf(Math.abs(v), d)}` : '—'}</td>

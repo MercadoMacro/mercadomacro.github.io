@@ -102,12 +102,12 @@
 #mesa-panel #mesa-root .m3 .m3-t tbody tr:nth-child(even) { background: var(--m3-alt) !important; }
 #mesa-panel #mesa-root .m3 .m3-t tbody tr:hover { background: var(--m3-hover) !important; }
 #mesa-panel #mesa-root .m3 .m3-t tbody tr.m3-hit { background: #2b1d00 !important; outline: 1px solid var(--m3-amb) !important; outline-offset: -1px; }
-#mesa-panel #mesa-root .m3 .m3-t td { padding: 3px 5px !important; font-size: 10.5px; line-height: 1.3; border: 0 !important; border-bottom: 1px solid var(--m3-row) !important;
+#mesa-panel #mesa-root .m3 .m3-t td { padding: 3px 4px !important; font-size: 10.5px; line-height: 1.3; border: 0 !important; border-bottom: 1px solid var(--m3-row) !important;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--m3-tx2); background: transparent; transition: background-color .25s ease; }
 #mesa-panel #mesa-root .m3 .m3-t td.nm { color: var(--m3-tx) !important; font-weight: 600; display: table-cell; }
 #mesa-panel #mesa-root .m3 .m3-t td.px, #mesa-panel #mesa-root .m3 .m3-t td.m3-w { color: var(--m3-tx) !important; font-weight: 600; }
 #mesa-panel #mesa-root .m3 .m3-t td.ch { font-weight: 600; }
-#mesa-panel #mesa-root .m3 .m3-t td.tm { color: var(--m3-mut) !important; font-size: 9.5px; font-weight: 400; }
+#mesa-panel #mesa-root .m3 .m3-t td.tm { color: var(--m3-mut) !important; font-size: 9.5px !important; font-weight: 400; }
 #mesa-panel #mesa-root .m3 .m3-t tr.old td:is(.px, .ch) { color: var(--m3-mut) !important; }
 #mesa-panel #mesa-root .m3 .m3-n { display: inline-block; width: 22px; color: var(--m3-mut); font-size: 9px; font-weight: 400; }
 #mesa-panel #mesa-root .m3 .m3-cc { display: inline-block; min-width: 20px; margin-right: 5px; padding: 0 3px; font-size: 8.5px; font-weight: 700; line-height: 1.35; text-align: center;
@@ -178,3 +178,6 @@
   #mesa-panel #mesa-root .m3-grid { grid-template-columns: minmax(0, 1fr); }
   #mesa-panel #mesa-root .m3 .m3-t td { font-size: 11.5px; padding: 6px 5px !important; }
 }
+
+/* o mascote flutuante sai de cima das notícias na Mesa 3: o Assistente fica na tecla AI <GO> da barra de comando */
+body:has(#mesa-panel.active .m3) #ia-fab { display: none !important; }
