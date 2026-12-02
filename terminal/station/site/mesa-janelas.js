@@ -305,6 +305,9 @@ globalThis.MMDeskWindows = (() => {
   function trocarModo(m) {
     if (m !== '1' && m !== '2' && m !== '3') return;
     if (editando) { desligarGrade(); editando = false; rootAtual?.querySelectorAll('.mj-barra, .mj-canto').forEach((n) => n.remove()); if (salvas()) agendar(); }
+    // Mesa 3 em tela cheia (01/12/2026): guarda de qual Mesa veio, para o X voltar para ela; fora da 3, sai da tela cheia
+    if (m === '3' && modo !== '3') { try { localStorage.setItem('mm_mesa_anterior_v1', modo); } catch (e) { /* sem espaço */ } }
+    if (m !== '3') document.documentElement.classList.remove('m3-cheia');
     modo = m; est = estados[m]; try { localStorage.setItem(MODO_KEY, m); } catch (e) { /* sem espaço */ }
     rotulos();
     dispatchEvent(new Event('mesa-layout-changed'));
