@@ -2847,7 +2847,7 @@ async function paginaEntrar(req, env, jaSemLogin, previa) {
     if (await usuarioDaSessao(req, env)) return redirect(destino);
     if (destino !== '/' && (await contaDaSessao(req, env))) return redirect(destino);
   }
-  const r = await env.ASSETS.fetch(new Request(new URL(previa ? '/vitrine/' + previa : '/vitrine/nova', req.url)));
+  const r = await env.ASSETS.fetch(new Request(previa ? new URL('/vitrine/' + previa, req.url) : new URL('/vitrine/nova', req.url)));
   let corpo = await r.text();
   corpo = corpo.replace('<!--ROBOTS-->', previa ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'); // prévia fora do Google
   // o estilo vai dentro da página: o navegador desenha sem esperar outro arquivo
