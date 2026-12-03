@@ -18,3 +18,14 @@ test('panorama por região com a agenda', () => {
   assert.doesNotMatch(h, /Europa/); // sem dados da Europa, o grupo some
   assert.equal(panoramaHtml(quadroDosDados(d, 'x')), ''); // quadro comum não vira panorama
 });
+
+test('abertura: "Ibovespa futuro cai" antes das 9h também é barrado (03/12/2026)', async () => {
+  const { aberturaFalaDoPregao: f, impactoDe } = await import('../src/jornal.js');
+  const m = (titulo, pars = []) => ({ titulo, linha_fina: '', paragrafos: pars });
+  assert.ok(f(m('Ibovespa futuro cai e bolsas mistas na Europa refletem cautela antes de dados')));
+  assert.ok(f(m('Exterior em cautela', ['O índice futuro recua 0,5% nesta manhã.'])));
+  assert.ok(f(m('Exterior em cautela', ['O minicontrato WINZ26 sobe nas primeiras negociações.'])));
+  assert.ok(!f(m('Futuros de Nova York caem e Europa fica mista antes de dados nos EUA', ['O Ibovespa fechou o último pregão em baixa de 1,15%, aos 172.625,31 pontos.'])));
+  assert.equal(impactoDe({ tipo: 'abertura', dados: { abertura: true, itens: [{ nome: 'Ibovespa', ch: -1.15 }] } }), null);
+  assert.deepEqual(impactoDe({ tipo: 'fechamento', dados: { itens: [{ nome: 'Ibovespa', ch: -1.15 }] } }), { bolsa: 'queda' });
+});
