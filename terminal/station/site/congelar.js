@@ -143,7 +143,8 @@
   .qbanner .qb-cg:hover { color:var(--text); border-color:var(--line-2); }
   .qbanner .qb-cg[hidden] { display:none; }
   .qbanner .qb-cg i { font-size:10.5px; }
-  .qbanner .qb-cg:not(.ativo) { padding:2px 0; width:24px; justify-content:center; }
+  .qbanner .qb-cg:not(.ativo) { padding:0; width:28px; height:24px; justify-content:center; } /* mesma altura do termômetro ao lado */
+  .qbanner .qb-cg:not(.ativo) i { font-size:12px; }
   .qbanner .qb-cg + .qb-temp { margin-left:6px; }
   .qbanner .qb-cg.ativo { color:#0b1220; background:#7dd3fc; border-color:#7dd3fc; font-weight:600; }
   .qbanner .qb-cg.ativo b { font-weight:700; text-decoration:underline; text-underline-offset:2px; }
