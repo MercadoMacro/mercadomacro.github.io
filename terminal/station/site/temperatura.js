@@ -137,15 +137,8 @@
     return buscando;
   }
 
-  // 02/12/2026 (Dante): prévia do termômetro "Risk-on / Risk-off" no lugar de "Temperatura do mercado".
-  // Liga com ?term=1 e desliga com ?term=0 (fica lembrado neste navegador); sem isso, segue o selo de sempre.
-  const TERM = (() => {
-    try {
-      const v = new URLSearchParams(location.search).get('term');
-      if (v === '1') localStorage.setItem('mm_termometro', '1'); else if (v === '0') localStorage.removeItem('mm_termometro');
-      return localStorage.getItem('mm_termometro') === '1';
-    } catch (e) { return false; }
-  })();
+  // 02/12/2026 (Dante): termômetro "Risk-on / Risk-off" no lugar de "Temperatura do mercado" (começou como prévia, ?term=1)
+  const TERM = true; // termômetro Risk-on / Risk-off aprovado pelo Dante em 03/12/2026
   const COR_FAIXA = { off2: '#dc2626', off: '#f87171', neu: '#94a3b8', on: '#22c55e', on2: '#16a34a' };
   // termômetro deitado: bulbo à esquerda, tubo que enche de 0 a 100, com marcas em 20, 40, 60 e 80 (as faixas)
   function termometro(t, cls) {

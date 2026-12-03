@@ -213,7 +213,7 @@ body.light .m2-vidro::before{display:none}
 .m2-indv{margin-left:auto;font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @media (max-width:700px){.m2-indv{margin-left:0;flex-basis:100%}}
 
-/* ---------- 02/12/2026: prévia compacta (html.m2c, ligada por ?m2c=1; ver COMPACTA em mesa2.js) ---------- */
+/* ---------- 02/12/2026: Mesa 2 compacta (html.m2c; aprovada em 03/12, vale para todos) ---------- */
 html.m2c .m2{gap:8px;margin-top:0}
 html.m2c .m2-box{border-radius:10px}
 html.m2c .m2-head{min-height:32px;padding:0 10px}
