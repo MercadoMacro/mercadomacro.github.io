@@ -163,6 +163,8 @@ export default {
       // 30/11/2026: vitrine nova em prévia, aberta mesmo para quem está logado (para o Dante aprovar)
       // 30/11/2026: a vitrine nova virou a página inicial; o endereço da prévia leva para lá
       if (p === '/vitrine-nova' || p === '/vitrine-nova/') return Response.redirect(new URL('/', req.url).toString(), 301);
+      // 02/12/2026: segunda rodada da vitrine (perfis em lista, IA sem símbolos, sem o quadro de fluxo repetido), prévia
+      if (p === '/vitrine-previa') return paginaEntrar(req, env, true, 'nova2');
       // 02/12/2026: a prévia da vitrine polida foi aprovada e virou a página inicial
       if (p === '/vitrine-polida') return Response.redirect(new URL('/', req.url).toString(), 301);
       if (p === '/api/publico/curva') return await curvaResumo(ctx);
@@ -2837,7 +2839,7 @@ function voltaSegura(v, base) {
 }
 
 // 30/11/2026: a vitrine nova (site/vitrine/nova.html) é a página inicial e a de entrar; a antiga (index.html) fica guardada para voltar se preciso
-async function paginaEntrar(req, env, jaSemLogin) {
+async function paginaEntrar(req, env, jaSemLogin, previa) {
   if (!jaSemLogin) {
     // já logado (ativo ou com o acesso vencido): vai direto para onde o link pedia (ex.: botão Ver os planos do e-mail)
     const v = new URL(req.url).searchParams.get('volta') || '';
@@ -2845,9 +2847,9 @@ async function paginaEntrar(req, env, jaSemLogin) {
     if (await usuarioDaSessao(req, env)) return redirect(destino);
     if (destino !== '/' && (await contaDaSessao(req, env))) return redirect(destino);
   }
-  const r = await env.ASSETS.fetch(new Request(new URL('/vitrine/nova', req.url)));
+  const r = await env.ASSETS.fetch(new Request(previa ? new URL('/vitrine/' + previa, req.url) : new URL('/vitrine/nova', req.url)));
   let corpo = await r.text();
-  corpo = corpo.replace('<!--ROBOTS-->', 'index, follow, max-image-preview:large');
+  corpo = corpo.replace('<!--ROBOTS-->', 'index, follow, max-image-preview:large'); // a prévia (nova2.html) já vem fora do Google
   // o estilo vai dentro da página: o navegador desenha sem esperar outro arquivo
   const m = corpo.match(/<link rel="stylesheet" href="(\/vitrine\/(?:vitrine|nova)\.css[^"]*)">/);
   if (m) {
