@@ -130,6 +130,7 @@
       const [h, q] = await Promise.allSettled([historico(), cotacoes()]);
       if (h.status !== 'fulfilled' && q.status !== 'fulfilled') throw Error('sem dados');
       ultimo = { ...calcular(h.value || {}, q.value || {}), quando: Date.now() };
+      if (Number.isFinite(ultimo.temp)) { try { localStorage.setItem('mm_temp_ult', JSON.stringify({ t: ultimo.temp, q: ultimo.quando })); } catch (e) { /* cheio */ } }
       pintarBotao();
       return ultimo;
     })().finally(() => { buscando = null; });
@@ -155,9 +156,14 @@
       + [20, 40, 60, 80].map((k) => { const x = (x0 + (x1 - x0) * k / 100).toFixed(1); return `<line x1="${x}" x2="${x}" y1="5.5" y2="7" stroke="currentColor" stroke-opacity=".4"/>`; }).join('')
       + `<circle cx="8" cy="9" r="6" fill="${cor}" stroke="currentColor" stroke-opacity=".45"/><circle cx="6.3" cy="7.3" r="1.6" fill="#fff" fill-opacity=".35"/></svg>`;
   }
+  // 02/12/2026 (Dante: o termômetro demorava a aparecer): enquanto o cálculo do dia não volta, o botão mostra a
+  // última nota guardada neste navegador (até 6 horas) e, sem nenhuma, o termômetro vazio, já no lugar certo
+  const guardada = () => { try { const g = JSON.parse(localStorage.getItem('mm_temp_ult') || 'null'); return g && Date.now() - g.q < 6 * 3600000 && Number.isFinite(g.t) ? g.t : null; } catch (e) { return null; } };
   function badge() {
-    if (!ultimo || !Number.isFinite(ultimo.temp)) return '';
-    const f = faixa(ultimo.temp);
+    const tAgora = ultimo && Number.isFinite(ultimo.temp) ? ultimo.temp : guardada();
+    if (tAgora == null) return TERM ? `<span class="tm-termo-w" title="Calculando…">${termometro(0, 'neu')}</span>` : '';
+    const f = faixa(tAgora);
+    if (!ultimo || !Number.isFinite(ultimo.temp)) return TERM ? `<span class="tm-termo-w" title="${f.nome}: ${tAgora} de 100 (atualizando)">${termometro(tAgora, f.cls)}</span>` : `<b class="tm-chip tm-${f.cls}">${tAgora}</b>`;
     // 02/12/2026 (Dante): sem o número na frente, mais discreto; a nota e a faixa aparecem ao passar o mouse
     if (TERM) return `<span class="tm-termo-w" title="${f.nome}: ${ultimo.temp} de 100" role="img" aria-label="${f.nome}, ${ultimo.temp} de 100">${termometro(ultimo.temp, f.cls)}</span>`;
     return `<b class="tm-chip tm-${f.cls}">${ultimo.temp}</b>`;
@@ -290,10 +296,13 @@
     }
     b.hidden = !document.getElementById('mesa-panel')?.classList.contains('active');
   }
-  // nota no botão: calcula uma vez quando a Mesa abre e depois a cada 2 minutos com a Mesa à vista
-  setInterval(() => {
+  // nota no botão: calcula logo que a Mesa aparece e depois a cada 2 minutos com a Mesa à vista
+  const tique = () => {
     botaoNaFaixa();
     if (document.hidden || !document.querySelector('[data-mm-temp]')?.offsetParent) return;
     if (!ultimo || Date.now() - ultimo.quando > 120000) atualizar().catch(() => {});
-  }, 5000);
+  };
+  setInterval(tique, 5000);
+  setTimeout(tique, 400); setTimeout(tique, 1500);
+  document.addEventListener('click', (e) => { if (e.target.closest('.tab-btn, [data-tab]')) setTimeout(tique, 120); });
 })();
