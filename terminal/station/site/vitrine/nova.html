@@ -33,7 +33,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" data-mm-letra>
 <script src="/vitrine/letras.js?v=1" defer></script>
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="/vitrine/nova.css?v=7">
+<link rel="stylesheet" href="/vitrine/nova.css?v=8">
 <link rel="stylesheet" href="/vitrine/ajuda.css?v=2">
 </head>
 <body>
@@ -59,11 +59,11 @@
   <!-- 1. topo: desejo, um botão só, os dois números do dia -->
   <section class="nv-heroi">
     <p class="nv-selo"><span class="nv-ponto" id="ponto-mercado" aria-hidden="true"></span><span id="status-mercado">Terminal financeiro · Brasil, EUA e Europa</span></p>
-    <h1>Não apenas acompanhe o mercado.<br><span>Entenda-o.</span></h1>
-    <p class="nv-sub">Cotações ao vivo, notícias traduzidas e explicadas, fluxo da B3, curva de juros e opções. Brasil, EUA e Europa num só terminal, em português.</p>
+    <h1>O mercado inteiro numa só tela, explicado em português</h1>
+    <p class="nv-sub">Cotações ao vivo, notícias traduzidas e explicadas, fluxo da B3, curva de juros e opções do Brasil, dos EUA e da Europa.</p>
     <div class="nv-cta">
-      <button type="button" class="nv-bt grande" data-ir="cadastrar">Testar grátis por 48 horas <span aria-hidden="true">→</span></button>
-      <p>Sem cartão de crédito · Ativa em 1 minuto · Cancele quando quiser</p>
+      <button type="button" class="nv-bt grande" data-ir="cadastrar">Testar grátis por 48 horas</button>
+      <p>Sem cartão de crédito. Ativa em 1 minuto e cancela quando quiser.</p>
     </div>
 
     <div class="nv-mosaico" id="mosaico" aria-live="polite">
@@ -79,10 +79,10 @@
 
   <!-- números grandes -->
   <section class="nv-numeros" aria-label="O terminal em números">
-    <div><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 14V5l5-3 5 3v9M6 14v-4h4v4" fill="none" stroke="currentColor" stroke-linejoin="round"/></svg><b id="n-empresas">300+</b><span>empresas da B3 com balanço</span></div>
-    <div><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor"/><path d="M2 6.5h12M5 1.5v3m6-3v3" fill="none" stroke="currentColor" stroke-linecap="round"/></svg><b>20 anos</b><span>de história nos indicadores</span></div>
-    <div><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M1.5 8h13M8 1.5c2 2 2 11 0 13M8 1.5c-2 2-2 11 0 13" fill="none" stroke="currentColor"/></svg><b>12 fontes</b><span>oficiais e de mercado</span></div>
-    <div><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 9h3l2-5 3 9 2-6 1 2h3" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/></svg><b>Ao vivo</b><span>Brasil, EUA e Europa</span></div>
+    <div><b id="n-empresas">300+</b><span>empresas da B3 com balanço</span></div>
+    <div><b>20 anos</b><span>de história nos indicadores</span></div>
+    <div><b>12 fontes</b><span>oficiais e de mercado</span></div>
+    
   </section>
 
   <!-- 2. faixa de fontes -->
@@ -102,7 +102,6 @@
   <!-- 3. ao vivo, em três colunas -->
   <section class="nv-sec" id="ao-vivo">
     <div class="nv-cab">
-      <p class="nv-kicker">Ao vivo agora</p>
       <h2>O pregão inteiro, sem poluição</h2>
       <p>Dados reais, atualizados enquanto você está aqui. Passe o mouse ou toque num ativo para ver o gráfico do dia, a máxima e a mínima.</p>
     </div>
@@ -118,9 +117,8 @@
   <!-- notícias explicadas (30/11/2026): 3 cartões de exemplo fixos escolhidos pelo Dante, marcados como exemplo; a vitrine não chama a IA -->
   <section class="nv-sec" id="explicadas">
     <div class="nv-cab">
-      <p class="nv-kicker">Notícias explicadas</p>
-      <h2>Não só a manchete. O porquê.</h2>
-      <p>As notícias do Brasil e do mundo, traduzidas na hora, com o que cada uma muda para juros, dólar e bolsa.</p>
+      <h2>Cada notícia com o que ela muda para juros, dólar e bolsa</h2>
+      <p>Notícias do Brasil e do mundo, traduzidas na hora.</p>
     </div>
     <div class="nv-exp" id="exp-lista">
       <div class="nv-exp-c"><div class="nv-exp-top"><span><b>Fed / EUA</b> · Traduzido · Exemplo</span><span class="nv-exp-imp">Alto impacto</span></div><h3>Diretor do Fed adota tom cauteloso sobre novos cortes após núcleo do PCE vir acima do consenso</h3><p class="nv-exp-pq"><small>Por que importa (IA Macro)</small><span>Juros americanos altos por mais tempo fortalecem o dólar globalmente e pressionam a ponta longa dos DIs no Brasil, reduzindo o espaço do Copom.</span></p><div class="nv-exp-ef"><span class="up">USD/BRL ↑</span><span class="up">DI1F27 ↑</span><span class="dn">IBOV ↓</span></div></div>
@@ -128,14 +126,13 @@
       <div class="nv-exp-c"><div class="nv-exp-top"><span><b>Commodities</b> · Traduzido · Exemplo</span><span class="nv-exp-imp">Energia</span></div><h3>Estoques de petróleo nos EUA caem acima do esperado e sustentam Brent acima de US$ 73</h3><p class="nv-exp-pq"><small>Por que importa (IA Macro)</small><span>Impulsiona petroleiras brasileiras de maior peso no Ibovespa e ajuda a equilibrar o índice em dias de cautela externa.</span></p><div class="nv-exp-ef"><span class="up">PETR4 ↑</span><span class="up">BRENT ↑</span></div></div>
     </div>
     <p class="nv-fino" id="exp-f">Exemplos ilustrativos de como o terminal mostra as notícias; não são notícias reais. No terminal, a explicação e os efeitos são feitos por IA a partir das manchetes do momento. Leitura do efeito provável, não é recomendação de compra ou venda.</p>
-    <div class="nv-cta"><button type="button" class="nv-bt" data-ir="cadastrar">Ver todas as notícias explicadas, ao vivo →</button></div>
+    <div class="nv-cta"><button type="button" class="nv-bt" data-ir="cadastrar">Ver todas as notícias explicadas, ao vivo</button></div>
   </section>
 
   <!-- para cada tipo de investidor -->
   <section class="nv-sec" id="perfis">
     <div class="nv-cab">
-      <p class="nv-kicker">Para cada investidor</p>
-      <h2>Do seu jeito de investir. No mesmo terminal.</h2>
+      <h2>Ferramentas para cada jeito de investir</h2>
       <p>Toque numa ferramenta para ver a tela de verdade.</p>
     </div>
     <div class="nv-perfis">
@@ -145,13 +142,11 @@
       <article class="nv-pf"><div class="nv-pf-ic"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12l4-4 3 2 5-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 4h4v4" fill="none" stroke="currentColor" stroke-linecap="round"/></svg></span><i aria-hidden="true">↗</i></div><h3>Opera opções</h3><p>Monta travas, borboletas e financiamentos e quer ver resultado, gregas e chance de lucro antes de montar.</p><div class="nv-pf-ch"><button type="button" data-tela="opcoes">Montador de estratégias</button><button type="button" data-tela="opcoes">Gregas e cenários</button></div></article>
       <article class="nv-pf"><div class="nv-pf-ic"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5l6-3 6 3-6 3-6-3zM4 6.5V10c0 1 2 2 4 2s4-1 4-2V6.5" fill="none" stroke="currentColor" stroke-linejoin="round"/></svg></span><i aria-hidden="true">↗</i></div><h3>Está começando</h3><p>Quer aprender o básico com calma, fazer as contas do próprio dinheiro e tirar dúvidas sem vergonha.</p><div class="nv-pf-ch"><button type="button" data-tela="calculadora">Calculadoras</button><span>Educação com trilhas</span><a href="#ia">Assistente de IA</a></div></article>
     </div>
-    <div class="nv-cta"><button type="button" class="nv-bt" data-ir="cadastrar">Testar grátis por 48 horas →</button></div>
-  </section>
+    </section>
 
   <!-- 4. por dentro: telas reais do terminal -->
   <section class="nv-sec" id="por-dentro">
     <div class="nv-cab">
-      <p class="nv-kicker">Por dentro do terminal</p>
       <h2>Clique e veja antes de criar a conta</h2>
       <p>Imagens reais do Mercado Macro, tiradas automaticamente com os dados do dia.</p>
     </div>
@@ -168,7 +163,6 @@
   <!-- 5. o que você ganha na prática: blocos com dados de verdade -->
   <section class="nv-sec" id="na-pratica">
     <div class="nv-cab">
-      <p class="nv-kicker">Na prática</p>
       <h2>O que você ganha, com os números de hoje</h2>
     </div>
     <div class="nv-bento">
@@ -177,7 +171,7 @@
         <h3>Abertura, meio-dia e fechamento</h3>
         <p class="nv-b-p">Três edições por dia útil contando o que mexeu no mercado, com as fontes de cada informação.</p>
         <ul class="nv-manchetes" id="manchetes"><li class="sk-l"></li><li class="sk-l"></li><li class="sk-l"></li></ul>
-        <a class="nv-b-link" href="/jornal">Ler o Jornal →</a>
+        <a class="nv-b-link" href="/jornal">Ler o Jornal</a>
       </article>
       <article class="nv-b nv-b-fluxo">
         <p class="nv-b-k">Fluxo na B3</p>
@@ -216,7 +210,6 @@
   <!-- assistente de IA em blocos com conversa de exemplo (ideia do terminalapp.ai); o nome da assistente fica só dentro do terminal -->
   <section class="nv-sec" id="ia">
     <div class="nv-cab">
-      <p class="nv-kicker">Inteligência financeira</p>
       <h2>Um assistente de IA que conhece os números de hoje</h2>
       <p>Feito para entender o mercado, explicar o movimento do dia e buscar os dados por você, dentro do terminal.</p>
     </div>
@@ -236,26 +229,9 @@
     <p class="nv-fino" id="ia-f"></p>
   </section>
 
-  <!-- 6. antes e depois -->
-  <section class="nv-sec nv-antes">
-    <div class="nv-ad">
-      <div class="nv-ad-a">
-        <p class="nv-b-k">Antes</p>
-        <h3>Oito abas abertas</h3>
-        <ul><li>Um site para cotações, outro para notícias em inglês</li><li>Planilha para juros e para opções</li><li>Boletim da B3 em PDF para ver o fluxo</li><li>Calendário econômico em outra aba</li></ul>
-      </div>
-      <div class="nv-ad-d">
-        <p class="nv-b-k">Com o Mercado Macro</p>
-        <h3>Um terminal, em português</h3>
-        <ul><li>Cotações, notícias traduzidas e Jornal no mesmo lugar</li><li>Curva de juros, indicadores e 20 anos de história</li><li>Fluxo da B3, CFTC, 13F e insiders</li><li>Agenda, balanços e opções a um clique</li></ul>
-      </div>
-    </div>
-  </section>
-
   <!-- 7. planos (preços do mesmo lugar que a página de assinatura) -->
   <section class="nv-sec" id="planos">
     <div class="nv-cab">
-      <p class="nv-kicker">Preço transparente</p>
       <h2>Comece grátis. Depois, a partir de <!--APARTIR--> por mês.</h2>
       <p>48 horas grátis, sem cartão. Se gostar, a partir de <b><!--PORDIA--> por dia</b>: menos que um cafezinho. Pix, Pix Automático ou cartão.</p>
     </div>
@@ -268,7 +244,7 @@
       <li>Conta aberta em até 2 aparelhos</li>
     </ul>
     <div class="nv-cta centro">
-      <button type="button" class="nv-bt grande" data-ir="cadastrar">Começar minhas 48 horas grátis <span aria-hidden="true">→</span></button>
+      <button type="button" class="nv-bt grande" data-ir="cadastrar">Começar minhas 48 horas grátis</button>
       <p><a href="/planos">Ver todos os detalhes dos planos</a></p>
     </div>
   </section>
@@ -276,7 +252,6 @@
   <!-- 8. grátis, para quem ainda não vai assinar -->
   <section class="nv-sec" id="gratis">
     <div class="nv-cab">
-      <p class="nv-kicker">Grátis, sem cadastro</p>
       <h2>Ferramentas abertas para todo mundo</h2>
     </div>
     <ul class="nv-gratis">
@@ -297,16 +272,10 @@
 
   <!-- 9. dúvidas -->
   <section class="nv-sec" id="duvidas">
-    <div class="nv-cab"><p class="nv-kicker">Dúvidas</p><h2>Perguntas frequentes</h2></div>
+    <div class="nv-cab"><h2>Perguntas frequentes</h2></div>
     <div class="nv-faq">
 <!--FAQ-->
     </div>
-  </section>
-
-  <section class="nv-final">
-    <h2>Pronto para ver tudo por dentro?</h2>
-    <p>Sem cartão · Ativa em 1 minuto · Cancele quando quiser.</p>
-    <button type="button" class="nv-bt grande" data-ir="cadastrar">Testar grátis <span aria-hidden="true">→</span></button>
   </section>
 </main>
 
@@ -333,7 +302,7 @@
       <div id="p-entrar" role="tabpanel" aria-labelledby="t-entrar"><form id="f-entrar">
         <label for="e-email">E-mail</label><input id="e-email" name="email" type="email" autocomplete="email" required>
         <label for="e-senha">Senha</label><input id="e-senha" name="senha" type="password" autocomplete="current-password" required>
-        <button class="nv-enviar" type="submit">Entrar no terminal →</button>
+        <button class="nv-enviar" type="submit">Entrar no terminal</button>
         <p class="vt-msg" role="status" aria-live="polite"></p>
         <p class="nv-esqueci"><a href="/esqueci">Esqueci minha senha</a></p>
       </form></div>
@@ -343,7 +312,7 @@
         <label for="c-cel">Celular com DDD <span class="nv-opc">(opcional; de fora do Brasil, comece com +)</span></label><input id="c-cel" name="celular" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678" maxlength="20">
         <label for="c-senha">Senha (mínimo 8 caracteres)</label><input id="c-senha" name="senha" type="password" autocomplete="new-password" required minlength="8">
         <!--TURNSTILE-->
-        <button class="nv-enviar" type="submit">Criar conta e testar grátis →</button>
+        <button class="nv-enviar" type="submit">Criar conta e testar grátis</button>
         <p class="vt-msg" role="status" aria-live="polite"></p>
         <p class="nv-nota">48 horas grátis, sem cartão. Ao criar a conta você concorda com os <a href="/planos">termos</a> e a <a href="/privacidade">política de privacidade</a>.</p>
       </form></div>
@@ -356,7 +325,7 @@
         <p class="nv-plx-t" id="pronto-plt">Escolha seu plano</p>
         <ul id="pronto-pl"></ul>
         <p class="nv-plx-s" id="pronto-pls"></p>
-        <button type="button" class="nv-enviar" id="pronto-entrar">Entrar e escolher meu plano →</button>
+        <button type="button" class="nv-enviar" id="pronto-entrar">Entrar e escolher meu plano</button>
       </div>
       <div class="nv-tg" id="pronto-tg" hidden>
         <p class="nv-tg-t">Receba o mercado de graça no celular</p>
