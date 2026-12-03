@@ -489,3 +489,22 @@ a.nv-exp-c:hover { border-color: var(--fio-2); }
 .nv-cab h2{font-weight:600}
 .nv-bt:active,.nv-enviar:active{transform:translateY(1px)}
 @media (max-width:640px){.nv-numeros{grid-template-columns:1fr 1fr 1fr}}
+
+/* 02/12/2026, segunda rodada aprovada pelo Dante */
+/* perfis em lista, sem os 5 cartões iguais com ícone e seta */
+.nv-perfis{grid-template-columns:1fr;gap:0;border-top:1px solid var(--fio)}
+.nv-pf{display:grid;grid-template-columns:minmax(160px,220px) minmax(0,1fr) minmax(0,auto);align-items:center;gap:8px 28px;padding:18px 4px;background:none;border:0;border-bottom:1px solid var(--fio);border-radius:0}
+.nv-pf:hover{transform:none;background:rgba(255,255,255,.015)}
+.nv-pf h3{margin:0;font-size:16px;font-weight:600}
+.nv-pf p{margin:0;font-size:14px}
+.nv-pf-ch{justify-content:flex-end}
+@media (max-width:900px){.nv-pf{grid-template-columns:1fr;gap:6px;padding:16px 2px}.nv-pf-ch{justify-content:flex-start;margin-top:6px}}
+/* IA: sem os símbolos ✦ ◎ ▦ ◇; o item ativo ganha só uma linha dourada à esquerda */
+.nv-ia-lista li{border-left:2px solid transparent;padding-left:16px}
+.nv-ia-lista li.on{border-left-color:var(--ouro)}
+/* o estrangeiro já aparece no topo e na faixa ao vivo: sai o terceiro quadro repetido */
+.nv-b-fluxo{display:none}
+.nv-b-juros{grid-row:span 2}
+@media (max-width:1000px){.nv-b-juros{grid-row:auto;grid-column:span 2}}
+/* celular: o título em 3 linhas, não 4 */
+@media (max-width:480px){.nv-heroi h1{font-size:30px;line-height:1.1}}
