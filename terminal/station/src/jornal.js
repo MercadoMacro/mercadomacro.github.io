@@ -141,7 +141,12 @@ export function lerMateria(texto, ms) {
 // abertura que trata o pregão de hoje como se já tivesse começado
 export function aberturaFalaDoPregao(m) {
   const t = [m.titulo, m.linha_fina, ...(m.paragrafos || [])].join(' ');
-  return /\b(ibovespa|bolsa brasileira|b3|ibov)\b[^.]{0,40}\b(abre|abriu|opera|operava|inicia o pregão|começa o dia)\b/i.test(t)
+  // 03/12/2026: "Ibovespa futuro cai" passou às 8h30; o futuro só negocia a partir das 9h. Agora vale também para o
+  // futuro e o minicontrato e para os verbos de movimento no presente (cai, sobe, recua, avança...)
+  const sujeito = '(ibovespa(\\s+futuro)?|[íi]ndice futuro|mini[- ]?[íi]ndice|win[a-z]?\\d{0,2}|bolsa brasileira|b3|ibov)';
+  const verbo = '(abre|abrem|abriu|opera|operam|operava|inicia o pregão|começa o dia|cai|caem|recua|recuam|sobe|sobem|avança|avançam|dispara|despenca|tomba|registra (alta|queda))';
+  // limites por letra (\p{L}), não \b: \b não reconhece í e ç ("índice", "avança")
+  return new RegExp(`(?<!\\p{L})${sujeito}(?!\\p{L})[^.]{0,40}(?<!\\p{L})${verbo}(?!\\p{L})`, 'iu').test(t)
     || /\b(abre|abriu)\s+(em|o dia em)\s+(alta|baixa|queda)\b/i.test(m.titulo);
 }
 // 28/11/2026: selo "Impacto: Bolsa ↑ · Dólar ↓ · Juros ↓" (só alta/queda; o resto é ignorado)
@@ -221,6 +226,7 @@ export async function gerarMateria(env, tipo, { agora = Date.now(), chave = null
       abertura: 'ABERTURA. Como os mercados chegam ao dia (Ásia, Europa, futuros dos EUA, dólar, commodities), o que pesa no Brasil e a agenda de hoje com horários. Título sobre o fato mais forte da manhã. '
         + 'ATENÇÃO: esta matéria sai às 8h15, ANTES da abertura da B3 (10h) e do mercado de câmbio. O Ibovespa e o dólar dos dados são do FECHAMENTO do pregão anterior: '
         + 'escreva "o Ibovespa fechou a sexta (ou o último pregão) em..." e nunca que o Ibovespa abre, abriu, opera, sobe ou cai hoje. O título não pode afirmar direção do Ibovespa hoje. '
+        + 'O Ibovespa futuro (índice futuro, minicontrato WIN) e o dólar futuro só negociam a partir das 9h e não estão nos dados: não escreva que eles abrem, sobem ou caem. '
         + 'Na agenda, cite só os eventos da lista "Agenda de hoje" dos dados, com o horário dela; não acrescente indicadores que não estejam lá.',
       tema: 'ASSUNTO DO DIA. Escolha o assunto mais importante para o mercado brasileiro nas manchetes abaixo, de preferência um que apareça em várias fontes, e explique o que aconteceu, por que importa e o que vem pela frente. '
         + 'O assunto NÃO pode ser a mesma empresa ou o mesmo evento de uma matéria da lista "Já publicamos hoje". Se todos os assuntos fortes já foram publicados, responda só {"repetido": true}.',
@@ -672,6 +678,8 @@ export function etiqueta(m) { return m.tipo === 'abertura' || m.tipo === 'fecham
 // direção do dia: a que a IA indicou ou, na abertura e no fechamento, a dos números guardados com a matéria
 export function impactoDe(m) {
   if (m.impacto) return m.impacto;
+  // 03/12/2026: na abertura os números são do fechamento anterior; o selo parecia dizer a direção de hoje
+  if (m.tipo === 'abertura' || m.dados?.abertura) return null;
   const it = m.dados?.itens || [];
   const ch = (re) => { const x = it.find((i) => re.test(i.nome)); return x && x.ch != null && Math.abs(x.ch) >= 0.2 ? (x.ch > 0 ? 'alta' : 'queda') : null; };
   const o = {}, b = ch(/^ibovespa/i), d = ch(/^d[óo]lar/i);
