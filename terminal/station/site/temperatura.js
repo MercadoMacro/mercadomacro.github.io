@@ -158,7 +158,8 @@
   function badge() {
     if (!ultimo || !Number.isFinite(ultimo.temp)) return '';
     const f = faixa(ultimo.temp);
-    if (TERM) return `${termometro(ultimo.temp, f.cls)}<b class="tm-chip tm-${f.cls}" title="${f.nome}">${ultimo.temp}</b>`;
+    // 02/12/2026 (Dante): sem o número na frente, mais discreto; a nota e a faixa aparecem ao passar o mouse
+    if (TERM) return `<span class="tm-termo-w" title="${f.nome}: ${ultimo.temp} de 100" role="img" aria-label="${f.nome}, ${ultimo.temp} de 100">${termometro(ultimo.temp, f.cls)}</span>`;
     return `<b class="tm-chip tm-${f.cls}">${ultimo.temp}</b>`;
   }
   function pintarBotao() { document.querySelectorAll('[data-mm-temp-v]').forEach((el) => { el.innerHTML = badge(); }); }
@@ -173,7 +174,7 @@
   .qb-temp[hidden]{display:none}
   @media (max-width:640px){.qb-temp-t{display:none}.qb-temp{padding:2px 6px}}
   .tm-chip{display:inline-block;min-width:26px;padding:1px 7px;border-radius:999px;font:700 11px/1.5 'JetBrains Mono',monospace;text-align:center;color:#fff}
-  .tm-v{display:inline-flex;align-items:center;gap:6px}.tm-termo{display:block;color:var(--text-2);flex:none}
+  .tm-v{display:inline-flex;align-items:center;gap:6px}.tm-termo{display:block;color:var(--text-2);flex:none}.tm-termo-w{display:inline-flex}
   .tm-off2{background:#b91c1c}.tm-off{background:#ef4444}.tm-neu{background:#64748b}.tm-on{background:#16a34a}.tm-on2{background:#15803d}
   #temp-modal .modal-content{max-width:820px;width:min(820px,calc(100vw - 32px));max-height:min(88vh,980px);overflow:auto}
   .tm-sub{font-size:12px;color:var(--text-3);margin:-4px 0 16px}
