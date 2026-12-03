@@ -163,6 +163,8 @@ export default {
       // 30/11/2026: vitrine nova em prévia, aberta mesmo para quem está logado (para o Dante aprovar)
       // 30/11/2026: a vitrine nova virou a página inicial; o endereço da prévia leva para lá
       if (p === '/vitrine-nova' || p === '/vitrine-nova/') return Response.redirect(new URL('/', req.url).toString(), 301);
+      // 02/12/2026: prévia da vitrine polida (diagnóstico Hallmark + Unslop), só para o Dante aprovar; fora do Google
+      if (p === '/vitrine-polida') return paginaEntrar(req, env, true, true);
       if (p === '/api/publico/curva') return await curvaResumo(ctx);
       if (p === '/api/publico/explicadas') return await explicadasVitrine(ctx);
       if (p === '/api/publico/passe-chave') return json(await chavePublicaPasse(env), 200, { 'Cache-Control': 'public, max-age=3600' });
@@ -2835,7 +2837,7 @@ function voltaSegura(v, base) {
 }
 
 // 30/11/2026: a vitrine nova (site/vitrine/nova.html) é a página inicial e a de entrar; a antiga (index.html) fica guardada para voltar se preciso
-async function paginaEntrar(req, env, jaSemLogin) {
+async function paginaEntrar(req, env, jaSemLogin, polida) {
   if (!jaSemLogin) {
     // já logado (ativo ou com o acesso vencido): vai direto para onde o link pedia (ex.: botão Ver os planos do e-mail)
     const v = new URL(req.url).searchParams.get('volta') || '';
@@ -2863,7 +2865,49 @@ async function paginaEntrar(req, env, jaSemLogin) {
     .replace('<!--PORDIA-->', () => menorPorDia(cartao))
     .replace('<!--FAQ-->', () => faq.map(([p, r], i) => `      <details${i ? '' : ' open'}><summary>${esc(p)}</summary><p>${esc(r)}</p></details>`).join('\n'))
     .replace('<!--FAQ_LD-->', () => JSON.stringify({ '@type': 'FAQPage', mainEntity: faq.map(([p, r]) => ({ '@type': 'Question', name: p, acceptedAnswer: { '@type': 'Answer', text: r } })) }).replace(/</g, '\\u003c'));
+  if (polida) corpo = polirVitrine(corpo);
   return new Response(corpo, { status: r.status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Frame-Options': 'DENY' } });
+}
+
+// 02/12/2026 (Dante: "pode seguir"): a vitrine polida, a partir da mesma página. Mantém layout, cores, números e
+// toda a ligação com o nova.js (os elementos que o script procura ficam, só escondidos); muda o que os diagnósticos
+// apontaram como cara de página feita por IA: etiquetas em maiúsculas, a pílula do topo, títulos de fórmula, setas
+// e pontinhos nos botões, blocos de modelo pronto (antes e depois, caixa final) e o brilho atrás do topo.
+export function polirVitrine(corpo) {
+  let h = String(corpo);
+  const troca = (a, b) => { h = h.split(a).join(b); };
+  h = h.replace('<meta name="robots" content="index, follow, max-image-preview:large">', '<meta name="robots" content="noindex, nofollow">');
+  // títulos de fórmula ("não só X, Y") viram frases diretas, com o que a página já diz
+  troca('<h1>Não apenas acompanhe o mercado.<br><span>Entenda-o.</span></h1>', '<h1>O mercado inteiro numa só tela, explicado em português</h1>');
+  troca('Cotações ao vivo, notícias traduzidas e explicadas, fluxo da B3, curva de juros e opções. Brasil, EUA e Europa num só terminal, em português.', 'Cotações ao vivo, notícias traduzidas e explicadas, fluxo da B3, curva de juros e opções do Brasil, dos EUA e da Europa.');
+  troca('<h2>Não só a manchete. O porquê.</h2>', '<h2>Cada notícia com o que ela muda para juros, dólar e bolsa</h2>');
+  troca('<p>As notícias do Brasil e do mundo, traduzidas na hora, com o que cada uma muda para juros, dólar e bolsa.</p>', '<p>Notícias do Brasil e do mundo, traduzidas na hora.</p>');
+  troca('<h2>Do seu jeito de investir. No mesmo terminal.</h2>', '<h2>Ferramentas para cada jeito de investir</h2>');
+  // etiquetas acima dos títulos saem (o título já diz); a do Momento da economia fica como rótulo discreto
+  h = h.replace(/\s*<p class="nv-kicker">(?!O momento da economia)[^<]*<\/p>/g, '');
+  // setas coladas nos botões e frases com pontinhos
+  h = h.replace(/ <span aria-hidden="true">→<\/span>/g, '').replace(/ →<\/(button|a)>/g, '</$1>');
+  troca('Sem cartão de crédito · Ativa em 1 minuto · Cancele quando quiser', 'Sem cartão de crédito. Ativa em 1 minuto e cancela quando quiser.');
+  // a faixa de números perde os ícones e o "Ao vivo", que não é número
+  h = h.replace(/(<section class="nv-numeros"[\s\S]*?<\/section>)/, (sec) => sec.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<div><b>Ao vivo<\/b><span>[^<]*<\/span><\/div>/, ''));
+  // blocos de modelo pronto: o botão repetido depois dos perfis, o antes e depois e a caixa final
+  h = h.replace(/(<section class="nv-sec" id="perfis">[\s\S]*?)<div class="nv-cta"><button type="button" class="nv-bt" data-ir="cadastrar">[^<]*<\/button><\/div>\s*<\/section>/, '$1</section>');
+  h = h.replace(/\s*<!-- 6\. antes e depois -->\s*<section class="nv-sec nv-antes">[\s\S]*?<\/section>/, '');
+  h = h.replace(/\s*<section class="nv-final">[\s\S]*?<\/section>/, '');
+  const css = `<style id="vitrine-polida">
+.nv-luz{display:none}
+.nv-selo{display:none}
+.nv-heroi h1{font-weight:600;letter-spacing:-.025em;max-width:24ch;margin-inline:auto}
+.nv-kicker{font:500 13px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--tx-3)}
+.nv-b-k{font:500 12px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--tx-3)}
+.nv-numeros{grid-template-columns:repeat(3,1fr)}
+.nv-numeros span{font:500 13px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.nv-cab h2{font-weight:600}
+.nv-bt:active,.nv-enviar:active{transform:translateY(1px)}
+@media (max-width:640px){.nv-numeros{grid-template-columns:1fr 1fr 1fr}}
+</style>`;
+  h = h.replace('</head>', css + '\n</head>');
+  return h;
 }
 
 // /planos: preços (do mesmo PLANOS de assinatura.js), pagamento, cancelamento e reembolso; pública (o Stripe confere)
