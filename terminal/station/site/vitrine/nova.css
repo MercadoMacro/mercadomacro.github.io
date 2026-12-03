@@ -476,3 +476,16 @@ a.nv-exp-c:hover { border-color: var(--fio-2); }
 .nv-exp-ef .up { color: var(--pos); border-color: rgba(25,211,143,.25); }
 .nv-exp-ef .dn { color: var(--neg); border-color: rgba(255,92,103,.25); }
 @media (max-width: 600px) { .nv-exp-c { padding: 18px; } .nv-exp-c h3 { font-size: 16.5px; } .nv-exp-top { flex-wrap: wrap; } }
+
+/* 02/12/2026: polimento aprovado pelo Dante (diagnóstico Hallmark + Unslop): sem brilho e pílula no topo, título
+   mais leve, rótulos em caixa normal, faixa de números com três itens */
+.nv-luz{display:none}
+.nv-selo{display:none}
+.nv-heroi h1{font-weight:600;letter-spacing:-.025em;max-width:24ch;margin-inline:auto}
+.nv-kicker{font:500 13px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--tx-3)}
+.nv-b-k{font:500 12px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--tx-3)}
+.nv-numeros{grid-template-columns:repeat(3,1fr)}
+.nv-numeros span{font:500 13px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.nv-cab h2{font-weight:600}
+.nv-bt:active,.nv-enviar:active{transform:translateY(1px)}
+@media (max-width:640px){.nv-numeros{grid-template-columns:1fr 1fr 1fr}}
