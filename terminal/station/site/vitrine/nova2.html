@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mercado Macro | Terminal financeiro: cotações, indicadores e fluxo da B3</title>
+<meta name="description" content="Terminal financeiro brasileiro: cotações ao vivo, Ibovespa, dólar, juros, notícias explicadas, indicadores do Brasil e dos EUA, balanços, fluxo do estrangeiro na B3 e opções.">
+<link rel="canonical" href="https://mercadomacro.com.br/">
+<meta name="robots" content="<!--ROBOTS-->">
+<meta name="theme-color" content="#05080f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mercado Macro">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://mercadomacro.com.br/">
+<meta property="og:title" content="Mercado Macro | O mercado inteiro numa só tela">
+<meta property="og:description" content="Cotações ao vivo, notícias explicadas, indicadores do Brasil e dos EUA, balanços, fluxo do estrangeiro na B3 e opções num só terminal.">
+<meta property="og:image" content="https://mercadomacro.com.br/previa-link-mercado-macro.png?v=3">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+ {"@type":"Organization","@id":"https://mercadomacro.com.br/#org","name":"Mercado Macro","alternateName":["Macro Mercado","MercadoMacro"],"url":"https://mercadomacro.com.br/","logo":"https://mercadomacro.com.br/icone-512.png","sameAs":["https://open.spotify.com/show/4qRUZmmORVnr9dSowJXhIs","https://whatsapp.com/channel/0029Vb9buP2CRs1jw66ZrH41"]},
+ {"@type":"WebSite","@id":"https://mercadomacro.com.br/#site","name":"Mercado Macro","url":"https://mercadomacro.com.br/","inLanguage":"pt-BR","publisher":{"@id":"https://mercadomacro.com.br/#org"}},
+ {"@type":"WebApplication","name":"Mercado Macro","url":"https://mercadomacro.com.br/","applicationCategory":"FinanceApplication","operatingSystem":"Web","inLanguage":"pt-BR","description":"Terminal financeiro com cotações ao vivo, notícias explicadas, indicadores do Brasil e dos EUA, balanços de empresas, fluxo do estrangeiro na B3 e opções.","publisher":{"@id":"https://mercadomacro.com.br/#org"}},
+ <!--FAQ_LD-->
+]}
+</script>
+<link rel="icon" type="image/png" href="/icone-mercado-macro.png">
+<link rel="apple-touch-icon" href="/icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" data-mm-letra>
+<script src="/vitrine/letras.js?v=1" defer></script>
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+<link rel="stylesheet" href="/vitrine/nova.css?v=8">
+<link rel="stylesheet" href="/vitrine/ajuda.css?v=2">
+<style id="vitrine-rodada2">
+/* 02/12/2026, segunda rodada (prévia): perfis em lista, sem os 5 cartões iguais com ícone e seta */
+.nv-perfis{grid-template-columns:1fr;gap:0;border-top:1px solid var(--fio)}
+.nv-pf{display:grid;grid-template-columns:minmax(160px,220px) minmax(0,1fr) minmax(0,auto);align-items:center;gap:8px 28px;padding:18px 4px;background:none;border:0;border-bottom:1px solid var(--fio);border-radius:0}
+.nv-pf:hover{transform:none;background:rgba(255,255,255,.015)}
+.nv-pf h3{margin:0;font-size:16px;font-weight:600}
+.nv-pf p{margin:0;font-size:14px}
+.nv-pf-ch{justify-content:flex-end}
+@media (max-width:900px){.nv-pf{grid-template-columns:1fr;gap:6px;padding:16px 2px}.nv-pf-ch{justify-content:flex-start;margin-top:6px}}
+/* IA: sem os símbolos ✦ ◎ ▦ ◇; o item ativo ganha só uma linha dourada à esquerda */
+.nv-ia-lista li{border-left:2px solid transparent;padding-left:16px}
+.nv-ia-lista li.on{border-left-color:var(--ouro)}
+/* o estrangeiro já aparece no topo e na faixa ao vivo: sai o terceiro quadro repetido */
+.nv-b-fluxo{display:none}
+.nv-b-juros{grid-row:span 2}
+@media (max-width:1000px){.nv-b-juros{grid-row:auto;grid-column:span 2}}
+/* celular: o título em 3 linhas, não 4 */
+@media (max-width:480px){.nv-heroi h1{font-size:30px;line-height:1.1}}
+</style>
+</head>
+<body>
+<div class="nv-luz" aria-hidden="true"></div>
+
+<header class="nv-top">
+  <a class="nv-marca" href="#topo" aria-label="Mercado Macro, início"><img src="/logo-mercado-macro-340.png" alt="Mercado Macro" width="160" height="34"></a>
+  <nav class="nv-nav" aria-label="Seções">
+    <a href="#ao-vivo">Ao vivo</a>
+    <a href="#por-dentro">Por dentro</a>
+    <a href="#perfis">Para quem</a>
+    <a href="#ia">IA</a>
+    <a href="#planos">Planos</a>
+    <a href="#gratis">Grátis</a>
+  </nav>
+  <div class="nv-top-bts">
+    <button type="button" class="nv-bt fantasma" data-ir="entrar">Entrar</button>
+    <button type="button" class="nv-bt" data-ir="cadastrar">Testar grátis 48h</button>
+  </div>
+</header>
+
+<main id="topo">
+  <!-- 1. topo: desejo, um botão só, os dois números do dia -->
+  <section class="nv-heroi">
+    <p class="nv-selo"><span class="nv-ponto" id="ponto-mercado" aria-hidden="true"></span><span id="status-mercado">Terminal financeiro · Brasil, EUA e Europa</span></p>
+    <h1>O mercado inteiro numa só tela, explicado em português</h1>
+    <p class="nv-sub">Cotações ao vivo, notícias traduzidas e explicadas, fluxo da B3, curva de juros e opções do Brasil, dos EUA e da Europa.</p>
+    <div class="nv-cta">
+      <button type="button" class="nv-bt grande" data-ir="cadastrar">Testar grátis por 48 horas</button>
+      <p>Sem cartão de crédito. Ativa em 1 minuto e cancela quando quiser.</p>
+    </div>
+
+    <div class="nv-mosaico" id="mosaico" aria-live="polite">
+      <article class="m-c m-copom"><p class="m-k"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>Próximo Copom</p><b class="m-big" id="m-copom-dias"><span class="sk">00 dias</span></b><small id="m-copom-data">&nbsp;</small><div class="m-pontos" id="m-copom-pontos"></div><p class="m-pe" id="m-copom-prob">&nbsp;</p></article>
+      <article class="m-c m-ibov" data-s="^BVSP"><div class="m-ibov-topo"><div><p class="m-k">Ibovespa · B3</p><b class="m-big" id="m-ibov-v"><span class="sk">000.000</span></b></div><span class="m-ch" id="m-ibov-ch"></span></div><div class="m-graf" id="m-ibov-g"></div><dl class="m-dl" id="m-ibov-dl"></dl><a class="m-manchete" id="m-manchete" href="/jornal"><span>Jornal</span><b>Abertura, meio-dia e fechamento do mercado</b></a></article>
+      <article class="m-c m-fluxo"><p class="m-k"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12h12M4 12V8m4 4V4m4 8V6" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>Estrangeiro na B3</p><b class="m-big" id="m-fluxo-v"><span class="sk">R$ 00 bi</span></b><small id="m-fluxo-s">no mês</small><div class="m-barras" id="m-fluxo-b"></div></article>
+      <article class="m-c m-dolar" data-s="BRL=X"><p class="m-k">Dólar · USD/BRL</p><b class="m-big" id="m-dolar-v"><span class="sk">0,0000</span></b><span class="m-ch" id="m-dolar-ch"></span><div class="m-graf m-graf-p" id="m-dolar-g"></div></article>
+      <article class="m-c m-mapa"><p class="m-k"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1" fill="none" stroke="currentColor"/><rect x="9" y="2" width="5" height="5" rx="1" fill="none" stroke="currentColor"/><rect x="2" y="9" width="5" height="5" rx="1" fill="none" stroke="currentColor"/><rect x="9" y="9" width="5" height="5" rx="1" fill="none" stroke="currentColor"/></svg>Mapa do dia</p><div class="m-tiles" id="m-mapa"></div></article>
+    </div>
+    <div class="nv-mini" id="mini"></div>
+    <p class="nv-fino" id="hora-topo">Dados reais deste momento.</p>
+  </section>
+
+  <!-- números grandes -->
+  <section class="nv-numeros" aria-label="O terminal em números">
+    <div><b id="n-empresas">300+</b><span>empresas da B3 com balanço</span></div>
+    <div><b>20 anos</b><span>de história nos indicadores</span></div>
+    <div><b>12 fontes</b><span>oficiais e de mercado</span></div>
+    
+  </section>
+
+  <!-- 2. faixa de fontes -->
+  <section class="nv-fontes" aria-label="Fontes dos dados">
+    <span>Dados oficiais e de mercado</span>
+    <ul><li>Banco Central</li><li>IBGE</li><li>CVM</li><li>B3</li><li>Tesouro Direto</li><li>FRED</li><li>SEC (13F)</li><li>CFTC</li><li>TradingView</li></ul>
+  </section>
+
+  <!-- momento da economia: uma leitura de uma linha, feita com os números abaixo -->
+  <section class="nv-sec nv-momento" id="momento" aria-live="polite">
+    <p class="nv-kicker">O momento da economia</p>
+    <h2 id="momento-txt"><span class="sk">Lendo os números de hoje para resumir o momento</span></h2>
+    <ul class="nv-chips" id="momento-chips"></ul>
+    <p class="nv-fino">Leitura automática dos números do terminal (Banco Central, IBGE e B3). Não é recomendação de investimento.</p>
+  </section>
+
+  <!-- 3. ao vivo, em três colunas -->
+  <section class="nv-sec" id="ao-vivo">
+    <div class="nv-cab">
+      <h2>O pregão inteiro, sem poluição</h2>
+      <p>Dados reais, atualizados enquanto você está aqui. Passe o mouse ou toque num ativo para ver o gráfico do dia, a máxima e a mínima.</p>
+    </div>
+    <div class="nv-colunas">
+      <div class="nv-col"><button type="button" class="nv-col-t" aria-expanded="true" data-col="br">Brasil<i aria-hidden="true"></i></button><div class="nv-col-l" id="col-br"></div></div>
+      <div class="nv-col"><button type="button" class="nv-col-t" aria-expanded="false" data-col="mundo">Mundo<i aria-hidden="true"></i></button><div class="nv-col-l" id="col-mundo"></div></div>
+      <div class="nv-col"><button type="button" class="nv-col-t" aria-expanded="false" data-col="mc">Moedas, commodities e cripto<i aria-hidden="true"></i></button><div class="nv-col-l" id="col-mc"></div></div>
+    </div>
+    <div class="nv-macro" id="macro"></div>
+    <p class="nv-fino" id="hora-dados"></p>
+  </section>
+
+  <!-- notícias explicadas (30/11/2026): 3 cartões de exemplo fixos escolhidos pelo Dante, marcados como exemplo; a vitrine não chama a IA -->
+  <section class="nv-sec" id="explicadas">
+    <div class="nv-cab">
+      <h2>Cada notícia com o que ela muda para juros, dólar e bolsa</h2>
+      <p>Notícias do Brasil e do mundo, traduzidas na hora.</p>
+    </div>
+    <div class="nv-exp" id="exp-lista">
+      <div class="nv-exp-c"><div class="nv-exp-top"><span><b>Fed / EUA</b> · Traduzido · Exemplo</span><span class="nv-exp-imp">Alto impacto</span></div><h3>Diretor do Fed adota tom cauteloso sobre novos cortes após núcleo do PCE vir acima do consenso</h3><p class="nv-exp-pq"><small>Por que importa (IA Macro)</small><span>Juros americanos altos por mais tempo fortalecem o dólar globalmente e pressionam a ponta longa dos DIs no Brasil, reduzindo o espaço do Copom.</span></p><div class="nv-exp-ef"><span class="up">USD/BRL ↑</span><span class="up">DI1F27 ↑</span><span class="dn">IBOV ↓</span></div></div>
+      <div class="nv-exp-c"><div class="nv-exp-top"><span><b>Fiscal BR</b> · Traduzido · Exemplo</span><span class="nv-exp-imp">Fiscal &amp; juros</span></div><h3>Arrecadação federal registra recorde para o mês e alivia prêmio na curva de juros futuros</h3><p class="nv-exp-pq"><small>Por que importa (IA Macro)</small><span>Surpresa positiva de receita diminui percepção de risco fiscal no curto prazo e favorece varejo, bancos e fundos imobiliários.</span></p><div class="nv-exp-ef"><span class="dn">DI1F27 ↓</span><span class="up">IBOV ↑</span><span class="up">IFIX ↑</span></div></div>
+      <div class="nv-exp-c"><div class="nv-exp-top"><span><b>Commodities</b> · Traduzido · Exemplo</span><span class="nv-exp-imp">Energia</span></div><h3>Estoques de petróleo nos EUA caem acima do esperado e sustentam Brent acima de US$ 73</h3><p class="nv-exp-pq"><small>Por que importa (IA Macro)</small><span>Impulsiona petroleiras brasileiras de maior peso no Ibovespa e ajuda a equilibrar o índice em dias de cautela externa.</span></p><div class="nv-exp-ef"><span class="up">PETR4 ↑</span><span class="up">BRENT ↑</span></div></div>
+    </div>
+    <p class="nv-fino" id="exp-f">Exemplos ilustrativos de como o terminal mostra as notícias; não são notícias reais. No terminal, a explicação e os efeitos são feitos por IA a partir das manchetes do momento. Leitura do efeito provável, não é recomendação de compra ou venda.</p>
+    <div class="nv-cta"><button type="button" class="nv-bt" data-ir="cadastrar">Ver todas as notícias explicadas, ao vivo</button></div>
+  </section>
+
+  <!-- para cada tipo de investidor -->
+  <section class="nv-sec" id="perfis">
+    <div class="nv-cab">
+      <h2>Ferramentas para cada jeito de investir</h2>
+      <p>Toque numa ferramenta para ver a tela de verdade.</p>
+    </div>
+    <div class="nv-perfis">
+      <article class="nv-pf"><h3>Acompanha o dia</h3><p>Abre o terminal de manhã e quer bater o olho em tudo: bolsa, dólar, juros e o que está saindo agora.</p><div class="nv-pf-ch"><button type="button" data-tela="mesa">Mesa</button><button type="button" data-tela="mapa">Mapa de calor</button><button type="button" data-tela="noticias">Notícias</button><button type="button" data-tela="mercado">Mercado</button></div></article>
+      <article class="nv-pf"><h3>Investe em empresas</h3><p>Olha balanço, margem, dívida e dividendos antes de comprar uma ação, aqui e nos EUA.</p><div class="nv-pf-ch"><button type="button" data-tela="fundamentos">Fundamentos</button><button type="button" data-tela="calendario">Balanços e proventos</button><button type="button" data-tela="analises">Insiders e 13F</button></div></article>
+      <article class="nv-pf"><h3>Pensa em macro</h3><p>Quer entender juros, inflação, Copom, Fed e para onde vai o dinheiro dos grandes investidores.</p><div class="nv-pf-ch"><button type="button" data-tela="indicadores">Indicadores</button><button type="button" data-tela="analises">Fluxo e CFTC</button><button type="button" data-tela="mesa">Curva de juros</button><button type="button" data-tela="calendario">Agenda econômica</button></div></article>
+      <article class="nv-pf"><h3>Opera opções</h3><p>Monta travas, borboletas e financiamentos e quer ver resultado, gregas e chance de lucro antes de montar.</p><div class="nv-pf-ch"><button type="button" data-tela="opcoes">Montador de estratégias</button><button type="button" data-tela="opcoes">Gregas e cenários</button></div></article>
+      <article class="nv-pf"><h3>Está começando</h3><p>Quer aprender o básico com calma, fazer as contas do próprio dinheiro e tirar dúvidas sem vergonha.</p><div class="nv-pf-ch"><button type="button" data-tela="calculadora">Calculadoras</button><span>Educação com trilhas</span><a href="#ia">Assistente de IA</a></div></article>
+    </div>
+    </section>
+
+  <!-- 4. por dentro: telas reais do terminal -->
+  <section class="nv-sec" id="por-dentro">
+    <div class="nv-cab">
+      <h2>Clique e veja antes de criar a conta</h2>
+      <p>Imagens reais do Mercado Macro, tiradas automaticamente com os dados do dia.</p>
+    </div>
+    <div class="nv-janela" id="tour">
+      <div class="nv-janela-bar"><span class="nv-bolas" aria-hidden="true"><i></i><i></i><i></i></span><span class="nv-url" id="tour-url">mercadomacro.com.br</span></div>
+      <div class="nv-abas" role="tablist" aria-label="Telas do terminal" id="tour-tabs"></div>
+      <div class="nv-janela-c">
+        <div class="nv-janela-img" id="tour-img"></div>
+        <div class="nv-janela-txt" id="tour-txt" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. o que você ganha na prática: blocos com dados de verdade -->
+  <section class="nv-sec" id="na-pratica">
+    <div class="nv-cab">
+      <h2>O que você ganha, com os números de hoje</h2>
+    </div>
+    <div class="nv-bento">
+      <article class="nv-b nv-b-noticias">
+        <p class="nv-b-k">Jornal Mercado Macro</p>
+        <h3>Abertura, meio-dia e fechamento</h3>
+        <p class="nv-b-p">Três edições por dia útil contando o que mexeu no mercado, com as fontes de cada informação.</p>
+        <ul class="nv-manchetes" id="manchetes"><li class="sk-l"></li><li class="sk-l"></li><li class="sk-l"></li></ul>
+        <a class="nv-b-link" href="/jornal">Ler o Jornal</a>
+      </article>
+      <article class="nv-b nv-b-fluxo">
+        <p class="nv-b-k">Fluxo na B3</p>
+        <h3>O que o estrangeiro está fazendo</h3>
+        <div class="nv-fluxo" id="fluxo"><span class="sk">0000</span></div>
+        <div class="nv-barras" id="fluxo-barras" aria-hidden="true"></div>
+        <p class="nv-b-f" id="fluxo-f">Boletim Diário da B3</p>
+      </article>
+      <article class="nv-b nv-b-juros">
+        <p class="nv-b-k">Juros</p>
+        <h3>Curva prefixada do Tesouro</h3>
+        <div id="curva" class="nv-curva"><span class="sk">0000</span></div>
+        <p class="nv-b-f" id="curva-f">Tesouro Direto</p>
+      </article>
+      <article class="nv-b nv-b-opcoes">
+        <p class="nv-b-k">Opções</p>
+        <h3>Monte a estratégia e veja o resultado</h3>
+        <p class="nv-b-p">21 estratégias prontas, gráfico de resultado, gregas, cenários e chance de lucro.</p>
+        <div class="nv-b-foto"><img data-src="/vitrine/fotos/opcoes-720.webp" alt="Tela de opções do Mercado Macro" width="720" height="450"></div>
+      </article>
+      <article class="nv-b nv-b-cel">
+        <div>
+          <p class="nv-b-k">No computador e no celular</p>
+          <h3>Seu terminal no bolso</h3>
+          <ul class="nv-checks">
+            <li>Instala como aplicativo no celular e no computador</li>
+            <li>Tema claro e escuro, atalhos de teclado e tela cheia</li>
+            <li>Watchlists e progresso da Educação salvos na conta</li>
+          </ul>
+        </div>
+        <div class="nv-cel" id="phone" aria-hidden="true"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- assistente de IA em blocos com conversa de exemplo (ideia do terminalapp.ai); o nome da assistente fica só dentro do terminal -->
+  <section class="nv-sec" id="ia">
+    <div class="nv-cab">
+      <h2>Um assistente de IA que conhece os números de hoje</h2>
+      <p>Feito para entender o mercado, explicar o movimento do dia e buscar os dados por você, dentro do terminal.</p>
+    </div>
+    <div class="nv-ia2">
+      <ol class="nv-ia-lista" id="ia-lista">
+        <li data-i="0" class="on"><div><b>Entende você.</b><p>Pergunte em português, com as suas palavras. Não precisa saber o nome do indicador nem o código da ação.</p></div></li>
+        <li data-i="1"><div><b>Explica o porquê.</b><p>Cruza cotações e notícias do momento para explicar o que mexeu com o preço, e diz de onde veio cada informação.</p></div></li>
+        <li data-i="2"><div><b>Busca os dados.</b><p>Fluxo da B3, indicadores, agenda e balanços: consulta o terminal e diz de quando é cada número.</p></div></li>
+        <li data-i="3"><div><b>Ensina, sem recomendar.</b><p>Quando o assunto é conceito, cita as aulas da Educação. Explica o mercado; não diz o que comprar ou vender.</p></div></li>
+      </ol>
+      <div class="nv-ia-jan" aria-live="polite">
+        <div class="nv-ia-bar"><span class="nv-bolas" aria-hidden="true"><i></i><i></i><i></i></span><b>Assistente Mercado Macro</b><span class="nv-on">online</span></div>
+        <div class="nv-ia-corpo" id="ia-corpo"></div>
+        <div class="nv-ia-status" id="ia-status"><i></i><i></i><i></i><span></span></div>
+      </div>
+    </div>
+    <p class="nv-fino" id="ia-f"></p>
+  </section>
+
+  <!-- 7. planos (preços do mesmo lugar que a página de assinatura) -->
+  <section class="nv-sec" id="planos">
+    <div class="nv-cab">
+      <h2>Comece grátis. Depois, a partir de <!--APARTIR--> por mês.</h2>
+      <p>48 horas grátis, sem cartão. Se gostar, a partir de <b><!--PORDIA--> por dia</b>: menos que um cafezinho. Pix, Pix Automático ou cartão.</p>
+    </div>
+    <ul class="vt-planos nv-planos">
+<!--PLANOS-->
+    </ul>
+    <ul class="nv-garantias">
+      <li>Cancele quando quiser, sem multa</li>
+      <li>7 dias para pedir o dinheiro de volta na primeira assinatura</li>
+      <li>Conta aberta em até 2 aparelhos</li>
+    </ul>
+    <div class="nv-cta centro">
+      <button type="button" class="nv-bt grande" data-ir="cadastrar">Começar minhas 48 horas grátis</button>
+      <p><a href="/planos">Ver todos os detalhes dos planos</a></p>
+    </div>
+  </section>
+
+  <!-- 8. grátis, para quem ainda não vai assinar -->
+  <section class="nv-sec" id="gratis">
+    <div class="nv-cab">
+      <h2>Ferramentas abertas para todo mundo</h2>
+    </div>
+    <ul class="nv-gratis">
+      <li><a href="/jornal"><b>Jornal Mercado Macro</b><span>Abertura, meio-dia e fechamento do mercado</span></a></li>
+      <li><a href="/ibovespa-hoje"><b>Ibovespa hoje</b><span>Pontos, variação e o que mexeu com a bolsa</span></a></li>
+      <li><a href="/dolar-hoje"><b>Dólar hoje</b><span>Cotação e o que explica o movimento</span></a></li>
+      <li><a href="/selic-e-cdi-hoje"><b>Selic e CDI hoje</b><span>As taxas e quanto rende 100% do CDI</span></a></li>
+      <li><a href="/semana"><b>Resumo semanal da Bolsa</b><span>A semana em gráficos, em PDF</span></a></li>
+      <li><a href="/fechamento-do-mercado"><b>Fechamento do mercado</b><span>Bolsa, dólar, juros e commodities</span></a></li>
+      <li><a href="/indicadores-hoje"><b>Indicadores de hoje</b><span>Selic, CDI, IPCA e o Focus</span></a></li>
+      <li><a href="/calculadora-renda-fixa"><b>Calculadoras</b><span>Renda fixa, juros compostos e aposentadoria</span></a></li>
+    </ul>
+    <div class="nv-radar">
+      <div><p class="nv-b-k">Radar gratuito · 8h e 18h</p><p>Abertura e fechamento do mercado e as notícias que mexem com ele, direto no celular.</p></div>
+      <div class="nv-radar-bts"><a class="nv-bt fantasma" href="/radar?de=vitrine" target="_blank" rel="noopener">WhatsApp</a><a class="nv-bt fantasma" href="/telegram?de=vitrine" target="_blank" rel="noopener">Telegram</a></div>
+    </div>
+  </section>
+
+  <!-- 9. dúvidas -->
+  <section class="nv-sec" id="duvidas">
+    <div class="nv-cab"><h2>Perguntas frequentes</h2></div>
+    <div class="nv-faq">
+<!--FAQ-->
+    </div>
+  </section>
+</main>
+
+<footer class="nv-pe">
+  <img src="/logo-mercado-macro-340.png" alt="Mercado Macro" width="130" height="28" loading="lazy">
+  <p>Conteúdo informativo. Não é recomendação de compra ou venda de ativos. <a href="/jornal">Jornal</a> · <a href="/ibovespa-hoje">Ibovespa hoje</a> · <a href="/dolar-hoje">Dólar hoje</a> · <a href="/selic-e-cdi-hoje">Selic e CDI hoje</a> · <a href="/semana">Resumo semanal</a> · <a href="/fechamento-do-mercado">Fechamento do mercado</a> · <a href="/indicadores-hoje">Indicadores de hoje</a> · <a href="/balanca-comercial">Balança comercial</a> · <a href="/calculadora-renda-fixa">Renda fixa</a> · <a href="/calculadora-juros-compostos">Juros compostos</a> · <a href="/calculadora-aposentadoria">Aposentadoria</a> · <a href="https://open.spotify.com/show/4qRUZmmORVnr9dSowJXhIs" target="_blank" rel="noopener">Podcast</a> · <a href="/planos">Planos e termos</a> · <a href="/privacidade">Privacidade</a></p>
+</footer>
+
+<!-- botão fixo no celular -->
+<div class="nv-fixo"><button type="button" class="nv-bt grande" data-ir="cadastrar">Testar grátis 48h · Sem cartão</button></div>
+
+<!-- janela de entrar e criar conta (os mesmos campos e regras da vitrine atual) -->
+<div class="nv-modal" id="modal" hidden>
+  <div class="nv-modal-fundo" data-fechar></div>
+  <div class="nv-modal-c" role="dialog" aria-modal="true" aria-labelledby="auth-t" id="acesso">
+    <button type="button" class="nv-x" data-fechar aria-label="Fechar">×</button>
+    <div id="forms">
+      <h2 class="nv-auth-t" id="auth-t">Entre no terminal</h2>
+      <p class="nv-auth-s" id="auth-s">Já tem conta? Entre com seu e-mail e senha.</p>
+      <div class="nv-auth-abas" role="tablist" aria-label="Entrar ou criar conta">
+        <button type="button" role="tab" id="t-cad" aria-selected="false" aria-controls="p-cad">Testar grátis 48h</button>
+        <button type="button" role="tab" id="t-entrar" aria-selected="true" aria-controls="p-entrar">Entrar</button>
+      </div>
+      <div id="p-entrar" role="tabpanel" aria-labelledby="t-entrar"><form id="f-entrar">
+        <label for="e-email">E-mail</label><input id="e-email" name="email" type="email" autocomplete="email" required>
+        <label for="e-senha">Senha</label><input id="e-senha" name="senha" type="password" autocomplete="current-password" required>
+        <button class="nv-enviar" type="submit">Entrar no terminal</button>
+        <p class="vt-msg" role="status" aria-live="polite"></p>
+        <p class="nv-esqueci"><a href="/esqueci">Esqueci minha senha</a></p>
+      </form></div>
+      <div id="p-cad" role="tabpanel" aria-labelledby="t-cad" hidden><form id="f-cad">
+        <label for="c-nome">Nome</label><input id="c-nome" name="nome" autocomplete="name" required maxlength="80">
+        <label for="c-email">E-mail</label><input id="c-email" name="email" type="email" autocomplete="email" required>
+        <label for="c-cel">Celular com DDD <span class="nv-opc">(opcional; de fora do Brasil, comece com +)</span></label><input id="c-cel" name="celular" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 91234-5678" maxlength="20">
+        <label for="c-senha">Senha (mínimo 8 caracteres)</label><input id="c-senha" name="senha" type="password" autocomplete="new-password" required minlength="8">
+        <!--TURNSTILE-->
+        <button class="nv-enviar" type="submit">Criar conta e testar grátis</button>
+        <p class="vt-msg" role="status" aria-live="polite"></p>
+        <p class="nv-nota">48 horas grátis, sem cartão. Ao criar a conta você concorda com os <a href="/planos">termos</a> e a <a href="/privacidade">política de privacidade</a>.</p>
+      </form></div>
+    </div>
+    <div class="nv-pronto" id="pronto" hidden>
+      <span class="nv-pronto-ic" aria-hidden="true">✓</span>
+      <h2 id="pronto-tit">Conta criada</h2>
+      <p id="pronto-txt">Cadastro feito. Agora é só entrar com seu e-mail e senha.</p>
+      <div class="nv-plx" id="pronto-planos" hidden>
+        <p class="nv-plx-t" id="pronto-plt">Escolha seu plano</p>
+        <ul id="pronto-pl"></ul>
+        <p class="nv-plx-s" id="pronto-pls"></p>
+        <button type="button" class="nv-enviar" id="pronto-entrar">Entrar e escolher meu plano</button>
+      </div>
+      <div class="nv-tg" id="pronto-tg" hidden>
+        <p class="nv-tg-t">Receba o mercado de graça no celular</p>
+        <div class="nv-tg-msg" id="pronto-tg-msg" hidden></div>
+        <p class="nv-tg-s">Abertura às 8h00, fechamento às 18h e as notícias que mexem com o mercado.</p>
+        <a class="nv-bt fantasma" href="/telegram?de=cadastro" target="_blank" rel="noopener">Receber no Telegram</a>
+        <a class="nv-bt fantasma" href="/radar?de=cadastro" target="_blank" rel="noopener">Seguir o Radar no WhatsApp</a>
+      </div>
+      <button type="button" class="nv-link" id="voltar">Voltar para Entrar</button>
+    </div>
+  </div>
+</div>
+
+<script src="/vitrine/assinatura-ads.js?v=3"></script>
+<script src="/vitrine/nova.js?v=8"></script>
+<script defer src="/vitrine/ajuda-conteudo.js?v=4"></script>
+<script defer src="/vitrine/ajuda.js?v=3"></script>
+</body>
+</html>
