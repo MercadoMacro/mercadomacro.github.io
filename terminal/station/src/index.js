@@ -2849,7 +2849,7 @@ async function paginaEntrar(req, env, jaSemLogin, previa) {
   }
   const r = await env.ASSETS.fetch(new Request(previa ? new URL('/vitrine/' + previa, req.url) : new URL('/vitrine/nova', req.url)));
   let corpo = await r.text();
-  corpo = corpo.replace('<!--ROBOTS-->', previa ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'); // prévia fora do Google
+  corpo = corpo.replace('<!--ROBOTS-->', 'index, follow, max-image-preview:large'); // a prévia (nova2.html) já vem fora do Google
   // o estilo vai dentro da página: o navegador desenha sem esperar outro arquivo
   const m = corpo.match(/<link rel="stylesheet" href="(\/vitrine\/(?:vitrine|nova)\.css[^"]*)">/);
   if (m) {
