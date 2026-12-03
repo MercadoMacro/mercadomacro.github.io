@@ -133,17 +133,10 @@ globalThis.MMMesa2 = (() => {
   }
 
   // [símbolo, nome, marca: país, par de moedas ou tabela (ícone)]
-  // 02/12/2026 (Dante: "aproveitar mais o espaço"): prévia compacta da Mesa 2. Liga com ?m2c=1 no endereço e desliga com
-  // ?m2c=0; fica lembrada neste navegador. Enquanto não for aprovada, quem não pediu continua vendo a Mesa 2 de sempre.
-  const COMPACTA = (() => {
-    try {
-      const v = new URLSearchParams(location.search).get('m2c');
-      if (v === '1') localStorage.setItem('mm_m2_compacta', '1'); else if (v === '0') localStorage.removeItem('mm_m2_compacta');
-      const on = localStorage.getItem('mm_m2_compacta') === '1';
-      document.documentElement.classList.toggle('m2c', on);
-      return on;
-    } catch (e) { return false; }
-  })();
+  // 02/12/2026 (Dante: "aproveitar mais o espaço"): Mesa 2 compacta (Pulso em lista, tabelas densas, controles do
+  // gráfico numa linha); começou como prévia com ?m2c=1
+  const COMPACTA = true; // aprovada pelo Dante em 03/12/2026: vale para todo mundo
+  document.documentElement.classList.add('m2c');
   const PULSO = [['^BVSP', 'Ibovespa', 'BR'], ['^GSPC', 'S&P 500', 'US'], ['^IXIC', 'Nasdaq', 'US'], ['^DJI', 'Dow Jones', 'US'], ['BRL=X', 'Dólar', 'USD/BRL'],
     ['BZ=F', 'Brent', 'co'], ['GC=F', 'Ouro', 'co'], ['BTC-USD', 'Bitcoin', 'cr'], ['^TNX', 'Treasury 10a', 'US']];
   const marcaPulso = (s, n, m) => (m === 'cr' ? api.marca(s, n, '', 'cr') : m === 'co' ? api.marca(s, n, '', 'co') : m.includes('/') ? api.marca(s, m, '', 'em') : api.marca(s, n, m, 'am'));
