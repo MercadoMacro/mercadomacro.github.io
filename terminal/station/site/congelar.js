@@ -109,8 +109,9 @@
     b.setAttribute('aria-pressed', estado ? 'true' : 'false');
     b.innerHTML = estado
       ? `<i class="fas fa-snowflake" aria-hidden="true"></i> Congelado às ${estado.hora} <span class="qb-cg-sep">·</span> <b>Descongelar</b>`
-      : '<i class="fas fa-snowflake" aria-hidden="true"></i> <span class="qb-cg-t">Congelar</span>';
-    b.title = estado ? 'Voltar às cotações ao vivo' : 'Para as cotações na tela para apresentar a alguém; por trás continuam atualizando';
+      : '<i class="fas fa-snowflake" aria-hidden="true"></i>'; // 02/12/2026 (Dante): parado, só o ícone; congelado, o aviso continua por extenso
+    b.setAttribute('aria-label', estado ? `Congelado às ${estado.hora}. Descongelar` : 'Congelar as cotações');
+    b.title = estado ? 'Voltar às cotações ao vivo' : 'Congelar: para as cotações na tela para apresentar a alguém; por trás continuam atualizando';
   }
   function botaoNaFaixa() {
     const qb = document.querySelector('.qbanner'); if (!qb) return;
@@ -142,6 +143,7 @@
   .qbanner .qb-cg:hover { color:var(--text); border-color:var(--line-2); }
   .qbanner .qb-cg[hidden] { display:none; }
   .qbanner .qb-cg i { font-size:10.5px; }
+  .qbanner .qb-cg:not(.ativo) { padding:2px 0; width:24px; justify-content:center; }
   .qbanner .qb-cg + .qb-temp { margin-left:6px; }
   .qbanner .qb-cg.ativo { color:#0b1220; background:#7dd3fc; border-color:#7dd3fc; font-weight:600; }
   .qbanner .qb-cg.ativo b { font-weight:700; text-decoration:underline; text-underline-offset:2px; }
