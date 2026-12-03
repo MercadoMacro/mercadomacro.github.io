@@ -398,7 +398,7 @@ globalThis.MMDeskWindows = (() => {
   document.addEventListener('wheel', (e) => {
     const el = e.target instanceof Element && e.target.closest('#mesa-panel .ms-wrap');
     if (!el || !pode() || Date.now() - mudouEm < 350) return;
-    if (e.deltaY > 0 && el.scrollTop > 60 && el.scrollHeight - el.clientHeight > 200) pôr(true);
+    if (e.deltaY > 0 && el.scrollTop + e.deltaY > 60 && el.scrollHeight - el.clientHeight > 200) pôr(true); // a roda chega antes da rolagem: conta o passo que vem
     else if (e.deltaY < 0) pôr(false);
   }, { passive: true });
   // teclado e barra de rolagem: de volta ao alto, o topo volta
