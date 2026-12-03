@@ -136,9 +136,29 @@
     return buscando;
   }
 
+  // 02/12/2026 (Dante): prévia do termômetro "Risk-on / Risk-off" no lugar de "Temperatura do mercado".
+  // Liga com ?term=1 e desliga com ?term=0 (fica lembrado neste navegador); sem isso, segue o selo de sempre.
+  const TERM = (() => {
+    try {
+      const v = new URLSearchParams(location.search).get('term');
+      if (v === '1') localStorage.setItem('mm_termometro', '1'); else if (v === '0') localStorage.removeItem('mm_termometro');
+      return localStorage.getItem('mm_termometro') === '1';
+    } catch (e) { return false; }
+  })();
+  const COR_FAIXA = { off2: '#dc2626', off: '#f87171', neu: '#94a3b8', on: '#22c55e', on2: '#16a34a' };
+  // termômetro deitado: bulbo à esquerda, tubo que enche de 0 a 100, com marcas em 20, 40, 60 e 80 (as faixas)
+  function termometro(t, cls) {
+    const cor = COR_FAIXA[cls] || COR_FAIXA.neu, x0 = 13, x1 = 70, w = Math.max(2, (x1 - x0) * Math.min(100, Math.max(0, t)) / 100);
+    return `<svg class="tm-termo" viewBox="0 0 74 18" width="74" height="18" aria-hidden="true">`
+      + `<rect x="9" y="5" width="63" height="8" rx="4" fill="none" stroke="currentColor" stroke-opacity=".45"/>`
+      + `<rect x="${x0}" y="7" width="${w.toFixed(1)}" height="4" rx="2" fill="${cor}"/>`
+      + [20, 40, 60, 80].map((k) => { const x = (x0 + (x1 - x0) * k / 100).toFixed(1); return `<line x1="${x}" x2="${x}" y1="5.5" y2="7" stroke="currentColor" stroke-opacity=".4"/>`; }).join('')
+      + `<circle cx="8" cy="9" r="6" fill="${cor}" stroke="currentColor" stroke-opacity=".45"/><circle cx="6.3" cy="7.3" r="1.6" fill="#fff" fill-opacity=".35"/></svg>`;
+  }
   function badge() {
     if (!ultimo || !Number.isFinite(ultimo.temp)) return '';
     const f = faixa(ultimo.temp);
+    if (TERM) return `${termometro(ultimo.temp, f.cls)}<b class="tm-chip tm-${f.cls}" title="${f.nome}">${ultimo.temp}</b>`;
     return `<b class="tm-chip tm-${f.cls}">${ultimo.temp}</b>`;
   }
   function pintarBotao() { document.querySelectorAll('[data-mm-temp-v]').forEach((el) => { el.innerHTML = badge(); }); }
@@ -153,6 +173,7 @@
   .qb-temp[hidden]{display:none}
   @media (max-width:640px){.qb-temp-t{display:none}.qb-temp{padding:2px 6px}}
   .tm-chip{display:inline-block;min-width:26px;padding:1px 7px;border-radius:999px;font:700 11px/1.5 'JetBrains Mono',monospace;text-align:center;color:#fff}
+  .tm-v{display:inline-flex;align-items:center;gap:6px}.tm-termo{display:block;color:var(--text-2);flex:none}
   .tm-off2{background:#b91c1c}.tm-off{background:#ef4444}.tm-neu{background:#64748b}.tm-on{background:#16a34a}.tm-on2{background:#15803d}
   #temp-modal .modal-content{max-width:820px;width:min(820px,calc(100vw - 32px));max-height:min(88vh,980px);overflow:auto}
   .tm-sub{font-size:12px;color:var(--text-3);margin:-4px 0 16px}
@@ -262,7 +283,7 @@
       b = document.createElement('button');
       b.type = 'button'; b.className = 'qb-temp'; b.setAttribute('data-mm-temp', '');
       b.title = 'Risk-on ou risk-off: termômetro do apetite a risco com as cotações do dia';
-      b.innerHTML = '<span class="qb-temp-t">Temperatura do mercado</span> <span data-mm-temp-v></span>';
+      b.innerHTML = `<span class="qb-temp-t">${TERM ? 'Risk-on / Risk-off' : 'Temperatura do mercado'}</span> <span data-mm-temp-v${TERM ? ' class="tm-v"' : ''}></span>`;
       qb.append(b);
       pintarBotao();
     }
