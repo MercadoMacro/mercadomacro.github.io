@@ -184,3 +184,21 @@ test('fotos próprias das matérias são públicas (sem login), como as imagens 
   assert.ok(re.test('/jornal-img/og/bolsa.jpg'));
   assert.ok(!re.test('/jornal-img/materias/../segredo.jpg'));
 });
+
+test('auditoria: imagem do topo em WebP 800px com JPG 1200px de reserva; foto própria fica como está', async () => {
+  const { imgTopo } = await import('../src/jornal.js');
+  const h = imgTopo('https://mercadomacro.com.br/jornal-img/og/bolsa.jpg');
+  assert.match(h, /src="\/jornal-img\/og\/bolsa\.webp" srcset="\/jornal-img\/og\/bolsa\.webp 800w, \/jornal-img\/og\/bolsa\.jpg 1200w"/);
+  assert.match(h, /fetchpriority="high"/);
+  assert.match(imgTopo('https://mercadomacro.com.br/jornal-img/materias/x.jpg'), /src="\/jornal-img\/materias\/x\.jpg"/);
+  assert.doesNotMatch(imgTopo('https://mercadomacro.com.br/jornal-img/materias/x.jpg'), /webp/);
+});
+
+test('auditoria: convite entra depois do 2º parágrafo de texto, só em matéria com 4 ou mais', async () => {
+  const { comConvite, conviteMeio } = await import('../src/jornal.js');
+  assert.deepEqual(comConvite(['a', '## T', 'b', '[[grafico:0]]', 'c', 'd']), ['a', '## T', 'b', '[[convite]]', '[[grafico:0]]', 'c', 'd']);
+  assert.deepEqual(comConvite(['a', 'b', 'c']), ['a', 'b', 'c']);
+  assert.match(conviteMeio('Juros'), /Curva de juros.*origem=jornal-meio/);
+  assert.match(conviteMeio('Desconhecida'), /Ibovespa, dólar/);
+  assert.match(corpoComLinks(['[[convite]]'], [], 'Cripto'), /<aside class="convite sans"><span><b>Bitcoin/);
+});
