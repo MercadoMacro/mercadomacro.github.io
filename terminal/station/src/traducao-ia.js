@@ -208,6 +208,7 @@ let traduzindo = false;
 // põe as traduções guardadas na lista e, em segundo plano, traduz as que faltam (no máximo 36 por vez)
 export async function aplicarTraducoes(env, ctx, lista) {
   if (!env?.DB || !Array.isArray(lista)) return;
+  for (let i = lista.length - 1; i >= 0; i--) if (lista[i] && semManchete(lista[i].titulo)) lista.splice(i, 1);
   const en = lista.filter((n) => n && n.id && n.titulo && !FONTES_BR.has(n.fonte));
   if (!en.length) return;
   try {
@@ -222,7 +223,7 @@ export async function aplicarTraducoes(env, ctx, lista) {
     for (const n of en) {
       const t = achou.get(n.id);
       // tradução de uma manchete que já mudou (ou antiga, sem a manchete guardada) é refeita
-      const atual = t && t.titulo && t.orig === chaveOrig(n.titulo);
+      const atual = t && t.orig === chaveOrig(n.titulo) && (t.titulo || t.trecho === '-');
       if (t && t.titulo && (atual || !t.orig)) { n.tituloPt = paraBrasil(t.titulo, n.titulo, true); if (t.trecho) n.trechoPt = paraBrasil(t.trecho, n.trecho); }
       if (!atual) faltam.push(n);
     }
@@ -262,6 +263,11 @@ async function traduzirPendentes(env, itens) {
       const tre = r.textos[k * 2 + 1], en = limpaTit(n.titulo);
       if (!tit) return;
       tit = aplicarGlossario(gl, tit, en);
+      if (inventou(en, tit)) { // guarda vazio (trecho '-'), para não tentar de novo a cada rodada
+        st.push(env.DB.prepare("INSERT OR REPLACE INTO traducao_ia (id, titulo, trecho, modelo, ts, orig, orig_txt, suspeita, revisado) VALUES (?, '', '-', ?, ?, ?, ?, 'inventada', 1)")
+          .bind(n.id, modelo, agora, chaveOrig(n.titulo), en.slice(0, 400)));
+        return;
+      }
       const susp = suspeita(en, tit);
       st.push(env.DB.prepare('INSERT OR REPLACE INTO traducao_ia (id, titulo, trecho, modelo, ts, orig, orig_txt, suspeita, revisado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)')
         .bind(n.id, tit.slice(0, 400), (tre || '').slice(0, 600), modelo, agora, chaveOrig(n.titulo), en.slice(0, 400), susp.length ? susp.join(',') : null));
@@ -300,6 +306,23 @@ export function aplicarGlossario(gl, pt, en) {
 
 // números: "49.4" no inglês vira "49,4" no português; "1,0835" (milhar em inglês) vira "1.0835"
 const RE_NUM = /[-+]?\$?\d[\d.,]*%?/g;
+/* 06/12/2026 (auditoria): itens sem manchete de verdade ("- Reuters", "ロイター") faziam a IA inventar uma notícia inteira
+   ("Fed mantém taxa de juros em 5,50%"). Agora esses itens nem entram na lista, e tradução ou revisão que traz número
+   que não está no original, ou fica muito maior que ele, é descartada (o aparelho traduz como antes). */
+const SO_FONTE = /^(reuters|ロイター|路透社?|bloomberg|ap|afp|associated press|cnbc|marketwatch|wsj|financialjuice)( news| notícias)?$/i;
+export function semManchete(t) {
+  const x = String(t || '').replace(/^FinancialJuice:\s*/i, '').replace(/[\s\-–—|:•·.,]+/g, ' ').trim();
+  return !/\p{L}/u.test(x) || SO_FONTE.test(x);
+}
+const digitos = (t) => (String(t || '').match(/\d[\d.,]*/g) || []).map((n) => n.replace(/\D/g, '').replace(/^0+(?=\d)/, ''));
+export function inventou(en, pt) {
+  const t = String(pt || '');
+  if (!t.trim()) return false;
+  if (t.length > String(en || '').length * 2.5 + 30) return true;
+  const base = new Set(digitos(en));
+  // ano acrescentado a uma data ("Dec. 6" vira "6 de dezembro de 2026") não conta como número inventado
+  return digitos(t).some((d) => !/^20[2-3]\d$/.test(d) && !base.has(d) && ![...base].some((b) => b.includes(d) || d.includes(b)));
+}
 export function numeroPt(s) {
   const m = String(s).match(/^([-+]?\$?)([\d.,]*\d)(%?)$/);
   if (!m) return s;
@@ -407,7 +430,7 @@ async function revisarTraducoes0(env) {
     const it = itens[(x.n | 0) - 1];
     if (!it) continue;
     const en = it.orig_txt || it.orig, pt = String(x.pt || '').trim().replace(/\.$/, '');
-    const ok = pt && !suspeita(en, pt).includes('numero') && pt.length < 400;
+    const ok = pt && !semManchete(en) && !inventou(en, pt) && !suspeita(en, pt).includes('numero') && pt.length < 400;
     if (ok && pt !== it.titulo) { mudou++; st.push(env.DB.prepare('UPDATE traducao_ia SET titulo = ?, suspeita = NULL, revisado = 1, modelo = modelo || ? WHERE id = ?').bind(pt, '+' + usado, it.id)); }
     else st.push(env.DB.prepare('UPDATE traducao_ia SET revisado = 1 WHERE id = ?').bind(it.id));
     if (ok && it.orig_txt) { const g = gravarMemoria(env, it.orig_txt, pt, agora); if (g) st.push(g); }
