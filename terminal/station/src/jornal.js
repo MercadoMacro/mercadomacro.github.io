@@ -493,6 +493,8 @@ section.cta-capa b{color:#fff}section.cta-capa div:first-child{max-width:640px}s
 .assin b{color:var(--tinta)}
 .mat .corpo p{font-size:19px;line-height:1.7;margin:0 0 18px}
 .mat .corpo p:first-child::first-letter{font:700 3.3em/.8 'Playfair Display',Georgia,serif;float:left;margin:6px 8px 0 0}
+.convite{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0;padding:12px 14px;background:var(--caixa);border-left:3px solid var(--acento);font-size:14.5px;line-height:1.4}
+.convite a{flex-shrink:0;background:var(--tinta);color:#fff;padding:8px 14px;border-radius:3px;font-weight:700;text-decoration:none}
 .credito{font-size:12px;color:var(--cinza);margin:-10px 0 14px;text-align:right}
 .graf{margin:26px 0;padding:16px 0 12px;border-top:2px solid var(--tinta);border-bottom:1px solid var(--fio)}
 .graf h3{font:700 17px/1.3 Inter,system-ui,sans-serif;margin:0 0 2px}.mat .corpo .graf .gsub{line-height:1.4;font-size:13px;color:var(--cinza);margin:0 0 12px}
@@ -569,10 +571,11 @@ const LINKS_INTERNOS = [
   [/\b(balan[çc]a comercial)\b/i, '/balanca-comercial'],
   [/\b(juros compostos)\b/i, '/calculadora-juros-compostos'],
 ];
-export function corpoComLinks(pars, graficos = []) {
+export function corpoComLinks(pars, graficos = [], secaoConvite = '') {
   const usados = new Set();
   return pars.map((p) => {
     // 29/11/2026: "[[grafico:N]]" sozinho no parágrafo vira o gráfico N da matéria (sem o gráfico, some)
+    if (String(p).trim() === '[[convite]]') return conviteMeio(secaoConvite);
     const g = /^\[\[grafico:(\d+)\]\]$/.exec(String(p).trim());
     if (g) return graficoHtml(graficos[+g[1]]);
     // 27/11/2026: "## Título" vira subtítulo e um bloco de linhas começando com "- " vira lista (ex.: agenda da semana)
@@ -607,6 +610,25 @@ export function graficoHtml(g) {
     return `<li${i.destaque ? ' class="on"' : ''}><span class="gr">${esc(i.rotulo)}</span><span class="gb"><i style="width:${w.toFixed(1)}%"></i></span><b>${num(v, cas)}${esc(un)}</b></li>`;
   }).join('');
   return `<figure class="graf sans" role="img" aria-label="${esc(g.titulo || 'Gráfico')}: ${esc(g.itens.map((i) => `${i.rotulo} ${num(Number(i.v), cas)}${un}`).join('; '))}">${cab}<ul class="gbar" aria-hidden="true">${linhas}</ul>${rodape}</figure>`;
+}
+/* 06/12/2026 (auditoria): convite curto para o terminal depois do 2º parágrafo de texto (o do fim quase ninguém via no celular).
+   O link leva origem=jornal-meio, para o /admin separar os cadastros que vieram dele. */
+const CONVITES = {
+  Mercados: 'Ibovespa, dólar e bolsas do mundo ao vivo', Câmbio: 'Dólar, euro e moedas emergentes ao vivo', Juros: 'Curva de juros, Selic e Focus atualizados',
+  Economia: 'Agenda econômica, Focus e indicadores atualizados', Internacional: 'Bolsas do mundo, Treasuries e notícias traduzidas na hora',
+  Cripto: 'Bitcoin e as principais criptomoedas ao vivo', Commodities: 'Petróleo, minério, ouro e grãos ao vivo', Empresas: 'Cotações e notícias das empresas na hora',
+};
+export function conviteMeio(secao) {
+  const t = CONVITES[secao] || CONVITES.Mercados;
+  return `<aside class="convite sans"><span><b>${esc(t)}</b> no terminal Mercado Macro. Teste grátis por 48 horas.</span><a href="/entrar?origem=jornal-meio">Testar grátis</a></aside>`;
+}
+export function comConvite(pars) {
+  const out = [], lista = Array.isArray(pars) ? pars : [];
+  const texto = (p) => !/^(##\s|\[\[)/.test(String(p).trim()) && !/^[-•]\s/.test(String(p).trim());
+  if (lista.filter(texto).length < 4) return lista;
+  let n = 0, feito = false;
+  for (const p of lista) { out.push(p); if (!feito && texto(p) && ++n === 2) { out.push('[[convite]]'); feito = true; } }
+  return out;
 }
 const num = (v, c) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
 const varp = (ch) => (ch == null ? '' : `<span class="${ch >= 0 ? 'up' : 'dn'}">${ch > 0 ? '+' : ''}${num(ch, 2)}%</span>`);
@@ -653,6 +675,14 @@ const IMG_ASSUNTO = [
   [/fus[ãa]o|aquisi[çc][ãa]o|balan[çc]o|lucro|resultado|\bceo\b|empresa/i, 'reuniao'],
   [/eua|trump|tarifa|wall street|nova york|\bny\b|s&p|nasdaq|europa/i, 'wallstreet']];
 const IMG_SECAO = { Mercados: 'bolsa', Economia: 'brasilia', Juros: 'brasilia', 'Câmbio': 'cambio', Empresas: 'reuniao', Internacional: 'wallstreet', Cripto: 'cripto', Commodities: 'petroleo2' };
+/* 06/12/2026 (auditoria): na página a imagem do topo vem em WebP de 800px (cerca de 60% mais leve);
+   a JPG de 1200px fica para telas de alta densidade e para a prévia do WhatsApp e das redes (og:image). */
+export function imgTopo(imagem, alta = true) {
+  const jpg = String(imagem || '').replace(SITE, '');
+  const og = /^\/jornal-img\/og\/[a-z0-9-]+\.jpg$/.test(jpg);
+  const fonte = og ? `src="${jpg.replace(/\.jpg$/, '.webp')}" srcset="${jpg.replace(/\.jpg$/, '.webp')} 800w, ${jpg} 1200w" sizes="(max-width: 820px) 100vw, 780px"` : `src="${jpg}"`;
+  return `<img class="foto" ${fonte} alt="" width="1200" height="630" decoding="async"${alta ? ' fetchpriority="high"' : ' loading="lazy"'}>`;
+}
 export function imagemMateria(m) {
   // 01/12/2026: foto própria da matéria tem prioridade (só arquivos do próprio site, em /jornal-img/materias/)
   if (m.foto && /^\/jornal-img\/materias\/[a-z0-9-]+\.(jpg|webp|png)$/.test(m.foto)) return `${SITE}${m.foto}`;
@@ -737,9 +767,9 @@ export function paginaMateria(m, previa = false, outras = []) {
     publisher: { '@type': 'NewsMediaOrganization', name: 'Mercado Macro', url: SITE, publishingPrinciples: `${SITE}/jornal/sobre`, logo: { '@type': 'ImageObject', url: `${SITE}/logo-mercado-macro.png` } } };
   const corpo = `<article class="mat">${previa ? '<div class="previa">Prévia: esta matéria ainda não foi publicada.</div>' : ''}
 <p class="kick">${esc(etiqueta(m))}${m.tipo === 'tema' ? '' : ` · ${esc(m.secao)}`}</p><h1>${esc(tituloLimpo(m.titulo))}</h1><p class="lf">${esc(m.linha_fina)}</p>${seloImpacto(m)}${m.pontos ? `<div class="pontos sans"><p class="pk">Em 3 pontos</p><ol>${m.pontos.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>` : ''}${m.dados && m.dados.abertura ? panoramaHtml(m.dados) : ''}
-<img class="foto" src="${imagem.replace(SITE, '')}" alt="" width="1200" height="630" decoding="async" fetchpriority="high">${m.foto && m.foto_credito ? `<p class="credito sans">Foto: ${esc(m.foto_credito)}</p>` : ''}
+${imgTopo(imagem)}${m.foto && m.foto_credito ? `<p class="credito sans">Foto: ${esc(m.foto_credito)}</p>` : ''}
 <p class="assin">Por <b>Redação Mercado Macro</b> · ${esc(dataCurta(quando))}${mudou ? ` · atualizado ${esc(dataCurta(mudou))}` : ''} · ${minutosLeitura(m)} min de leitura<br>Texto produzido com apoio de inteligência artificial a partir dos dados do terminal e de notícias de vários veículos, e revisado antes de publicar. <a href="/jornal/sobre">Como fazemos</a></p>
-<div class="corpo">${corpoComLinks(m.corpo, m.graficos)}</div>
+<div class="corpo">${corpoComLinks(comConvite(m.corpo), m.graficos, m.secao)}</div>
 ${m.dados && m.dados.abertura ? '' : quadroHtml(m.dados)}
 ${m.fontes.length ? `<section class="fontes"><h2>Fontes</h2><ul>${m.fontes.map((f) => `<li>${esc(f.f)}: <a href="${esc(f.link)}" rel="noopener nofollow" target="_blank">${esc(f.t)}</a></li>`).join('')}</ul></section>` : ''}
 <div class="part"><a href="https://wa.me/?text=${enc(m.titulo + ' ' + url)}" target="_blank" rel="noopener">Compartilhar no WhatsApp</a><a href="https://t.me/share/url?url=${enc(url)}&amp;text=${enc(m.titulo)}" target="_blank" rel="noopener">Telegram</a><a href="https://twitter.com/intent/tweet?url=${enc(url)}&amp;text=${enc(m.titulo)}" target="_blank" rel="noopener">X</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}" target="_blank" rel="noopener">LinkedIn</a></div>
@@ -782,7 +812,7 @@ export function graficoPregao(serie, nome = 'Ibovespa') {
 }
 function capaNova(l, sec, pregaoGraf) {
   const visual = (l.tipo === 'abertura' || l.tipo === 'fechamento') && pregaoGraf ? pregaoGraf
-    : `<a href="/jornal/${l.slug}" tabindex="-1" aria-hidden="true"><img class="foto" src="${imagemMateria(l).replace(SITE, '')}" alt="" width="1200" height="630" decoding="async" fetchpriority="high"></a>`;
+    : `<a href="/jornal/${l.slug}" tabindex="-1" aria-hidden="true">${imgTopo(imagemMateria(l))}</a>`;
   const pts = tresPontos(l);
   return `<p class="kick">${esc(etiqueta(l))}</p><h2><a href="/jornal/${l.slug}">${esc(tituloLimpo(l.titulo))}</a></h2><p class="lf">${esc(l.linha_fina)}</p>${seloImpacto(l)}
 ${visual}
@@ -834,7 +864,7 @@ export async function paginaJornal(req, env, p, agendaFn = null, pregaoFn = null
       if (nova && pregaoFn && (l.tipo === 'abertura' || l.tipo === 'fechamento')) { try { pregaoGraf = graficoPregao(await pregaoFn()); } catch (e) { pregaoGraf = ''; } }
       const grade = ms.filter((m) => !usados.has(m.slug)).slice(0, 24);
       const editorias = nova ? `<nav class="editorias sans" aria-label="Editorias"><a href="/jornal" class="on">Capa</a><a href="/jornal?secao=Mercados">Mercados</a><a href="/jornal?secao=Empresas">Empresas</a><a href="/jornal?secao=Internacional">Internacional</a><a href="/jornal?secao=Juros">Juros</a><a href="/jornal?secao=Commodities">Commodities</a></nav>` : '';
-      corpo = `${editorias}<section class="capa${nova ? ' nova' : ''}"><div class="lead">${nova ? capaNova(l, sec, pregaoGraf) : `<a href="/jornal/${l.slug}" tabindex="-1" aria-hidden="true"><img class="foto" src="${imagemMateria(l).replace(SITE, '')}" alt="" width="1200" height="630" decoding="async" fetchpriority="high"></a><p class="kick">${esc(etiqueta(l))}</p><h2><a href="/jornal/${l.slug}">${esc(tituloLimpo(l.titulo))}</a></h2><p class="lf">${esc(l.linha_fina)}</p>${seloImpacto(l)}<p>${esc(l.corpo[0] || '')}</p><a class="ler" href="/jornal/${l.slug}">Ler matéria completa <span aria-hidden="true">→</span></a><span class="hora">Por Redação Mercado Macro · ${esc(dataCurta(l.publicado))} · ${minutosLeitura(l)} min de leitura</span>`}</div>
+      corpo = `${editorias}<section class="capa${nova ? ' nova' : ''}"><div class="lead">${nova ? capaNova(l, sec, pregaoGraf) : `<a href="/jornal/${l.slug}" tabindex="-1" aria-hidden="true">${imgTopo(imagemMateria(l))}</a><p class="kick">${esc(etiqueta(l))}</p><h2><a href="/jornal/${l.slug}">${esc(tituloLimpo(l.titulo))}</a></h2><p class="lf">${esc(l.linha_fina)}</p>${seloImpacto(l)}<p>${esc(l.corpo[0] || '')}</p><a class="ler" href="/jornal/${l.slug}">Ler matéria completa <span aria-hidden="true">→</span></a><span class="hora">Por Redação Mercado Macro · ${esc(dataCurta(l.publicado))} · ${minutosLeitura(l)} min de leitura</span>`}</div>
 <aside class="lado">${fech ? blocoTermometro(termometro(fech.d, ant), fech.dia) : ''}
 ${pregao.length ? `<h3>Pregão de ${diaL.slice(8, 10)}/${diaL.slice(5, 7)}</h3><ul class="pregao">${pregao.map((m) => `<li><span class="tag">${esc(TIPOS[m.tipo] || m.tipo)}</span><a href="/jornal/${m.slug}">${esc(tituloLimpo(m.titulo))}</a><span class="hora">${esc(horaCapa(m.publicado))}</span></li>`).join('')}</ul>` : ''}
 ${blocoAgenda(agenda)}
