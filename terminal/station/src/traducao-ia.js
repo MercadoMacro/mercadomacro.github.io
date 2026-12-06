@@ -208,7 +208,7 @@ let traduzindo = false;
 // põe as traduções guardadas na lista e, em segundo plano, traduz as que faltam (no máximo 36 por vez)
 export async function aplicarTraducoes(env, ctx, lista) {
   if (!env?.DB || !Array.isArray(lista)) return;
-  for (let i = lista.length - 1; i >= 0; i--) if (lista[i] && semManchete(lista[i].titulo)) lista.splice(i, 1);
+  for (let i = lista.length - 1; i >= 0; i--) if (lista[i] && (semManchete(lista[i].titulo) || (!FONTES_BR.has(lista[i].fonte) && ehEsporte(lista[i].titulo)))) lista.splice(i, 1);
   const en = lista.filter((n) => n && n.id && n.titulo && !FONTES_BR.has(n.fonte));
   if (!en.length) return;
   try {
@@ -313,6 +313,19 @@ const SO_FONTE = /^(reuters|ロイター|路透社?|bloomberg|ap|afp|associated 
 export function semManchete(t) {
   const x = String(t || '').replace(/^FinancialJuice:\s*/i, '').replace(/[\s\-–—|:•·.,]+/g, ' ').trim();
   return !/\p{L}/u.test(x) || SO_FONTE.test(x);
+}
+/* 06/12/2026 (auditoria): notícias de esporte (NBA, NHL, futebol inglês, basquete universitário...) chegavam pela Reuters e
+   pelo Google News, gastavam cota de tradução e não interessam ao terminal. Saem da lista. Regra conservadora: só com
+   marca clara de esporte e sem nenhuma palavra de mercado ("Dow snaps win streak", "AI rout" continuam). */
+const ESP_FORTE = /\b(NBA|NHL|NFL|MLB|MLS|NWSL|WNBA|NCAA|Super Bowl|World Cup|FIFA|UEFA|Premier League|Champions League|Europa League|Bundesliga|La Liga|German Cup|FA Cup|Big Ten|Big 12|Big East|SEC title|CFP|Heisman|Formula One|Grand Prix|F1|Tour de France|Tour of Flanders|Olympics?|cricket|Big Bash|rugby|Six Nations|Wimbledon|ATP|WTA|PGA|LPGA|UFC|BWF|hat-trick|triple-double|3-pointer|shootout goal|OT goal|win streak|winning streak|winning ways|head coach|coach|out for season|roundup|relegation|quarterback|touchdown|playoffs?|Man United|Manchester City|Manchester United|Chelsea|Liverpool|Arsenal|Tottenham|Real Madrid|Barcelona|Bayern|Dortmund|Juventus|PSG)\b/i;
+const ESP_SIGLA = /\b(QB|WR|RB)\b|\bTD\b(?! (Securities|Bank|Cowen))|^(No\.|Top 25)\s?\d*|\bNo\. \d{1,2} [A-Z]|\bvs\.? .+: (First|Second) Half|\b(wins?|victory) over\b|\brout(s|ed)?\b|\((foot|knee|ankle|elbow|shoulder|hamstring|illness|back|groin|concussion|wrist|hip)\)|\b(innings|wickets?|(first|second|third|fourth|fifth) test|day (one|two|three|four|five) of)\b|\b\d{1,3}-\d{1,3}\b.*\b(win|rout|crush|victory|draw|beat|past|over)\b|\b(win|past|over|beat)\b.*\b\d{1,3}-\d{1,3}\b/;
+const TIMES = /\b(Flames|Red Wings|Devils|Sharks|Hawks|Knicks|Avs|Avalanche|Bruins|Wild|Ducks|Knights|Jazz|Warriors|Clippers|Suns|Pacers|Pistons|Grizzlies|Magic|Mavericks|Penguins|Blues|Lakers|Pelicans|Nets|Thunder|Mammoth|Jets|Chiefs|Rams|Wizards|Senators|Kraken|Blazers|Cavs|Cavaliers|Celtics|Raptors|Rockets|Spurs|Timberwolves|76ers|Hornets|Bucks|Nuggets|Oilers|Canucks|Canadiens|Maple Leafs|Hurricanes|Capitals|Islanders|Flyers|Predators|Blackhawks|Sabres|Packers|Cowboys|Patriots|Steelers|Ravens|49ers|Seahawks|Broncos|Raiders|Chargers|Dolphins|Bengals|Browns|Colts|Jaguars|Titans|Vikings|Falcons|Buccaneers|Commanders)\b/;
+const JOGO = /\b(past|over|top|tops|edge|edges|beat|beats|face|faces|vs\.?|against|clash|snap|snaps|extend|extends|win|wins|rally|rallies|sneak|lead|leads|defeat|defeats|blast|host|hosts|battle|visit|visits)\b/i;
+const MERCADO = /(\$|€|£|%|\b(stocks?|shares?|equit\w*|earnings|revenue|sales|profits?|brand|markets?|investors?|traders?|index|indices|Nasdaq|Dow|S&P|FTSE|Ibovespa|bonds?|yields?|Treasur\w*|dollar|euro|yen|yuan|pound|rupee|peso|gold|silver|oil|crude|gas|bitcoin|crypto|AI|tech|chips?|banks?|Fed|ECB|BoE|BoJ|RBI|central|rates?|inflation|tariffs?|GDP|economy|IPO|valuation|deal|billion|million|sponsor\w*|broadcast\w*|rights|automaker|company|producer|exporter)\b)/i;
+export function ehEsporte(t) {
+  const x = String(t || '').replace(/^FinancialJuice:\s*/i, '');
+  if (MERCADO.test(x)) return false;
+  return ESP_FORTE.test(x) || ESP_SIGLA.test(x) || (TIMES.test(x) && JOGO.test(x));
 }
 const digitos = (t) => (String(t || '').match(/\d[\d.,]*/g) || []).map((n) => n.replace(/\D/g, '').replace(/^0+(?=\d)/, ''));
 export function inventou(en, pt) {

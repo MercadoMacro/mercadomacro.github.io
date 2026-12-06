@@ -26,3 +26,17 @@ test('traduções normais passam', () => {
   ];
   for (const [en, pt] of ok) assert.ok(!inventou(en, pt), pt);
 });
+
+test('notícias de esporte saem da lista; manchetes de mercado com palavras parecidas ficam', async () => {
+  const { ehEsporte } = await import('../src/traducao-ia.js');
+  const sim = ['NBA roundup: Clippers take down Suns to end 7-game skid', 'Cayden Boozer’s career game propels No. 13 Duke past No. 3 Florida',
+    'Frankfurt crush Dortmund 5-2 in German Cup thanks to Ebnoutalib hat-trick', 'Kenneth Walker III’s 4th-quarter TD propels Chiefs past Rams',
+    'Pistons grind out win over Grizzlies, keep hot stretch going', 'Pacers G Quenton Jackson (foot) to miss 10-12 weeks', 'Aston Villa vs Crystal Palace: Second Half Winner',
+    'India 206-8 in reply to New Zealand\'s 356 at lunch on day three of second test', 'Probably my best year in F1, says Norris despite losing number one'];
+  const nao = ['Dow Jones Industrial Average snaps win streak on AI encryption scare', 'Gold Holds Gain as AI-Driven Crypto Rout Revives Haven demand',
+    'WTI Price Forecast: Bulls have the upper hand above $85.00 confluence resistance break', 'Mexico: Banxico to hold in December – TD Securities',
+    'Modi Wins Key Vote on Parliament Expansion', 'Yen’s Weakness Past 160 Fuels Intervention, Rate-Hike Bets', 'Auto & Transport Roundup: Market Talk',
+    'China to showcase stealth jets, robot soldiers at its biggest air show', 'Japanese Yen weakens against US Dollar as latter rallies further ahead of NFP release'];
+  for (const t of sim) assert.ok(ehEsporte(t), t);
+  for (const t of nao) assert.ok(!ehEsporte(t), t);
+});
