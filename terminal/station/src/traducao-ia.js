@@ -4,7 +4,10 @@
    servidor para de traduzir até a meia-noite UTC e o aparelho de cada pessoa traduz como antes (Google).
    O gasto é estimado pelo tamanho do texto (a IA não devolve a conta): ~4 letras por pedaço de texto em inglês. */
 
-export const LIMITE_DIA = 9000;
+// 06/12/2026: teto subiu de 9.000 para 20.000 para usar o GPT-OSS 120B (melhor tradução da comparação do /admin).
+// A cota grátis da Cloudflare é 10.000 por dia; o que passar é cobrado (US$ 0,011 a cada 1.000), no máximo ≈ US$ 3,30 por mês.
+export const LIMITE_DIA = 20000;
+export const COTA_GRATIS = 10000;
 // modelos e quanto cada um gasta, em neurônios por milhão de pedaços de texto (tabela de preços da Cloudflare, 29/11/2026)
 export const MODELOS = {
   m2m: { id: '@cf/meta/m2m100-1.2b', ent: 31050, sai: 31050, nome: 'M2M100 (tradutor simples)' },
@@ -194,6 +197,7 @@ function semCaixaAlta(t, original) {
 export function paraBrasil(pt, original = '', titulo = false) {
   let t = String(pt || '');
   if (!t) return t;
+  t = t.replace(/[\u2010\u2011\u2012]/g, '-').replace(/\u00a0/g, ' '); // hífens e espaços "especiais" que o GPT-OSS usa
   for (const [re, para] of PT_BR_RE) t = t.replace(re, (m) => igualCaixa(m, para));
   if (titulo) t = semCaixaAlta(t, original);
   t = t.replace(/(?<![\p{L}])económic/giu, (m) => igualCaixa(m, 'econômic'));
