@@ -69,7 +69,11 @@ export function corrigirComOficial(dados, dia, oficiais) {
     const i = serie.findIndex((x) => x && x[0] === dia);
     if (i < 1 || c.dia !== dia) continue;
     const v = Number(serie[i][1]), ant = Number(serie[i - 1][1]);
-    if (!isFinite(v) || !isFinite(ant) || !ant || Math.abs(v - c.v) / v < 0.0005) continue;
+    if (k === 'ibov') {
+      // A série oficial prevalece mesmo quando a diferença é menor que a tolerância.
+      if (!Number.isFinite(v) || !Number.isFinite(ant) || v <= 0 || ant <= 0) continue;
+      if (Number(c.v) === v && Number(c.a) === ant) continue;
+    } else if (!isFinite(v) || !isFinite(ant) || !ant || Math.abs(v - c.v) / v < 0.0005) continue;
     cards[k] = { ...c, v, a: ant, ch: (v / ant - 1) * 100, corrigido: true };
     mudou = true;
   }
