@@ -3959,10 +3959,10 @@ const JS_ADMIN = `(function(){
       var pct = Math.min(100, Math.round(j.neuronios / j.limite * 100));
       var sb = document.querySelector('[data-selo="ia"]');
       if (sb) { sb.className = 'selo ' + (j.neuronios >= j.limite ? 'off' : 'ok'); sb.textContent = j.neuronios >= j.limite ? 'Limite do dia atingido' : 'Ligada'; }
-      el.innerHTML = '<p class="d" style="margin:0 0 10px">As notícias em inglês são traduzidas uma vez no servidor e todo assinante já recebe em português. Limite: <b>' + j.limite.toLocaleString('pt-BR') + '</b> neurônios por dia (a cota grátis do plano é 10.000); passou disso, o aparelho de cada pessoa traduz como antes.</p>'
+      el.innerHTML = '<p class="d" style="margin:0 0 10px">As notícias em inglês são traduzidas uma vez no servidor e todo assinante já recebe em português. Limite: <b>' + j.limite.toLocaleString('pt-BR') + '</b> neurônios por dia. Até 10.000 é grátis; acima disso a Cloudflare cobra US$ 0,011 a cada 1.000 (no teto, ≈ US$ 0,11 por dia). Passou do limite, o aparelho de cada pessoa traduz como antes.</p>'
         + '<div style="height:8px;border-radius:5px;background:var(--surface-2);overflow:hidden;margin:0 0 6px"><i style="display:block;height:100%;width:' + pct + '%;background:' + (pct >= 90 ? 'var(--erro,#ef4444)' : 'var(--accent)') + '"></i></div>'
         + '<p style="margin:0 0 4px">Hoje: <b>' + j.neuronios.toLocaleString('pt-BR') + '</b> de ' + j.limite.toLocaleString('pt-BR') + ' neurônios (' + pct + '%) · <b>' + j.itens + '</b> notícias traduzidas</p>'
-        + (j.semana ? '<p class="d" style="margin:0">Últimos 7 dias: ' + Number(j.semana.neuronios).toLocaleString('pt-BR') + ' neurônios, ' + j.semana.itens + ' notícias. Guardadas agora: ' + j.guardadas + '. Custo extra: R$ 0 enquanto ficar dentro da cota.</p>' : '');
+        + (j.semana ? '<p class="d" style="margin:0">Últimos 7 dias: ' + Number(j.semana.neuronios).toLocaleString('pt-BR') + ' neurônios, ' + j.semana.itens + ' notícias. Guardadas agora: ' + j.guardadas + '. Custo extra de hoje: ' + (j.neuronios > 10000 ? '≈ US$ ' + ((j.neuronios - 10000) * 0.011 / 1000).toFixed(3) : 'nenhum (dentro dos 10.000 grátis)') + '.</p>' : '');
     }).catch(function(){ el.innerHTML = '<p class="vazio">Não foi possível carregar.</p>'; });
   }
   iaAdm();
