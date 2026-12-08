@@ -199,6 +199,7 @@
       </section>
       <section class="aj-sec">
         <h3>Jeito da Jade</h3>
+        ${window.MMJadeMenu ? sw('jadeFlutuante', P.jadeFlutuante === true, 'Mostrar a Jade flutuante no canto da tela (sem isso, ela fica em Assistente, no menu)') : ''}
         <div class="aj-row"><span>Jeito</span><select data-str="roboModo" aria-label="Jeito da Jade">${[['', 'Normal'], ['discreta', 'Discreta']].map(([v, l]) => `<option value="${v}" ${(P.roboModo || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <p class="aj-note">${(P.roboModo || '') === 'discreta' ? 'Discreta: fica quieta e só dá os avisos.' : 'Normal: se mexe, mostra cotações e dá dicas.'}</p>
         <div class="aj-row"><span>Tamanho</span><select data-str="roboTam" aria-label="Tamanho da Jade">${[['p', 'Pequeno'], ['m', 'Normal'], ['g', 'Grande'], ['gg', 'Muito grande']].map(([v, l]) => `<option value="${v}" ${(P.roboTam || 'm') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -521,6 +522,7 @@
       if (k === 'ticker') P.ticker = P.ticker === 'off' ? 'on' : 'off';
       if (k === 'frasesTopo') { P.frasesTopo = P.frasesTopo === 'on' ? 'off' : 'on'; save(); window.__frasesSync?.(); }
       if (k === 'live') document.getElementById('live-toggle')?.click();
+      if (k === 'jadeFlutuante') { P.jadeFlutuante = P.jadeFlutuante !== true; save(); window.MMJadeMenu?.sync(); }
       if (k === 'roboBomDia' || k === 'roboOi' || k === 'roboDicas' || k === 'roboQuiz' || k === 'roboRadar') P[k] = P[k] === false;
       if (k === 'roboNotif') {
         if (P.roboNotif === true) P.roboNotif = false;
