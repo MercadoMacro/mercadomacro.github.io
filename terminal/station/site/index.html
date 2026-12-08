@@ -298,8 +298,8 @@
     </div>
 
     <div class="market-note">
-      <strong><i class="fas fa-info-circle"></i> Nota:</strong> Cotações via Yahoo Finance (delay de 15min), Banco Central, AwesomeAPI e FRED. Minério de ferro via Investing (SGX) ou Sina (Dalian).
-      Com a <strong>Atualização automática</strong> ligada, as cotações são buscadas de novo a cada 5 minutos no pregão (15 minutos fora dele). Desligada, usa o último snapshot salvo. Só os cards com o selo <strong>tempo real</strong> (câmbio pela Deriv, dólar, VIX e futuros pela Capital.com, cripto pela Binance) recebem o preço continuamente.</div>
+      <strong><i class="fas fa-info-circle"></i> Nota:</strong> Dados do Banco Central e do FRED; cotações de provedores de mercado, que podem ter atraso.
+      Com a <strong>Atualização automática</strong> ligada, as cotações são buscadas de novo a cada 5 minutos no pregão (15 minutos fora dele). Desligada, usa o último snapshot salvo. Só os cards com o selo <strong>tempo real</strong> recebem o preço continuamente.</div>
   </div>
 </div>
 
@@ -677,16 +677,9 @@
   <div class="sf-row">
     <span class="sf-k">Fontes</span>
     <span class="sf-src">
-      <a href="https://finance.yahoo.com" target="_blank" rel="noopener">Yahoo Finance</a> (cotações, podem ter atraso) ·
-      <a href="https://www.tradingview.com" target="_blank" rel="noopener">TradingView</a> (gráficos e mapa de calor) ·
-      <a href="https://www.bcb.gov.br/estatisticas" target="_blank" rel="noopener">Banco Central do Brasil</a> (SGS e Boletim Focus) ·
-      <a href="https://www.ibge.gov.br" target="_blank" rel="noopener">IBGE</a> ·
-      <a href="https://www.tesourodireto.com.br" target="_blank" rel="noopener">Tesouro Direto</a> ·
-      <a href="https://dados.cvm.gov.br" target="_blank" rel="noopener">CVM Dados Abertos</a> (balanços, licença ODbL) ·
-      <a href="https://fred.stlouisfed.org" target="_blank" rel="noopener">FRED</a> ·
-      <a href="https://www.investing.com" target="_blank" rel="noopener">Investing.com</a> (agenda e CDS) ·
-      <a href="https://www.forexfactory.com" target="_blank" rel="noopener">Forex Factory</a> (agenda, reserva) ·
-      notícias com link para o veículo de origem
+      <!-- 08/12/2026 (Dante): menos detalhe sobre de onde vêm as cotações. Ficam só as fontes públicas que pedem crédito
+           (CVM com a licença ODbL; o aviso do FRED logo abaixo é exigido pelos termos de uso dele) -->
+      Dados públicos do <a href="https://www.bcb.gov.br/estatisticas" target="_blank" rel="noopener">Banco Central</a>, do <a href="https://www.ibge.gov.br" target="_blank" rel="noopener">IBGE</a>, do <a href="https://www.tesourodireto.com.br" target="_blank" rel="noopener">Tesouro Direto</a>, da <a href="https://dados.cvm.gov.br" target="_blank" rel="noopener">CVM</a> (balanços, licença ODbL) e do <a href="https://fred.stlouisfed.org" target="_blank" rel="noopener">FRED</a>, e cotações de provedores de mercado, que podem ter atraso. Notícias com link para o veículo de origem.
     </span>
   </div>
   <div class="sf-row sf-fred">
@@ -799,7 +792,7 @@
 <script src="mesa2.js?v=17"></script>
 <script src="mesa3.js?v=5"></script>
 <script src="mesa-vinculo.js?v=6"></script>
-<script src="ajustes.js?v=57"></script>
+<script src="ajustes.js?v=58"></script>
 <script src="watchlists-core.js?v=4"></script>
 <script src="watchlists-store.js?v=4"></script>
 <script src="watchlists-ui.js?v=5"></script>
