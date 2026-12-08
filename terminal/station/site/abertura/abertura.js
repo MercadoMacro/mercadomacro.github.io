@@ -28,6 +28,10 @@
   };
   const NOME = { spf: 'S&P 500', nqf: 'Nasdaq', dowf: 'Dow Jones', stoxx: 'Euro Stoxx 50', dax: 'DAX', ftse: 'FTSE 100', nikkei: 'Nikkei', hsi: 'Hang Seng', xangai: 'Xangai' };
 
+  // 08/12/2026 (Dante): no celular a prévia de 540 px ficava cortada; ela encolhe para caber na tela
+  // (só a visualização: na hora de gerar a imagem volta ao tamanho real)
+  const encaixar = () => { if (document.body.classList.contains('robo')) return; const z = Math.min(1, (innerWidth - 24) / 540); document.querySelectorAll('.pg').forEach((p) => { p.style.zoom = z < 1 ? String(z) : ''; }); };
+  addEventListener('resize', encaixar);
   function desenha(d) {
     const dt = new Date(d.data + 'T12:00:00Z');
     const c = d.cards;
@@ -110,6 +114,7 @@
     const v = corpo && corpo.querySelector('.pano .visao');
     for (let f = 14; v && sobra() < 0 && f >= 12; f -= 0.5) v.style.fontSize = f + 'px';
     const ul = corpo && corpo.querySelector('.pano .nots'); if (ul && !ul.children.length) ul.remove();
+    encaixar();
   }
 
   function msg(t, erro) { const m = $('f-msg'); m.textContent = t || ''; m.className = erro ? 'erro' : ''; }
@@ -126,7 +131,9 @@
   }
   async function imagem(id) {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    const cv = await window.html2canvas($(id), { scale: 2, backgroundColor: term() ? '#05070a' : '#fffaf2', useCORS: true, logging: false });
+    const el = $(id), z = el.style.zoom; el.style.zoom = '';
+    const cv = await window.html2canvas(el, { scale: 2, backgroundColor: term() ? '#05070a' : '#fffaf2', useCORS: true, logging: false });
+    el.style.zoom = z;
     return new Promise((res) => cv.toBlob(res, 'image/png'));
   }
   const imagens = async () => [await imagem('pg1'), await imagem('pg2')];

@@ -21,6 +21,10 @@
     brent: (v) => 'US$ ' + br(v, 2), ouro: (v) => 'US$ ' + br(v, 0), btc: (v) => 'US$ ' + br(v, 0),
   };
 
+  // 08/12/2026 (Dante): no celular a prévia de 540 px ficava cortada; ela encolhe para caber na tela
+  // (só a visualização: na hora de gerar a imagem volta ao tamanho real)
+  const encaixar = () => { if (document.body.classList.contains('robo')) return; const z = Math.min(1, (innerWidth - 24) / 540); document.querySelectorAll('#card').forEach((p) => { p.style.zoom = z < 1 ? String(z) : ''; }); };
+  addEventListener('resize', encaixar);
   function desenha(d) {
     const dt = new Date(d.data + 'T12:00:00Z');
     const c = d.cards;
@@ -65,6 +69,7 @@
           <tr><td colspan="2" class="nota-b3">A B3 divulga com cerca de 2 pregões de atraso</td></tr></table></div>
       </div>
       <div class="rod"><div class="rod-m"><img src="/logo-mercado-macro.png" alt="Mercado Macro" crossorigin="anonymous"><b>mercadomacro.com.br</b></div><span>Altas e baixas entre as 45 maiores ações do Ibovespa.<br>Fontes: Yahoo Finance, Banco Central, Tesouro Direto, B3 e os veículos citados.</span></div>`;
+    encaixar();
   }
 
   async function carrega() {
@@ -82,7 +87,9 @@
 
   async function imagem() {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    const cv = await window.html2canvas($('card'), { scale: 2, backgroundColor: '#04070d', useCORS: true, logging: false });
+    const el = $('card'), z = el.style.zoom; el.style.zoom = '';
+    const cv = await window.html2canvas(el, { scale: 2, backgroundColor: '#04070d', useCORS: true, logging: false });
+    el.style.zoom = z;
     return new Promise((res) => cv.toBlob(res, 'image/png'));
   }
   const nome = () => 'fechamento-' + (dados ? dados.data : 'mercado') + '.png';
