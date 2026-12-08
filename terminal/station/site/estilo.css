@@ -3558,3 +3558,11 @@ body.light.has-side.side-collapsed .side-brand .sb-marca.sb-claro { display:bloc
 /* 19/11/2026: no tema claro, o nome da fonte com cor muito clara (WSJ Markets em cinza-claro) sumia no fundo branco,
    principalmente no leitor de notícias; escurece só no claro (no Terminal claro já havia a mesma correção) */
 body.light :is(.nc-source, .nw4-fonte) { filter: brightness(.55) saturate(1.4); }
+/* Mesa: "Fontes e metodologia" recolhido (08/12/2026) */
+#mesa-root .ms-meta { margin:10px 2px 0; }
+#mesa-root .ms-meta > summary { display:inline-flex; align-items:center; gap:6px; list-style:none; cursor:pointer; font-size:11px; letter-spacing:.04em; color:var(--text-3); user-select:none; }
+#mesa-root .ms-meta > summary::-webkit-details-marker { display:none; }
+#mesa-root .ms-meta > summary:hover { color:var(--text-2); }
+#mesa-root .ms-meta[open] > summary { color:var(--text-2); }
+#mesa-root .ms-meta > p { margin:8px 0 0; max-width:980px; font-size:11.5px; line-height:1.55; color:var(--text-3); }
+#mesa-root .ms-meta > p b { color:var(--text-2); font-weight:600; }
