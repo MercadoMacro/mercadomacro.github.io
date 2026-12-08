@@ -369,7 +369,7 @@
       <div class="opt-grid">
         <section class="ana-card opt-lib">
           <div class="opt-h"><h3>Estratégias</h3><span>${STRATS.length} prontas · clique para montar</span></div>
-          ${groups.map(([b, lbl]) => `<div class="opt-lib-g"><div class="opt-lib-t">${lbl}</div><div class="opt-chips">${STRATS.filter((x) => x.bias === b).map((x) => `<button class="opt-chip${x.id === st.preset ? ' on' : ''}" data-preset="${x.id}" title="${esc(x.quando)}">${esc(x.nome)}<i class="lv lv${x.nivel}" title="Nível ${x.nivel} de 3"></i></button>`).join('')}</div></div>`).join('')}
+          ${groups.map(([b, lbl]) => `<div class="opt-lib-g"><div class="opt-lib-t">${lbl}</div><div class="opt-chips">${STRATS.filter((x) => x.bias === b).map((x) => `<button class="opt-chip${x.id === st.preset ? ' on' : ''}" data-preset="${x.id}" title="${esc(x.quando)}">${esc(x.nome)}<i class="opt-nv opt-nv${x.nivel}" title="Nível ${x.nivel} de 3"></i></button>`).join('')}</div></div>`).join('')}
         </section>
         <div class="opt-col"><section class="ana-card opt-legs">
           <div class="opt-h"><h3>${s ? esc(s.nome) : 'Estratégia personalizada'}</h3>${s ? `<span class="opt-bias ${BIAS[s.bias][1]}">${BIAS[s.bias][0]}</span>` : ''}
@@ -851,7 +851,7 @@
         <div class="opt-h"><h3>Trilha do trader de opções</h3><span>${lidos} de ${total} tópicos marcados como entendidos</span></div>
         <div class="opt-prog"><i style="width:${(lidos / total * 100).toFixed(0)}%"></i></div>
         <div class="opt-mods">${TRILHA.map((m, mi) => `
-          <div class="opt-mod"><div class="opt-mod-h"><b>${mi + 1}. ${m.t}</b><span class="lv lv${m.n}"></span><span>${m.itens.filter((_, ii) => quiz.read[mi + '.' + ii]).length}/${m.itens.length}</span></div>
+          <div class="opt-mod"><div class="opt-mod-h"><b>${mi + 1}. ${m.t}</b><span class="opt-nv opt-nv${m.n}"></span><span>${m.itens.filter((_, ii) => quiz.read[mi + '.' + ii]).length}/${m.itens.length}</span></div>
           ${m.itens.map(([h, tx], ii) => { const k = mi + '.' + ii; return `<details class="opt-tp${quiz.read[k] ? ' ok' : ''}"><summary><i class="fas fa-${quiz.read[k] ? 'check-circle' : 'circle'}"></i>${h}</summary><div><p>${tx}</p><button class="opt-link" data-read="${k}">${quiz.read[k] ? 'desmarcar' : 'entendi'}</button></div></details>`; }).join('')}
           </div>`).join('')}</div>
         <p class="opt-note">Para fixar: abra o Montador, escolha a estratégia citada e mexa na data simulada e no choque de volatilidade.</p>
@@ -1060,9 +1060,10 @@
   .opt-chip { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line); background:var(--surface-2); color:var(--text-2); font:inherit; font-size:12px; padding:6px 10px; border-radius:99px; cursor:pointer; transition:all .16s; }
   .opt-chip:hover { color:var(--text); border-color:var(--line-2); }
   .opt-chip.on { background:var(--accent-soft); border-color:var(--accent-line); color:var(--accent-ink); }
-  .lv { display:inline-block; width:14px; height:6px; border-radius:2px; background:linear-gradient(90deg, currentColor 0 30%, transparent 30% 35%, var(--line-2) 35% 65%, transparent 65% 70%, var(--line-2) 70%); opacity:.7; }
-  .lv2 { background:linear-gradient(90deg, currentColor 0 30%, transparent 30% 35%, currentColor 35% 65%, transparent 65% 70%, var(--line-2) 70%); }
-  .lv3 { background:linear-gradient(90deg, currentColor 0 30%, transparent 30% 35%, currentColor 35% 65%, transparent 65% 70%, currentColor 70%); }
+  /* 08/12/2026: era .lv, o mesmo nome do logo vivo do menu (logo-vivo.js); ao abrir Opções o logo encolhia para 14x6 px */
+  .opt-nv { display:inline-block; width:14px; height:6px; border-radius:2px; background:linear-gradient(90deg, currentColor 0 30%, transparent 30% 35%, var(--line-2) 35% 65%, transparent 65% 70%, var(--line-2) 70%); opacity:.7; }
+  .opt-nv2 { background:linear-gradient(90deg, currentColor 0 30%, transparent 30% 35%, currentColor 35% 65%, transparent 65% 70%, var(--line-2) 70%); }
+  .opt-nv3 { background:linear-gradient(90deg, currentColor 0 30%, transparent 30% 35%, currentColor 35% 65%, transparent 65% 70%, currentColor 70%); }
   .opt-bias { font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:3px 8px; border-radius:6px; }
   .opt-bias.up { color:var(--pos-ink); background:color-mix(in srgb, var(--pos) 12%, transparent); }
   .opt-bias.dn { color:var(--neg); background:color-mix(in srgb, var(--neg) 12%, transparent); }
@@ -1179,7 +1180,7 @@
   .opt-mods { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:12px; }
   .opt-mod { border:1px solid var(--line); border-radius:12px; padding:12px; background:var(--surface-2); }
   .opt-mod-h { display:flex; align-items:center; gap:8px; margin-bottom:6px; font-size:13px; color:var(--text); }
-  .opt-mod-h .lv { color:var(--accent-ink); }
+  .opt-mod-h .opt-nv { color:var(--accent-ink); }
   .opt-mod-h span:last-child { margin-left:auto; font-family:var(--mono); font-size:11px; color:var(--text-3); }
   .opt-tp { border-top:1px solid var(--line); }
   .opt-tp summary { list-style:none; cursor:pointer; padding:8px 2px; font-size:12.5px; color:var(--text-2); display:flex; align-items:center; gap:8px; }
