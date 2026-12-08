@@ -914,7 +914,10 @@
           <section class="ms-box ms-newsbox"><div class="ms-head"><h3>Notícias</h3><span class="sp"></span><button type="button" class="ms-link" data-go="news-panel">Ver todas</button></div>${newsHTML()}</section>
         </div>
       </div>
-      <p class="ms-note">Cotações via Yahoo Finance (podem ter atraso de até 15 min); ponto verde = ao vivo; <b>calculado</b> = DXY pela fórmula oficial com o câmbio ao vivo; <b>CFD</b> = preço de contrato que acompanha o índice ou futuro, usado só enquanto o mercado do ativo está aberto (fechado, vale o último preço oficial); Tesouro Direto, Investing (CDS), FRED e Banco Central. Clique em qualquer ativo para abrir o gráfico.</p>
+      <!-- 08/12/2026: rodapé técnico virou "Fontes e metodologia" recolhido (pedido do Dante: mais profissional); avisos de defasagem e CFD continuam dentro -->
+      <details class="ms-note ms-meta"><summary><i class="fas fa-info-circle" aria-hidden="true"></i> Fontes e metodologia</summary>
+        <p><b>Cotações:</b> provedores de mercado, com defasagem conforme a bolsa de origem; o ponto verde indica cotação ao vivo. <b>Calculado:</b> DXY pela fórmula oficial, com o câmbio ao vivo. <b>CFD:</b> contrato que acompanha o índice ou futuro, usado só com o mercado do ativo aberto; fora do pregão vale o último preço oficial. <b>Juros e risco-país:</b> Tesouro Direto, Banco Central, FRED e provedores de mercado. Conteúdo informativo; não é recomendação de investimento.</p>
+      </details>
     </div>`;
     let layout = null;
     try { layout = JSON.parse(localStorage.getItem('trader_prefs_v1') || '{}')?.mesaLayout; } catch (e) { /* padrão */ }
