@@ -114,6 +114,7 @@
       <div class="aj-rapido" aria-label="Atalhos rápidos">
         <div><span>Tamanho da letra</span>${seg('scale', [[0.9, 'A−'], [1, 'A'], [1.1, 'A+'], [1.2, 'A++']], P.scale)}</div>
         ${liveOn != null ? `<div><span>Cotações</span>${sw('live', liveOn, 'Auto-atualizar')}</div>` : ''}
+        <div><span>Cliente</span><button type="button" class="btn-sm aj-wide" data-act="summary"><i class="fas fa-clipboard-list" aria-hidden="true"></i> Resumo para cliente <kbd class="aj-kbd">Alt+M</kbd></button></div>
       </div>
       <p class="aj-busca-vazio" hidden>Nada encontrado. Tente outra palavra, como tema, senha ou cache.</p>
       ${C && C.logado ? `<section class="aj-sec">
@@ -352,6 +353,7 @@
       + (logado ? cat('account', 'user-cog', 'Minha conta') : `<a class="aj-nav-link" href="/conta"><i class="fas fa-user-cog" aria-hidden="true"></i> Minha conta</a>`)
       + (logado && C.admin ? `<a class="aj-nav-link" href="/admin"><i class="fas fa-user-check" aria-hidden="true"></i> Painel do administrador${C.pendentes ? ` <span class="aj-pend">${C.pendentes}</span>` : ''}</a>`
         : `<a class="aj-nav-link" href="/assinar"><i class="fas fa-receipt" aria-hidden="true"></i> Assinatura</a>`)
+      + '<button type="button" class="aj-nav-link" data-act="summary"><i class="fas fa-clipboard-list" aria-hidden="true"></i> Resumo para cliente</button>'
       + '<hr class="aj-nav-sep">'
       + cat('appearance', 'palette', 'Aparência') + cat('panel', 'columns', 'Meu painel') + cat('jade', 'robot', 'Jade') + cat('data', 'database', 'Dados') + cat('help', 'life-ring', 'Ajuda') + cat('about', 'info-circle', 'Sobre')
       + (logado ? '<button type="button" class="aj-nav-sair" data-act="sair"><i class="fas fa-sign-out-alt" aria-hidden="true"></i> Sair</button>' : '');

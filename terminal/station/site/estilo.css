@@ -3416,6 +3416,8 @@ html body .topbar.topbar .topbar-right #theme-toggle { display:inline-flex; alig
 .aj-rapido > div > span { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-3); font-weight:600; }
 .aj-rapido .aj-seg { width:100%; }
 .aj-rapido .aj-sw { padding:4px 0; }
+.aj-rapido .btn-sm[data-act="summary"] { display:flex; align-items:center; gap:8px; width:100%; text-align:left; }
+.aj-rapido .aj-kbd { margin-left:auto; font:inherit; font-size:10px; opacity:.55; }
 .aj-buscando .aj-rapido { display:none; }
 .aj-ap { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); max-width:520px; }
 .aj-ap > i { width:20px; text-align:center; color:var(--text-2); }

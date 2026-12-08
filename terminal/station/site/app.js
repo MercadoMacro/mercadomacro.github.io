@@ -2698,7 +2698,7 @@ document.addEventListener('keydown', (e) => {
       `<button class="side-item" data-tab="${t.id}" title="${escapeHTML(t.label)}">${SI[t.id] ? svg(t.id) : `<i class="si-ico ${t.ico}"></i>`}<span class="si-lbl">${escapeHTML(t.label)}</span>${t.soon ? '<span class="si-soon">EM BREVE</span>' : `<span class="si-badge" data-badge="${t.id}" hidden></span>`}</button>`
     ).join('')).join('')}</nav>
     <div class="side-foot">
-      <button class="side-item" id="side-summary" title="Resumo para o cliente (Alt+M)">${svg('resumo')}<span class="si-lbl">Resumo para cliente</span></button>
+      <!-- 08/12/2026: Resumo para cliente saiu daqui e foi para os atalhos rápidos de Ajustes (pedido do Dante); Alt+M e a busca continuam -->
       <button class="side-item" id="side-live" title="Atualização automática: busca as cotações a cada 5 min no pregão e a cada 15 min fora dele" role="switch" aria-checked="false">${svg('auto')}<span class="si-lbl">Auto-atualizar</span><span class="si-switch" aria-hidden="true"></span></button>
       <button class="side-item" id="side-theme" title="Aparência: tema claro ou escuro (Alt+L)" role="switch" aria-checked="false">${svg('aparencia')}<span class="si-lbl">Aparência</span><span class="si-switch" aria-hidden="true"></span></button>
       <button class="side-item" id="side-settings" title="Ajustes do painel (Alt+A)">${svg('ajustes')}<span class="si-lbl">Ajustes</span></button>
@@ -2756,7 +2756,7 @@ document.addEventListener('keydown', (e) => {
   window.__onTabSwitch = (tabId) => { if (prevHook) prevHook(tabId); syncActive(); };
   syncActive();
 
-  $('#side-summary').addEventListener('click', () => openSummaryModal());
+  $('#side-summary')?.addEventListener('click', () => openSummaryModal());
   // Aparência: a chave fica ligada no tema claro
   const syncTheme = () => $('#side-theme')?.setAttribute('aria-checked', document.body.classList.contains('light') ? 'true' : 'false');
   $('#side-theme').addEventListener('click', () => { $('#theme-toggle')?.click(); setTimeout(syncTheme, 0); });
