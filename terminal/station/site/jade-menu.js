@@ -1,15 +1,7 @@
 /* 08/12/2026 (Dante): a Jade sai do canto da tela e vira um item "Assistente" no menu lateral (no celular, nos
    Atalhos do menu). Quem quiser o robô flutuante de volta liga em Ajustes > Jeito da Jade. Ela continua só
-   respondendo quando a pessoa pergunta. Prévia: liga com ?jade=menu e desliga com ?jade=antes (fica lembrado
-   neste navegador); sem isso, nada muda. */
+   respondendo quando a pessoa pergunta. Começou como prévia (?jade=menu) e foi aprovada no mesmo dia. */
 (() => {
-  let ligado = false;
-  try {
-    const v = new URLSearchParams(location.search).get('jade');
-    if (v === 'menu') localStorage.setItem('mm_jade_menu', '1'); else if (v === 'antes') localStorage.removeItem('mm_jade_menu');
-    ligado = localStorage.getItem('mm_jade_menu') === '1';
-  } catch (e) { /* sem armazenamento */ }
-  if (!ligado) return;
   const prefs = () => { try { return JSON.parse(localStorage.getItem('trader_prefs_v1') || '{}') || {}; } catch (e) { return {}; } };
   // quem chega pelo Radar do WhatsApp é recebido pela Jade nessa visita
   let doRadar = false;
