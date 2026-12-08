@@ -723,7 +723,7 @@
     return `<ul class="ms-news">${list.map((n) => {
       const fonte = n.fonte === 'Google News' ? (n.veiculo || 'Google News') : n.fonte;
       const t = new Date(n.data), recent = Date.now() - n.data < 60 * 60 * 1000;
-      return `<li><a href="${esc(n.link || '#')}" target="_blank" rel="noopener"><span class="tt">${esc(n.titulo)}</span><span class="src">${esc(fonte || '')}</span><span class="hr ${recent ? 'new' : ''}">${sameDay(t, new Date()) ? t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span></a></li>`;
+      return `<li><a href="${esc(n.link || '#')}" target="_blank" rel="noopener"${n.id ? ` data-nid="${esc(n.id)}"` : ''}><span class="tt">${esc(n.titulo)}</span><span class="src">${esc(fonte || '')}</span><span class="hr ${recent ? 'new' : ''}">${sameDay(t, new Date()) ? t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span></a></li>`;
     }).join('')}</ul>`;
   }
 
@@ -984,6 +984,9 @@
       try { localStorage.setItem('mm_m2_contratos', localStorage.getItem('mm_m2_contratos') === '1' ? '0' : '1'); } catch (er) { /* sem acesso */ }
       const b = root.querySelector('.ms-curvebox'); if (b) { b.innerHTML = curveHTML(); mobileGroups(); drawCurve(); } return;
     }
+    // 08/12/2026 (Dante): notícia da Mesa abre no leitor lateral, como na aba Notícias; Ctrl/⌘ + clique segue indo ao site
+    const nl = e.target.closest('.ms-news a[data-nid]');
+    if (nl && window.openNewsReader && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) { e.preventDefault(); window.openNewsReader(nl.dataset.nid); return; }
     const cv = e.target.closest('[data-curve]');
     if (cv) { curveKind = cv.dataset.curve; const b = root.querySelector('.ms-curvebox'); if (b) { b.innerHTML = curveHTML(); mobileGroups(); drawCurve(); } return; }
     const go = e.target.closest('[data-go]');
