@@ -40,7 +40,9 @@ export const PAGINAS_HOJE = {
   },
   '/selic-e-cdi-hoje': {
     chave: 'selic', nome: 'Selic', img: 'brasilia',
-    titulo: (v) => `Selic e CDI hoje: ${v ? brn(v, 2) + '% ao ano' : 'taxa atual'} e o próximo Copom | Mercado Macro`,
+    // 09/12/2026 (Search Console): quem busca "cdi hoje" quer o número do CDI; ele entra no título e na descrição
+    titulo: (v, x = {}) => v ? `Selic hoje ${brn(v, 2)}% e CDI ${x.cdi != null ? brn(x.cdi, 2) + '%' : 'em vigor'} ao ano | Mercado Macro` : 'Selic e CDI hoje: taxa atual e o próximo Copom | Mercado Macro',
+    desc: (v, x = {}) => v && x.cdi != null ? `Selic em ${brn(v, 2)}% e CDI em ${brn(x.cdi, 2)}% ao ano. Quanto rende R$ 10 mil no CDI, a data do próximo Copom e o que o mercado discute sobre os juros.` : null,
     h1: 'Selic e CDI hoje',
     termo: /selic|copom|juros|cdi/i,
     texto: 'A taxa Selic e o CDI em vigor, a data da próxima reunião do Copom e o que o mercado está discutindo sobre os juros no Brasil.',
@@ -82,6 +84,7 @@ export async function paginaHoje(req, env, p) {
   const ult = fs[0];
   const nots = await materias(env, cfg.termo);
   const url = SITE + p;
+  const extraT = {};
   let valor = null, corpo = '', data = ult ? `Último fechamento: ${extenso(ult.dia)}` : '';
   // "por que mexeu": a matéria mais recente dos últimos 2 dias que fala do assunto no título (senão, na linha fina)
   const recentes = nots.filter((m) => m.publicado > Date.now() - 2 * 86400000);
@@ -91,7 +94,7 @@ export async function paginaHoje(req, env, p) {
   if (cfg.chave === 'selic') {
     const selic = fs.find((f) => f.juros?.selic != null)?.juros?.selic ?? null;
     const cdi = (await cdiAnual()) ?? (selic != null ? selic - 0.1 : null);
-    valor = selic;
+    valor = selic; extraT.cdi = cdi;
     const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
     const prox = COPOM.find((d) => d >= hoje);
     const pre = ult?.juros?.pre, ipca = ult?.juros?.ipca;
@@ -125,8 +128,8 @@ ${jornal}`;
   }
   corpo += `<h2>Perguntas frequentes</h2>${cfg.faq.map(([q, r]) => `<h3 style="font-size:15px;margin:14px 0 4px">${esc(q)}</h3><p style="margin:0;color:var(--text-2)">${esc(r)}</p>`).join('')}
 <p class="data" style="margin-top:22px">Veja também: <a href="/dolar-hoje">Dólar hoje</a> · <a href="/ibovespa-hoje">Ibovespa hoje</a> · <a href="/selic-e-cdi-hoje">Selic e CDI hoje</a> · <a href="/fechamento-do-mercado">Fechamento do mercado</a> · <a href="/jornal">Jornal Mercado Macro</a></p>`;
-  const titulo = cfg.titulo(valor);
-  const descricao = resumoGoogle(cfg.texto);
+  const titulo = cfg.titulo(valor, extraT);
+  const descricao = resumoGoogle((cfg.desc && cfg.desc(valor, extraT)) || cfg.texto);
   const ld = { '@context': 'https://schema.org', '@graph': [
     { '@type': 'WebPage', name: titulo, url, description: descricao, inLanguage: 'pt-BR', dateModified: new Date().toISOString(), isPartOf: { '@type': 'WebSite', name: 'Mercado Macro', url: SITE } },
     { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Mercado Macro', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: cfg.h1, item: url }] },
