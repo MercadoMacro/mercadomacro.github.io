@@ -254,6 +254,31 @@ async function jaUsouDegustacao(env, uid) {
   // a degustação é para quem nunca pagou: some depois de qualquer pagamento enviado ou aprovado
   return !!(await env.DB.prepare(`SELECT 1 FROM pagamentos WHERE usuario_id = ? AND status IN ('enviado', 'aprovado')`).bind(uid).first());
 }
+// 09/12/2026: a mesma pessoa com outra conta. Cliente com acesso vencido criou conta nova para recomeçar; agora o teste grátis
+// e a degustação olham também as contas com o mesmo e-mail "de verdade" (Gmail ignora pontos e o que vem depois do +;
+// os outros provedores, o +) ou com o mesmo celular. Só contas que já tiveram plano (grátis ou pago) contam.
+export function emailCanonico(e) {
+  let [loc, dom] = String(e || '').trim().toLowerCase().split('@');
+  if (!loc || !dom) return String(e || '').trim().toLowerCase();
+  loc = loc.split('+')[0];
+  if (dom === 'gmail.com' || dom === 'googlemail.com') { loc = loc.replace(/\./g, ''); dom = 'gmail.com'; }
+  return loc + '@' + dom;
+}
+export function mesmaPessoa(a, b) {
+  if (!a || !b) return false;
+  if (emailCanonico(a.email) === emailCanonico(b.email)) return true;
+  const ca = String(a.celular || '').replace(/\D/g, ''), cb = String(b.celular || '').replace(/\D/g, '');
+  return ca.length >= 10 && ca === cb;
+}
+async function outraContaJaUsou(env, conta, soPago = false) {
+  if (!conta || !conta.id) return false;
+  const eu = await env.DB.prepare('SELECT id, email, celular FROM usuarios WHERE id = ?').bind(conta.id).first().catch(() => null);
+  if (!eu) return false;
+  const rs = (await env.DB.prepare(`SELECT u.id, u.email, u.celular FROM usuarios u WHERE u.id != ? AND u.admin = 0 AND ((? = 0 AND u.plano IS NOT NULL)
+      OR EXISTS (SELECT 1 FROM pagamentos p WHERE p.usuario_id = u.id AND p.status IN ('enviado', 'aprovado'))
+      OR (? = 0 AND EXISTS (SELECT 1 FROM historico h WHERE h.usuario_id = u.id AND h.texto LIKE 'Ativou o plano grátis%')))`).bind(conta.id, soPago ? 1 : 0, soPago ? 1 : 0).all().catch(() => ({ results: [] }))).results || [];
+  return rs.some((x) => mesmaPessoa(eu, x));
+}
 // 30/11/2026: as 48 horas grátis também valem uma vez por aparelho. Apareceram contas com e-mail temporário e dados gerados
 // (Lara Amorim e Isadora, @tuamaeaquelaursa.com, celulares quase iguais) para repetir o teste. O aparelho é reconhecido por um
 // cookie posto quando o teste começa e, por 7 dias, pelo endereço de internet com o navegador (guardados só como resumo, sem o IP)
@@ -277,6 +302,7 @@ async function podeGratis(env, conta, req = null) {
   if (conta.admin) return false;
   if (await aparelhoJaTestou(env, req, conta).catch(() => false)) return false;
   if (await jaUsouDegustacao(env, conta.id)) return false;
+  if (await outraContaJaUsou(env, conta)) return false;
   return !(await env.DB.prepare(`SELECT 1 FROM usuarios WHERE id = ? AND plano = 'gratis'`).bind(conta.id).first())
     && !(await env.DB.prepare(`SELECT 1 FROM historico WHERE usuario_id = ? AND texto LIKE 'Ativou o plano grátis%'`).bind(conta.id).first());
 }
@@ -289,7 +315,8 @@ export async function apiAssinatura(req, env, conta, acao) {
   await garantirAssinatura(env);
   if (acao === '' && req.method === 'GET') {
     const pags = (await env.DB.prepare('SELECT id, plano, valor, status, criado, enviado, decidido, validade FROM pagamentos WHERE usuario_id = ? ORDER BY id DESC LIMIT 20').bind(conta.id).all()).results;
-    const deg = await jaUsouDegustacao(env, conta.id);
+    // a degustação também some se a mesma pessoa já pagou com outra conta (09/12/2026)
+    const deg = (await jaUsouDegustacao(env, conta.id)) || (await outraContaJaUsou(env, conta, true));
     const gratis = await podeGratis(env, conta, req);
     const sit = situacaoCartao ? await situacaoCartao(env, conta.id).catch(() => ({})) : {};
     const pixStripe = pixStripeDisponivel ? await pixStripeDisponivel(env).catch(() => false) : false;
@@ -332,7 +359,7 @@ export async function apiAssinatura(req, env, conta, acao) {
     if (plano.soCartao) return json({ erro: 'O plano de 12 meses é só no cartão.' }, 400);
     const pix = await pixConfig(env);
     if (!pix) return json({ erro: 'O pagamento por Pix ainda não está disponível. Escreva para contato@mercadomacro.com.br.' }, 503);
-    if (plano.unico && (await jaUsouDegustacao(env, conta.id))) return json({ erro: 'A degustação é só para quem ainda não assinou.' }, 400);
+    if (plano.unico && ((await jaUsouDegustacao(env, conta.id)) || (await outraContaJaUsou(env, conta, true)))) return json({ erro: 'A degustação é só para quem ainda não assinou.' }, 400);
     // um pedido em aberto por plano: escolher de novo mostra o mesmo QR Code; se o preço mudou, o pedido antigo vence e sai um novo
     await env.DB.prepare(`UPDATE pagamentos SET status = 'vencido' WHERE usuario_id = ? AND plano = ? AND status = 'aguardando' AND valor != ?`).bind(conta.id, b.plano, plano.valor).run();
     let p = await env.DB.prepare(`SELECT id, plano, valor, status FROM pagamentos WHERE usuario_id = ? AND plano = ? AND status = 'aguardando'`).bind(conta.id, b.plano).first();
