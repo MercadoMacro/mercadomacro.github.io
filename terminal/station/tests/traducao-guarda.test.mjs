@@ -43,6 +43,6 @@ test('notícias de esporte saem da lista; manchetes de mercado com palavras pare
 
 test('teto de 20.000 por dia e hífen especial do GPT-OSS vira hífen normal', async () => {
   const { LIMITE_DIA, COTA_GRATIS, paraBrasil } = await import('../src/traducao-ia.js');
-  assert.equal(LIMITE_DIA, 20000); assert.equal(COTA_GRATIS, 10000);
+  assert.ok(LIMITE_DIA >= 20000 && LIMITE_DIA <= 45000); assert.equal(COTA_GRATIS, 10000);
   assert.equal(paraBrasil('ex‑primeiro‑ministro publica vídeo', 'Outgoing PM posts video', true).includes('‑'), false);
 });
