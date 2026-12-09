@@ -506,5 +506,7 @@ a.nv-exp-c:hover { border-color: var(--fio-2); }
 .nv-b-fluxo{display:none}
 .nv-b-juros{grid-row:span 2}
 @media (max-width:1000px){.nv-b-juros{grid-row:auto;grid-column:span 2}}
+/* 09/12/2026: no celular a grade tem 1 coluna; o "span 2" acima criava uma segunda coluna e espremia o cartão do Jornal */
+@media (max-width:760px){.nv-b-juros{grid-column:auto}}
 /* celular: o título em 3 linhas, não 4 */
 @media (max-width:480px){.nv-heroi h1{font-size:30px;line-height:1.1}}
