@@ -547,6 +547,7 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\
 ${faixa}
 <main>${corpo}</main>
 <footer><span>© Mercado Macro · Conteúdo informativo, não é recomendação de investimento.</span><span><a href="/jornal/sobre">Quem somos e política editorial</a> · <a href="/jornal/rss.xml">RSS</a> · <a href="/privacidade">Privacidade</a> · <a href="/termos">Termos</a></span></footer>
+<script src="/jornal-leitura.js?v=1" defer></script>
 </body></html>`;
 }
 

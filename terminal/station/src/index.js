@@ -38,7 +38,7 @@ const LIMITE_APARELHOS = 2;
 const ALERTA_TROCAS = 4; // trocas de aparelho em 7 dias que aparecem no /admin como possível senha dividida
 const ITER = 100000; // rodadas do PBKDF2 (o máximo que a Cloudflare aceita); senhas antigas, de 30 mil, são refeitas no próximo login
 // arquivos que podem ser vistos sem login (vitrine, ícones, logos, prévia de link e o service worker)
-const PUBLICO = /^\/(vitrine\/[\w./-]*|icone-[\w-]+\.png|logo-[\w-]+\.png|previa-link-mercado-macro\.png|jornal-img\/(?:og\/|materias\/)?[\w-]+\.(?:jpg|webp|png)|manifest\.webmanifest|sw\.js|favicon\.ico|robots\.txt)$/;
+const PUBLICO = /^\/(vitrine\/[\w./-]*|icone-[\w-]+\.png|logo-[\w-]+\.png|previa-link-mercado-macro\.png|jornal-img\/(?:og\/|materias\/)?[\w-]+\.(?:jpg|webp|png)|jornal-leitura\.js|manifest\.webmanifest|sw\.js|favicon\.ico|robots\.txt)$/;
 // ferramentas abertas ao público (sem login): endereço -> [arquivo na pasta vitrine, nome no contador de visitas]
 const PUBLICAS = {
   '/calculadora-renda-fixa': ['/vitrine/calculadora', 'calculadora'],
@@ -177,7 +177,19 @@ export default {
       if (p === '/fechamento-do-mercado' || p.startsWith('/fechamento-do-mercado/')) return await naBorda(req, ctx, () => paginaFechamentoPublico(req, env, ctx, p, dadosFechamento, jurosTesouro, () => paginaFixa(req, env, '/vitrine/404', 404)));
       // Jornal Mercado Macro (src/jornal.js): matérias aprovadas no /admin, públicas
       if (p.startsWith('/fonte-icone/') && req.method === 'GET') return await iconeFonte(req, ctx, p);
-      if (p === '/jornal' || p.startsWith('/jornal/')) { if (navegacao(req) && p !== '/jornal/rss.xml') { contar(env, ctx, req, 'jornal'); if (!ROBO.test(req.headers.get('User-Agent') || '')) contarLeitura(env, ctx, p, url.searchParams.get('de') === 'terminal' ? 'Terminal' : origemDe(req.headers.get('Referer'), url.searchParams.get('utm_source')) || 'Dentro do site'); } return await naBorda(req, ctx, () => paginaJornal(req, env, p, () => agendaProxima(env), () => pregaoIbov(env))); }
+      // leitura do Jornal (09/12/2026): a página avisa depois de 8 s visível; uma leitura por matéria, por dia e por endereço
+      if (p === '/api/jornal/leitura' && req.method === 'POST') {
+        const ua = req.headers.get('User-Agent') || '', ip = req.headers.get('CF-Connecting-IP') || '';
+        const o = req.headers.get('Origin');
+        if (ROBO.test(ua) || !ip || (o && o !== url.origin)) return new Response(null, { status: 204 });
+        const b = await req.json().catch(() => ({}));
+        const pj = String(b.p || '');
+        if (!/^\/jornal(\/[a-z0-9-]{1,140})?\/?$/.test(pj)) return new Response(null, { status: 204 });
+        const ch = 'jl:' + (await sha256hex('leitura|' + ip + '|' + pj)).slice(0, 24); // só o resumo; o IP não fica guardado
+        if (await dentroDoLimite(env, ch, 1, 86400).catch(() => false)) contarLeitura(env, ctx, pj, b.de === 'terminal' ? 'Terminal' : origemDe(b.ref, b.utm) || 'Dentro do site');
+        return new Response(null, { status: 204 });
+      }
+      if (p === '/jornal' || p.startsWith('/jornal/')) { if (navegacao(req) && p !== '/jornal/rss.xml') { contar(env, ctx, req, 'jornal'); /* 09/12/2026: a leitura passou a ser contada pela página (jornal-leitura.js, depois de 8 s visível), em /api/jornal/leitura */ } return await naBorda(req, ctx, () => paginaJornal(req, env, p, () => agendaProxima(env), () => pregaoIbov(env))); }
       if (p === '/balanca-comercial') { if (navegacao(req)) contar(env, ctx, req, 'balanca'); return await naBorda(req, ctx, paginaBalanca); }
       if (p === '/privacidade') return paginaFixa(req, env, '/vitrine/privacidade', 200);
       if (p === '/planos' || p === '/termos') return await paginaPlanos(req, env);
