@@ -634,7 +634,8 @@
       if (head) {
         cur = { h: head[1], mood, p: [] };
         out.blocks.push(cur);
-        if (mood || /feira|s[áa]bado|domingo/i.test(head[1])) out.days.push({ h: head[1].replace(/\s*\(.*\)$/, ''), date: (/\(([^)]+)\)/.exec(head[1]) || [])[1] || '', mood, i: out.blocks.length - 1 });
+        // 09/12/2026: só dias viram etiqueta (antes qualquer título com bolinha, como "Ibovespa" ou "Lá fora", entrava junto)
+        if (/feira|s[áa]bado|domingo/i.test(head[1]) || /\(\d{1,2}\/\d{1,2}\)/.test(head[1])) out.days.push({ h: head[1].replace(/\s*\(.*\)$/, ''), date: (/\(([^)]+)\)/.exec(head[1]) || [])[1] || '', mood, i: out.blocks.length - 1 });
         continue;
       }
       if (cur) cur.p.push(clean); else out.intro.push(clean);
@@ -684,7 +685,7 @@
     if (rsEdit) {
       rsBox.innerHTML = `
         <div class="rs-top"><span class="rs-kicker"><i class="fas fa-pen"></i> Editar resumo semanal</span></div>
-        <p class="rs-help">Cole o texto da semana. A primeira linha em <b>**negrito**</b> vira o título; dias começando com bolinha vermelha ou verde (ou só <b>**Segunda-feira (06/10)**</b>) viram as etiquetas do topo. Ao publicar, o texto vale na hora para todos os assinantes.</p>
+        <p class="rs-help">Cole o texto da semana. A primeira linha em <b>**negrito**</b> vira o título; os dias (<b>🔴 **Segunda-feira (06/10)**</b>, com bolinha vermelha, verde ou amarela) viram as etiquetas do topo. Ao publicar, o texto vale na hora para todos os assinantes.</p>
         <textarea id="rs-ta" spellcheck="true">${esc(rsTxt)}</textarea>
         <div class="rs-actions">
           <button type="button" class="btn-sm rs-pri" data-rs="save"><i class="fas fa-check"></i> Publicar para todos</button>
@@ -827,12 +828,14 @@
   }
   // variação de cada item na semana que contém o dia "fim": último fechamento da semana contra o último da semana anterior
   function plCalc(fim) {
-    const mon = segunda(fim), sun = addD(mon, 6);
+    // 09/12/2026: semana de segunda a sexta e base no último fechamento até a sexta anterior. O bitcoin negocia no
+    // fim de semana; com a base no sábado ele mostrava +12,4% numa semana em que caiu 1,3% contra a sexta.
+    const mon = segunda(fim), sun = addD(mon, 4), sexAnt = addD(mon, -3);
     const out = [];
     for (const [sym, nome, g, tipo, casas, pre, suf] of PL_ITENS) {
       const pts = (plSeries[sym] || []).filter((x) => x && isFinite(x[1]));
       const sem = pts.filter((x) => x[0] >= mon && x[0] <= sun);
-      const base = pts.filter((x) => x[0] < mon).pop();
+      const base = pts.filter((x) => x[0] <= sexAnt).pop();
       if (!sem.length || !base) continue;
       const fimV = sem[sem.length - 1][1], b = base[1];
       const chg = tipo === 'p' ? (fimV / b - 1) * 100 : tipo === 'j' ? (fimV - b) * 100 : fimV - b;
@@ -844,8 +847,10 @@
     return { mon, d0, d1, parcial, itens: out };
   }
   const chgTxt = (x) => {
-    const sg = x.chg > 0 ? '+' : x.chg < 0 ? '−' : '';
     const a = Math.abs(x.chg);
+    // 09/12/2026: o que arredonda para zero sai sem sinal (antes aparecia "−0,0%")
+    const zero = x.tipo === 'p' ? a < 0.05 : a < 0.5;
+    const sg = zero ? '' : x.chg > 0 ? '+' : '−';
     return x.tipo === 'p' ? `${sg}${num(a, 1)}%` : `${sg}${num(a, 0)} pb`;
   };
   function sparkSVG(v) {
@@ -864,11 +869,14 @@
     if (rsAnt != null && !temTitulo) return '';   // resumo anterior a todos os fechamentos guardados
     const semUlt = segunda(ultimo);
     const opcoes = [];
-    if (temTitulo) opcoes.push(['t', addD(semTitulo, 6), 'Semana do resumo']);
-    if (!temTitulo || semTitulo !== semUlt) opcoes.push(['u', ultimo, 'Última semana']);
+    // 09/12/2026: com a semana atual ainda pela metade, entra também a última semana completa (antes ela sumia)
+    const semPass = addD(semUlt, -7), ultParcial = plCalc(ultimo).parcial;
+    if (temTitulo) opcoes.push(['t', addD(semTitulo, 4), 'Semana do resumo']);
+    if (ultParcial && semPass !== semTitulo && (plSeries['^BVSP'] || []).some((x) => x[0] < semPass)) opcoes.push(['p', addD(semPass, 4), 'Semana passada']);
+    if (!temTitulo || semTitulo !== semUlt) opcoes.push(['u', ultimo, ultParcial ? 'Semana atual' : 'Última semana']);
     // resumo atual e antigo: começa pela última semana; resumo da semana ou um anterior aberto: pela semana do texto
     const velho = td && rsAnt == null && (Date.now() - td.getTime()) / 86400000 > 10;
-    const esc1 = opcoes.find((o) => o[0] === plWeek) || (velho ? opcoes.find((o) => o[0] === 'u') : null) || opcoes[0];
+    const esc1 = opcoes.find((o) => o[0] === plWeek) || (velho ? opcoes.find((o) => o[0] === 'p') || opcoes.find((o) => o[0] === 'u') : null) || opcoes[0];
     const r = plCalc(esc1[1]);
     plView = r;
     if (!r.itens.length) return '';
@@ -888,7 +896,7 @@
       <div class="rs-pl-h"><span class="rs-pl-t">Placar da semana</span><span class="rs-tag">${dm(r.d0)} a ${dm(r.d1)}${r.parcial ? ' · parcial' : ''}</span><span class="sp"></span>
         <button type="button" class="rs-ic" data-rs="plcopy" title="Copiar o placar no formato do WhatsApp"><i class="fab fa-whatsapp"></i><span>Copiar placar</span></button></div>
       ${chips}${grupos}
-      <p class="rs-pl-f">Fechamento do último pregão da semana contra o da semana anterior. Juros e CDS em pontos-base (pb). Fontes: Yahoo Finance, Tesouro Direto e Investing.</p>
+      <p class="rs-pl-f">Fechamento do último pregão da semana contra o da semana anterior. Juros e CDS em pontos-base (pb). Fontes: Tesouro Direto e provedores de mercado.</p>
     </div>`;
   }
   function plSlot() { const el = document.getElementById('rs-pl-slot'); if (el) el.innerHTML = plHTML(rsShownTitle); }
