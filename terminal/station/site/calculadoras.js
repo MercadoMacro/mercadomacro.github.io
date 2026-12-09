@@ -216,7 +216,10 @@
     const bruto = P * (f - 1);
     const iof = taxed ? Math.max(0, bruto) * iofPct(dc) : 0;
     const ir = taxed ? Math.max(0, bruto - iof) * irPct(dc) : 0;
-    const custo = (l.tipo === 'tselic' || l.tes) ? P * f * (1 - (1 - mk.cust) ** (dc / 365)) : 0;
+    // 09/12/2026: no Tesouro Selic a B3 isenta os primeiros R$ 10 mil por CPF; a taxa vale só sobre o que passar disso
+    const isentoSelic = l.tipo === 'tselic' || (l.tes && /selic/i.test(l.nome || ''));
+    const baseCust = isentoSelic ? Math.max(0, P * f - 10000) : P * f;
+    const custo = (l.tipo === 'tselic' || l.tes) ? baseCust * (1 - (1 - mk.cust) ** (dc / 365)) : 0;
     const liq = P + bruto - iof - ir - custo;
     const aa = (liq / P) ** (365 / dc) - 1;
     const cdiD = ok(mk.cdi) ? (1 + mk.cdi) ** (1 / 252) - 1 : NaN;
@@ -253,7 +256,7 @@
           ${fld('rf.cdi', 'CDI', { suf: '% a.a.', ph: ok(M.cdi) ? fmtIn(M.cdi * 100) : '—', tip: `CDI anualizado (${M.cdiSrc || 'buscando…'})` })}
           ${fld('rf.selic', 'Selic meta', { suf: '% a.a.', ph: ok(M.selic) ? fmtIn(M.selic * 100) : '—', tip: `Selic meta do Copom (${M.selicSrc || 'buscando…'}). Define a regra da poupança.` })}
           ${fld('rf.ipca', 'IPCA projetado', { suf: '% a.a.', ph: ok(M.ipca) ? fmtIn(M.ipca * 100) : '—', tip: `Vazio usa o ${M.ipcaSrc || 'IPCA 12 meses'}. Coloque sua projeção para o prazo.` })}
-          ${fld('rf.cust', 'Custódia Tesouro', { suf: '% a.a.', tip: 'Taxa da B3 sobre títulos do Tesouro Direto. Ajuste ou zere se não se aplicar.' })}
+          ${fld('rf.cust', 'Custódia Tesouro', { suf: '% a.a.', tip: 'Taxa da B3 sobre títulos do Tesouro Direto. No Tesouro Selic, os primeiros R$ 10 mil por CPF são isentos (a conta já considera). Ajuste ou zere se não se aplicar.' })}
         </div>
         <div class="cl-h cl-h2"><h3>Tesouro Direto hoje</h3><span>clique para comparar</span></div>
         <div class="cl-chips">${chips}</div>
@@ -563,7 +566,8 @@
     }
     const ins = [
       `No SAC a parcela começa ${brl(sac.p1 - pri.p1, 0)} mais alta, mas cai todo mês; o total de juros fica ${brl(pri.juros - sac.juros, 0)} menor que no PRICE.`,
-      `PRICE vira mais barato que SAC (parcela menor) a partir da parcela <b>${(sac.rows.findIndex((r, k) => r.parc < pri.rows[k]?.parc) + 1) || '—'}</b>.`,
+      // 09/12/2026: a frase dizia o contrário do número (é a partir dessa parcela que o SAC fica mais barato)
+      `A parcela do SAC fica menor que a do PRICE a partir da <b>${(sac.rows.findIndex((r, k) => r.parc < pri.rows[k]?.parc) + 1) || '—'}ª parcela</b>.`,
       `Juros efetivos de ${nf(i * 100, 3)}% ao mês. Seguros obrigatórios (MIP e DFI) e TR não entram na conta; peça o CET ao banco.`
     ];
     out.innerHTML = `
@@ -620,7 +624,7 @@
       if (!isFinite(p)) throw new Error('ativo não encontrado');
       S.pm.atual = fmtIn(p); save();
       const inp = $c('[data-k="pm.atual"]'); if (inp) inp.value = S.pm.atual;
-      if (st) st.textContent = `${ys} · Yahoo · ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+      if (st) st.textContent = `${ys} · ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
       calc();
     } catch (e) { if (st) { st.textContent = `não foi possível buscar ${ys} (${errMsg(e)}). Digite o preço.`; st.classList.add('neg'); } }
     finally { pmFetching = false; }
@@ -811,7 +815,7 @@
         <em>1 ${a.toUpperCase()} = ${esc(fxFmt(unit, b))} ${b.toUpperCase()} · 1 ${b.toUpperCase()} = ${esc(fxFmt(inv, a))} ${a.toUpperCase()}</em></div>
       <div class="cl-h cl-h2"><h3>${esc(fxFmt(v, a))} ${esc(mName(a))} em outras moedas</h3><span class="sp"></span><button type="button" class="cl-copy" data-copy><i class="fas fa-copy"></i> Copiar resumo</button></div>
       <div class="cl-board">${MOEDAS.filter(([c]) => c !== a).map(([c, n, s]) => `<button type="button" class="cl-cur ${c === b ? 'on' : ''}" data-para="${c}"><span>${esc(s)}</span><b>${esc(fxFmt(fxConv(v, a, c), c))}</b><em>${esc(n)}</em></button>`).join('')}</div>
-      <p class="cl-mut cl-note">Cotação de referência do currency-api${M.fxDate ? ` de ${M.fxDate.split('-').reverse().join('/')}` : ''}, atualizada uma vez por dia. Não inclui IOF nem spread de banco ou casa de câmbio (IOF de 3,5% em cartão e compra de moeda em espécie de 1,1%).</p>`;
+      <p class="cl-mut cl-note">Cotação de referência${M.fxDate ? ` de ${M.fxDate.split('-').reverse().join('/')}` : ''}, atualizada uma vez por dia. Não inclui IOF nem spread de banco ou casa de câmbio (IOF de 3,5% em cartão, saque no exterior e compra de moeda em espécie).</p>`;
     S.lastTxt = `${fxFmt(v, a)} ${a.toUpperCase()} = ${fxFmt(r, b)} ${b.toUpperCase()} (1 ${a.toUpperCase()} = ${fxFmt(unit, b)} ${b.toUpperCase()}, referência ${M.fxDate || 'do dia'}).`;
   }
 
@@ -910,7 +914,8 @@
       <div class="cl-subs" role="tablist">${SUBS.map(([id, ic, l]) => `<button data-sub="${id}" role="tab"><i class="fas ${ic}"></i><span>${l}</span></button>`).join('')}<span class="cl-subs-bar" aria-hidden="true"></span></div>
     </div>
     <div class="cl-strip" id="cl-strip"></div>
-    <div id="cl-body"></div>`;
+    <div id="cl-body"></div>
+    <p class="cl-mut cl-note" style="margin:18px 2px 4px">Simulações para fins educativos, com os dados e premissas informados. Não são recomendação de investimento, e resultados projetados não são garantia de rentabilidade.</p>`;
   const body = $c('#cl-body');
   function renderStrip() {
     const it = (l, v, src) => `<span title="${esc(src)}">${l} <b>${v}</b></span>`;
