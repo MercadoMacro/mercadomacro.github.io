@@ -1267,6 +1267,9 @@
   .ecal-table th { position:sticky; top:0; background:var(--surface-2); color:var(--text-3); font-size:10.5px; font-weight:600;
     text-transform:uppercase; letter-spacing:.06em; padding:8px 10px; text-align:center; border-bottom:1px solid var(--line); }
   .ecal-table td { padding:9px 10px; border-bottom:1px solid var(--line); text-align:center; color:var(--text-2); white-space:nowrap; }
+  .ecal-band { width:16px; height:16px; border-radius:50%; object-fit:cover; vertical-align:-3px; margin-right:6px; box-shadow:0 0 0 1px rgba(127,127,127,.25); }
+  .ecal-table td.ecal-pais { text-align:left; }
+  .ecal-chip .ecal-band { margin-right:5px; }
   .ecal-table .l { text-align:left; white-space:normal; color:var(--text); }
   .ecal-table .mono { font-family:'JetBrains Mono', monospace; }
   .ecal-table .muted { color:var(--text-3); }
