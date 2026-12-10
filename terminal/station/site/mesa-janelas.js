@@ -336,6 +336,7 @@ globalThis.MMDeskWindows = (() => {
     + '.qb-mj-b:hover{color:var(--text);border-color:var(--line-2)}.qb-mj-b[hidden]{display:none}.qb-mj-b.on{color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)}'
     + '.qb-mj-seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}'
     + '.qb-mj-seg .qb-mj-n{width:24px;height:22px;padding:0;display:inline-grid;place-items:center;border:0;border-radius:999px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}'
+    + '.qbanner .qb-mj>.qb-mj-b{height:26px;box-sizing:border-box;padding:0 11px;display:inline-flex;align-items:center}.qbanner .qb-mj-seg{height:26px;box-sizing:border-box}.qbanner .qb-mj-seg .qb-mj-n{height:20px}' /* 09/12/2026: todos os botões da faixa com 26 px */
     + '.qb-mj-seg .qb-mj-n.on{background:var(--accent);color:#111;border:0}.qb-mj-seg .qb-mj-n:not(.on):hover{background:var(--surface-2)}';
   document.head.append(css);
 

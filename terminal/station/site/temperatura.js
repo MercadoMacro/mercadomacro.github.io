@@ -185,7 +185,7 @@
   .qb-temp:hover{color:var(--text);border-color:var(--line-2)}
   .qb-temp[hidden]{display:none}
   @media (max-width:640px){.qb-temp-t{display:none}.qb-temp{padding:2px 6px}}
-  .qb-temp.qb-temp-novo{padding:0 11px;height:24px;gap:0;min-width:122px;justify-content:flex-start} /* largura fixa: trocar de faixa não empurra os botões ao lado */
+  .qb-temp.qb-temp-novo{padding:0 11px;height:26px;box-sizing:border-box;gap:0;min-width:122px;justify-content:flex-start} /* largura fixa: trocar de faixa não empurra os botões ao lado */
   .rk{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:11.5px;letter-spacing:.01em}
   .rk i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 22%,transparent)}
   .rk-on,.rk-on2{color:var(--pos)}.rk-off,.rk-off2{color:var(--neg)}.rk-neu{color:var(--text-2)}

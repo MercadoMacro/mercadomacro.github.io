@@ -69,7 +69,7 @@
 
   const css = document.createElement('style');
   css.textContent = `
-  .qbanner .qb-cal { margin-left:auto; flex:0 0 auto; font:inherit; color:var(--text-2); background:none; border:1px solid var(--line); border-radius:999px; width:28px; height:24px; padding:0; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
+  .qbanner .qb-cal { margin-left:auto; flex:0 0 auto; font:inherit; color:var(--text-2); background:none; border:1px solid var(--line); border-radius:999px; width:28px; height:26px; box-sizing:border-box; padding:0; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
   .qbanner .qb-cal:hover { color:var(--text); border-color:var(--line-2); }
   .qbanner .qb-cal[hidden] { display:none; }
   .qbanner .qb-cal i { font-size:12px; }
