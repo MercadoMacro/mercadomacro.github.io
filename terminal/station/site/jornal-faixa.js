@@ -31,11 +31,13 @@
     [/eua|trump|tarifa|wall street|nova york|\bny\b|s&p|nasdaq|europa/i, ['wallstreet', 'nyse']]
   ];
   var SECAO = { Mercados: 'bolsa', Economia: 'brasilia', Juros: 'brasilia', 'Câmbio': 'cambio', Empresas: 'reuniao', Internacional: 'wallstreet', Cripto: 'cripto', Commodities: 'petroleo2', Agro: 'agro' };
+  // 09/12/2026 (Dante: três matérias do dia com a mesma foto do Fed): a foto sai do primeiro assunto do título que
+  // ainda não foi usado na faixa; esgotado o primeiro assunto, passa para os seguintes (ex.: "Dólar cai e Ibovespa sobe
+  // com Fed" usa câmbio ou bolsa se o Fed já apareceu) e, por fim, para as fotos do tipo e da seção
   function imagemDe(m, usadas) {
-    var t = m.titulo || '', op = null;
-    for (var i = 0; i < IMGS.length && !op; i++) if (IMGS[i][0].test(t)) op = IMGS[i][1];
-    if (!op) op = /abertura/i.test(m.tipo) ? ['nyse', 'wallstreet'] : /fechamento/i.test(m.tipo) ? ['mesa', 'bolsa'] : [SECAO[m.secao] || 'mesa'];
-    // não repete a mesma foto na faixa quando há outra opção para o assunto
+    var t = m.titulo || '' , op = [];
+    for (var i = 0; i < IMGS.length; i++) if (IMGS[i][0].test(t)) op = op.concat(IMGS[i][1]);
+    op = op.concat(/abertura/i.test(m.tipo) ? ['nyse', 'wallstreet'] : /fechamento/i.test(m.tipo) ? ['mesa', 'bolsa', 'b3'] : [SECAO[m.secao] || 'mesa'], ['mesa', 'b3', 'wallstreet', 'reuniao']);
     for (var k = 0; k < op.length; k++) if (!usadas[op[k]]) { usadas[op[k]] = 1; return op[k]; }
     return op[0];
   }
