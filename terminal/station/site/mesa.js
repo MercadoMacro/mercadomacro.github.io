@@ -67,7 +67,7 @@
       .map((e) => ({ ...e, t: Date.parse(e.date) })).filter((e) => isFinite(e.t) && e.t > agora).sort((a, b) => a.t - b.t)[0] || null;
   }
   const evRelogio = (ms) => { const x = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(x / 86400); return (d ? d + 'd ' : '') + [Math.floor(x / 3600) % 24, Math.floor(x / 60) % 60, x % 60].map((n) => String(n).padStart(2, '0')).join(':'); };
-  if (EVENTO) setInterval(() => {
+  if (EVENTO && typeof setInterval === 'function') setInterval(() => {
     const el = root.querySelector('[data-ms-cd]'); if (!el) return;
     const t = +el.dataset.msCd, falta = t - Date.now();
     el.textContent = evRelogio(falta);
