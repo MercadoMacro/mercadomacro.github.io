@@ -1658,6 +1658,9 @@ function calTitle(country, title) {
 const calIgnored = (e) => /CFTC|Sondas|GDPNow/i.test(e.title || '');
 const CAL_FLAGS = { USD: '🇺🇸', EUR: '🇪🇺', CNY: '🇨🇳', GBP: '🇬🇧', JPY: '🇯🇵', BRL: '🇧🇷' };   // só nos textos de WhatsApp/Telegram
 const CAL_CODES = { USD: 'EUA', EUR: 'UE', CNY: 'CN', GBP: 'UK', JPY: 'JP', BRL: 'BR' };       // na tela do site (sem emoji)
+// bandeirinhas do calendário (09/12/2026, pedido do Dante): moeda do evento -> imagem em bandeiras/ (flag-icons, MIT)
+const CAL_BANDEIRA = { USD: 'us', EUR: 'eu', CNY: 'cn', GBP: 'gb', JPY: 'jp', BRL: 'br', AUD: 'au', CAD: 'ca', CHF: 'ch', MXN: 'mx', ZAR: 'za', INR: 'in', KRW: 'kr', HKD: 'hk', SGD: 'sg', TRY: 'tr', CLP: 'cl', ARS: 'ar', COP: 'co', SEK: 'se' };
+const calBandeira = (c) => CAL_BANDEIRA[c] ? `<img class="ecal-band" src="bandeiras/${CAL_BANDEIRA[c]}.webp" width="16" height="16" alt="" decoding="async">` : '';
 
 const spDay = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: SP_TZ });   // AAAA-MM-DD
 const spDayLabel = (key) => {
@@ -2061,7 +2064,7 @@ function renderEcal() {
 
   ecalChips($('#ecal-days'), days.map(d => [d, d === today ? `Hoje ${spDayLabel(d).slice(4)}` : spDayLabel(d)]), ecalPrefs.day,
     v => { ecalPrefs.day = v; renderEcal(); });
-  ecalChips($('#ecal-countries'), ECAL_COUNTRIES, ecalPrefs.country, v => { ecalPrefs.country = v; saveEcalPrefs(); renderEcal(); });
+  ecalChips($('#ecal-countries'), ECAL_COUNTRIES.map(([v, l]) => [v, calBandeira(v) + l]), ecalPrefs.country, v => { ecalPrefs.country = v; saveEcalPrefs(); renderEcal(); });
   ecalChips($('#ecal-impacts'), ECAL_IMPACTS, ecalPrefs.impact, v => { ecalPrefs.impact = v; saveEcalPrefs(); renderEcal(); });
 
   const minRank = ecalPrefs.impact === 'high' ? 3 : ecalPrefs.impact === 'mid' ? 2 : 1;
@@ -2093,7 +2096,7 @@ function renderEcal() {
         const key = ECAL_KEY_RE.test(e.title) && e.impact === 'High';
         return `<tr class="${i === nextIdx ? 'next' : ''}${key ? ' key' : ''}${e.actual ? ' done' : ''}">
           <td class="mono">${time}</td>
-          <td class="mono" title="${escapeHTML(e.country)}">${escapeHTML(CAL_CODES[e.country] || e.country)}</td>
+          <td class="mono ecal-pais" title="${escapeHTML(e.country)}">${calBandeira(e.country)}${escapeHTML(CAL_CODES[e.country] || e.country)}</td>
           <td>${ecalBulls(e.impact)}</td>
           <td class="l">${escapeHTML(calTitle(e.country, e.title))}${i === nextIdx ? ' <span class="ecal-badge next">próximo</span>' : ''}</td>
           <td class="mono act ${e.surprise === 'better' ? 'up' : e.surprise === 'worse' ? 'dn' : ''}">${escapeHTML(e.actual || '')}${sup}</td>
