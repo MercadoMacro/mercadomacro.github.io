@@ -2,16 +2,12 @@
    ao lado do Congelar, abre a mesma agenda da aba Calendário (dias, países, impacto e a lista de eventos) numa janela.
    Fecha no X, com Esc ou clicando fora. A lista é a da aba (o elemento #ecal muda de lugar enquanto a janela está
    aberta e volta depois), então filtros e atualizações são os mesmos.
-   Prévia: só aparece com ?calmesa=1 (fica salvo neste navegador; ?calmesa=0 desliga) até o Dante aprovar. */
+   Aprovado e liberado para todos em 09/12/2026. */
 (function () {
   'use strict';
-  const CH = 'mm_calmesa';
-  try {
-    const q = new URLSearchParams(location.search).get('calmesa');
-    if (q === '1') localStorage.setItem(CH, '1');
-    else if (q === '0') localStorage.removeItem(CH);
-  } catch (e) { /* sem armazenamento: segue sem a prévia */ }
-  const ligado = () => { try { return localStorage.getItem(CH) === '1'; } catch (e) { return false; } };
+  // 09/12/2026: aprovado pelo Dante; vale para todos (a chave da prévia saiu)
+  try { localStorage.removeItem('mm_calmesa'); } catch (e) { /* nada */ }
+  const ligado = () => true;
 
   let fundo = null, marca = null, ultimoFoco = null;
 
