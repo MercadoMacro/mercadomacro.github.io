@@ -153,8 +153,10 @@
   // última nota guardada neste navegador (até 6 horas) e, sem nenhuma, o termômetro vazio, já no lugar certo
   const guardada = () => { try { const g = JSON.parse(localStorage.getItem('mm_temp_ult') || 'null'); return g && Date.now() - g.q < 6 * 3600000 && Number.isFinite(g.t) ? g.t : null; } catch (e) { return null; } };
   // 09/12/2026 (Dante: "o termômetro tá bugando, reinvente, deixa só um botão"): um botão só, com uma bolinha na cor
-  // da faixa e o nome dela (Risk-on, Risco neutro, Risk-off...). Prévia com ?risco=1 até ele aprovar.
-  const NOVO = (() => { try { const q = new URLSearchParams(location.search).get('risco'); if (q === '1') localStorage.setItem('mm_risco_novo', '1'); else if (q === '0') localStorage.removeItem('mm_risco_novo'); return localStorage.getItem('mm_risco_novo') === '1'; } catch (e) { return false; } })();
+  // da faixa e o nome dela (Risk-on, Risco neutro, Risk-off...). Aprovado e liberado para todos em 09/12/2026.
+  // aprovado pelo Dante em 09/12/2026: vale para todos (a chave da prévia saiu)
+  try { localStorage.removeItem('mm_risco_novo'); } catch (e) { /* nada */ }
+  const NOVO = true;
   const NOME_CURTO = { off2: 'Forte risk-off', off: 'Risk-off', neu: 'Risco neutro', on: 'Risk-on', on2: 'Forte risk-on' };
   function botaoNovo() {
     const tAgora = ultimo && Number.isFinite(ultimo.temp) ? ultimo.temp : guardada();
