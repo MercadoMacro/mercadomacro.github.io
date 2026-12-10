@@ -2307,6 +2307,9 @@ async function avisoDoVigia(req, env) {
   // 02/12/2026: o GitHub rodou um agendamento atrasado do resumo às 13h31 e o fechamento do dia foi para o canal
   // no meio do pregão. O fechamento de hoje só entra no canal das 17h50 em diante (horário de Brasília).
   if (chave && foraDaHoraDoFechamento(chave)) return json({ ok: true, pulado: 'antes das 17h50' });
+  // 10/12/2026: o GitHub rodou à 0h21 um agendamento atrasado da abertura do dia anterior; ela entrou no canal de
+  // madrugada e travou a das 8h (que achou que já tinha saído). A abertura só entra no canal das 7h30 às 10h30.
+  if (chave && foraDaHoraDaAbertura(chave)) return json({ ok: true, pulado: 'fora da janela da abertura (7h30 às 10h30)' });
   const feito = async (r) => { if (ck && r.ok) await salvarConfig(env, { [ck]: chave }); return r; };
   const fotos = b.fotos || (b.foto ? [b.foto] : null);
   if (fotos) {
@@ -2357,6 +2360,11 @@ export function foraDaHoraDoFechamento(chave, agora = Date.now()) {
   const m = /^fechamento-(\d{4}-\d{2}-\d{2})$/.exec(String(chave || '')); if (!m) return false;
   const br = new Date(agora - 3 * 3600000);
   return m[1] === br.toISOString().slice(0, 10) && br.getUTCHours() * 60 + br.getUTCMinutes() < 17 * 60 + 50;
+}
+export function foraDaHoraDaAbertura(chave, agora = Date.now()) {
+  if (!/^abertura-\d{4}-\d{2}-\d{2}$/.test(String(chave || ''))) return false;
+  const br = new Date(agora - 3 * 3600000), min = br.getUTCHours() * 60 + br.getUTCMinutes();
+  return min < 7 * 60 + 30 || min > 10 * 60 + 30;
 }
 async function dispararFechamento(env) { return dispararRobo(env, 'resumo.yml', { site: true }); }
 async function dispararRobo(env, arquivo, inputs) {
