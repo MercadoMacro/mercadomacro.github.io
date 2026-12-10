@@ -54,6 +54,24 @@
     { s: '__dce', n: 'Minério (Dalian)', nc: 'Minério', d: 2, pre: 'US$ ' },
     { s: '__juros', n: 'Juros: Fed e Selic', nc: 'Juros' }
   ];
+  // 09/12/2026 (Dante): o "Próximo evento" da Mesa 2 também na Mesa 1, como um cartão no fim da fileira de cima.
+  // Prévia com ?evento=1 (fica salvo neste navegador; ?evento=0 desliga) até ele aprovar.
+  const EVENTO = (() => { try { const q = new URLSearchParams(location.search).get('evento'); if (q === '1') localStorage.setItem('mm_m1_evento', '1'); else if (q === '0') localStorage.removeItem('mm_m1_evento'); return localStorage.getItem('mm_m1_evento') === '1'; } catch (e) { return false; } })();
+  if (EVENTO) CARDS.push({ s: '__evento', n: 'Próximo evento' });
+  const EV_PAIS = { USD: ['us', 'EUA'], EUR: ['eu', 'Zona do euro'], CNY: ['cn', 'China'], GBP: ['gb', 'Reino Unido'], BRL: ['br', 'Brasil'], JPY: ['jp', 'Japão'] };
+  // mesmo filtro da Mesa 2: alto impacto (e médio do Brasil), com hora marcada, ainda por vir
+  function proximoEvento() {
+    const agora = Date.now();
+    return (window.__calFeed || []).filter((e) => e && e.date && !/T00:00:00-/.test(e.date) && EV_PAIS[e.country] && (e.impact === 'High' || (e.impact === 'Medium' && e.country === 'BRL')))
+      .map((e) => ({ ...e, t: Date.parse(e.date) })).filter((e) => isFinite(e.t) && e.t > agora).sort((a, b) => a.t - b.t)[0] || null;
+  }
+  const evRelogio = (ms) => { const x = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(x / 86400); return (d ? d + 'd ' : '') + [Math.floor(x / 3600) % 24, Math.floor(x / 60) % 60, x % 60].map((n) => String(n).padStart(2, '0')).join(':'); };
+  if (EVENTO) setInterval(() => {
+    const el = root.querySelector('[data-ms-cd]'); if (!el) return;
+    const t = +el.dataset.msCd, falta = t - Date.now();
+    el.textContent = evRelogio(falta);
+    if (falta < -1000) el.closest('.ms-ev')?.replaceWith(Object.assign(document.createElement('div'), { innerHTML: cardHTML({ s: '__evento', n: 'Próximo evento' }) }).firstElementChild);
+  }, 1000);
   const nomeCard = (c) => c.nc ? `<b class="ms-nl">${esc(c.n)}</b><b class="ms-nc">${esc(c.nc)}</b>` : esc(c.n);
   const TABLES = [
     { id: 'am', col: 1, t: 'Índices das Américas', rows: [['^BVSP', 'Ibovespa', 'BR', 2], ['^GSPC', 'S&P 500', 'US'], ['^DJI', 'Dow Jones', 'US'], ['^IXIC', 'Nasdaq', 'US'],
@@ -567,6 +585,18 @@
       ${t.vis ? `<div class="ms-tw" data-vis="${t.vis}">` : ''}<table><tbody>${t.rows.map((r) => rowHTML(r, t.id)).join('')}</tbody></table>${t.vis ? '</div>' : ''}
     </section>`;
   function cardHTML(c) {
+    if (c.s === '__evento') {
+      const e = proximoEvento();
+      if (!e) return `<div class="ms-card ms-ev" role="button" tabindex="0" data-ms-ev title="Abrir o calendário econômico"><div class="ms-ct"><span>${nomeCard(c)}</span></div><div class="ms-cv ms-ev-cd">—</div><div class="ms-jn">Carregando a agenda…</div></div>`;
+      const [pf, pn] = EV_PAIS[e.country], imp = e.impact === 'High' ? 3 : 2;
+      const quando = new Date(e.t).toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+      return `<div class="ms-card ms-ev" role="button" tabindex="0" data-ms-ev title="${esc(pn + ': ' + e.title)} · clique para abrir o calendário">
+        <div class="ms-ct"><span>${nomeCard(c)}</span><em class="ms-ev-imp" aria-label="Impacto ${imp === 3 ? 'alto' : 'médio'}">${'<i></i>'.repeat(imp)}${'<i class="off"></i>'.repeat(3 - imp)}</em></div>
+        <div class="ms-cv ms-ev-cd" data-ms-cd="${e.t}">${evRelogio(e.t - Date.now())}</div>
+        <div class="ms-ev-t"><img src="bandeiras/${pf}.webp" width="13" height="13" alt="">${esc(e.title)}</div>
+        <div class="ms-jn">${esc(quando)}${e.forecast ? ` · prev. ${esc(e.forecast)}` : ''}${e.previous ? ` · ant. ${esc(e.previous)}` : ''}</div>
+      </div>`;
+    }
     if (c.s === '__juros') {
       const f = X.fed, s = X.selic;
       const today = isoDay();
@@ -903,7 +933,7 @@
     root.innerHTML = `<div class="ms-wrap">
       ${barraHTML()}
       ${errMsg ? `<p class="quotes-warning" role="status">Não foi possível atualizar as cotações. Os valores podem estar desatualizados ou indisponíveis.</p>` : ''}
-      <div class="ms-cards">${CARDS.map(cardHTML).join('')}</div>
+      <div class="ms-cards${EVENTO ? ' ms-c8' : ''}">${CARDS.map(cardHTML).join('')}</div>
       ${window.MMDeskWindows?.modo?.() === '2' ? `<div class="ms-vinc"><section class="ms-box ms-vbox" data-v="grafico" aria-label="Gráfico do ativo vinculado"></section></div>` : ''}
       <div class="ms-grid">
         <div class="ms-col">${col(1)}</div>
@@ -994,6 +1024,7 @@
     if (cv) { curveKind = cv.dataset.curve; const b = root.querySelector('.ms-curvebox'); if (b) { b.innerHTML = curveHTML(); mobileGroups(); drawCurve(); } return; }
     const go = e.target.closest('[data-go]');
     if (go) { switchTab(go.dataset.go); return; }
+    if (e.target.closest('[data-ms-ev]')) { if (window.MMCalMesa?.abrir) window.MMCalMesa.abrir(); else switchTab('calendar-panel'); return; }
     const tr = e.target.closest('tr[data-sym]');
     if (tr && window.MMDeskLink?.clicou(tr)) return;
     if (tr) { openChart(tr.dataset.sym, tr.querySelector('.nm')?.lastChild?.textContent || tr.dataset.sym, listOf(tr.dataset.tb)); return; }
@@ -1111,6 +1142,18 @@
   .ms-cr.old b { color:var(--text-3); }
 
   .ms-cards { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:10px; margin-bottom:12px; }
+  /* 8 cartões só em tela larga (acima de 1500 px vale a grade de 4 colunas de sempre); nomes curtos para caber */
+  @media (min-width: 1501px) {
+    .ms-cards.ms-c8 { grid-template-columns:repeat(7, minmax(0,1fr)) minmax(0,1.3fr); }
+    html body #mesa-root .ms-c8 .ms-nl { display:none; } html body #mesa-root .ms-c8 .ms-nc { display:inline; }
+  }
+  .ms-ev .ms-ev-cd { color:var(--accent); font-variant-numeric:tabular-nums; letter-spacing:.02em; }
+  .ms-ev .ms-ev-imp { display:inline-flex; gap:2px; background:none !important; padding:0 !important; }
+  .ms-ev .ms-ev-imp i { width:5px; height:10px; border-radius:1px; background:var(--neg); }
+  .ms-ev .ms-ev-imp i.off { background:var(--line-2); }
+  .ms-ev .ms-ev-t { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .ms-ev .ms-ev-t img { border-radius:50%; flex:none; }
+  .ms-ev .ms-jn { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ms-card { position:relative; display:flex; flex-direction:column; gap:4px; padding:11px 13px 8px; border:1px solid var(--line); border-radius:12px; background:var(--surface); cursor:pointer; min-width:0; overflow:hidden; }
   .ms-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--line-2); }
   .ms-card.up::before { background:var(--pos); } .ms-card.dn::before { background:var(--neg); }
