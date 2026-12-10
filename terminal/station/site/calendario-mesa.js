@@ -47,6 +47,7 @@
     try { ultimoFoco && ultimoFoco.focus && ultimoFoco.focus(); } catch (e) { /* nada */ }
   }
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && fundo) { ev.stopPropagation(); fechar(); } }, true);
+  window.MMCalMesa = { abrir, fechar }; // o cartão "Próximo evento" da Mesa 1 abre esta janela (09/12/2026)
 
   function botao() {
     const qb = document.querySelector('.qbanner'); if (!qb) return;
