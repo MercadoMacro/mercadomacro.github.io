@@ -173,7 +173,7 @@
     const up = fu.status === 'fulfilled' ? fu.value?.obs?.[0] : null, lo = fl.status === 'fulfilled' ? fl.value?.obs?.[0] : null;
     if (up && lo) X.fed = { lo: +lo[1], up: +up[1], d: up[0], live: true };
     const al = fj.status === 'fulfilled' ? fj.value?.alvo : null;
-    if (al && isFinite(al.min) && isFinite(al.max) && (!X.fed || String(al.data || '') > String(X.fed.d || ''))) X.fed = { lo: +al.min, up: +al.max, d: al.data, live: true };
+    if (al && isFinite(al.min) && isFinite(al.max) && (!X.fed || String(al.data || '') >= String(X.fed.d || ''))) X.fed = { lo: +al.min, up: +al.max, d: al.data, live: true };
     const s = se.status === 'fulfilled' && Array.isArray(se.value) ? se.value[se.value.length - 1] : null;
     if (s) X.selic = { v: parseFloat(s.valor), d: s.data, live: true };
     await fb;
