@@ -55,8 +55,9 @@
     { s: '__juros', n: 'Juros: Fed e Selic', nc: 'Juros' }
   ];
   // 09/12/2026 (Dante): o "Próximo evento" da Mesa 2 também na Mesa 1, como um cartão no fim da fileira de cima.
-  // Prévia com ?evento=1 (fica salvo neste navegador; ?evento=0 desliga) até ele aprovar.
-  const EVENTO = (() => { try { const q = new URLSearchParams(location.search).get('evento'); if (q === '1') localStorage.setItem('mm_m1_evento', '1'); else if (q === '0') localStorage.removeItem('mm_m1_evento'); return localStorage.getItem('mm_m1_evento') === '1'; } catch (e) { return false; } })();
+  // aprovado pelo Dante em 10/12/2026: vale para todos (a chave da prévia saiu)
+  try { localStorage.removeItem('mm_m1_evento'); } catch (e) { /* nada */ }
+  const EVENTO = true;
   if (EVENTO) CARDS.push({ s: '__evento', n: 'Próximo evento' });
   const EV_PAIS = { USD: ['us', 'EUA'], EUR: ['eu', 'Zona do euro'], CNY: ['cn', 'China'], GBP: ['gb', 'Reino Unido'], BRL: ['br', 'Brasil'], JPY: ['jp', 'Japão'] };
   // mesmo filtro da Mesa 2: alto impacto (e médio do Brasil), com hora marcada, ainda por vir
@@ -66,7 +67,7 @@
       .map((e) => ({ ...e, t: Date.parse(e.date) })).filter((e) => isFinite(e.t) && e.t > agora).sort((a, b) => a.t - b.t)[0] || null;
   }
   const evRelogio = (ms) => { const x = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(x / 86400); return (d ? d + 'd ' : '') + [Math.floor(x / 3600) % 24, Math.floor(x / 60) % 60, x % 60].map((n) => String(n).padStart(2, '0')).join(':'); };
-  if (EVENTO) setInterval(() => {
+  if (EVENTO && typeof setInterval === 'function') setInterval(() => {
     const el = root.querySelector('[data-ms-cd]'); if (!el) return;
     const t = +el.dataset.msCd, falta = t - Date.now();
     el.textContent = evRelogio(falta);
