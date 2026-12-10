@@ -89,7 +89,8 @@ def faixa_do_comunicado(texto):
 def decisao_fomc():
     """10/12/2026: o FRED só mostra a faixa nova no dia seguinte (e às vezes depois); o comunicado do Fed sai às 14h de
     Washington. Lê o comunicado mais recente no feed de política monetária do Federal Reserve."""
-    rss = baixa('https://www.federalreserve.gov/feeds/press_monetary.xml')
+    # o feed embrulha título, link e data em <![CDATA[...]]>
+    rss = re.sub(r'<!\[CDATA\[(.*?)\]\]>', r'\1', baixa('https://www.federalreserve.gov/feeds/press_monetary.xml'), flags=re.S)
     for item in re.findall(r'<item>(.*?)</item>', rss, re.S):
         tit = html.unescape((re.search(r'<title>(.*?)</title>', item, re.S) or [None, ''])[1])
         if not re.search(r'FOMC statement', tit, re.I):
