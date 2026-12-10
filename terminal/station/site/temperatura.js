@@ -152,7 +152,18 @@
   // 02/12/2026 (Dante: o termômetro demorava a aparecer): enquanto o cálculo do dia não volta, o botão mostra a
   // última nota guardada neste navegador (até 6 horas) e, sem nenhuma, o termômetro vazio, já no lugar certo
   const guardada = () => { try { const g = JSON.parse(localStorage.getItem('mm_temp_ult') || 'null'); return g && Date.now() - g.q < 6 * 3600000 && Number.isFinite(g.t) ? g.t : null; } catch (e) { return null; } };
+  // 09/12/2026 (Dante: "o termômetro tá bugando, reinvente, deixa só um botão"): um botão só, com uma bolinha na cor
+  // da faixa e o nome dela (Risk-on, Risco neutro, Risk-off...). Prévia com ?risco=1 até ele aprovar.
+  const NOVO = (() => { try { const q = new URLSearchParams(location.search).get('risco'); if (q === '1') localStorage.setItem('mm_risco_novo', '1'); else if (q === '0') localStorage.removeItem('mm_risco_novo'); return localStorage.getItem('mm_risco_novo') === '1'; } catch (e) { return false; } })();
+  const NOME_CURTO = { off2: 'Forte risk-off', off: 'Risk-off', neu: 'Risco neutro', on: 'Risk-on', on2: 'Forte risk-on' };
+  function botaoNovo() {
+    const tAgora = ultimo && Number.isFinite(ultimo.temp) ? ultimo.temp : guardada();
+    if (tAgora == null) return '<span class="rk rk-load"><i></i>Risco…</span>';
+    const f = faixa(tAgora), velho = !ultimo || !Number.isFinite(ultimo.temp);
+    return `<span class="rk rk-${f.cls}${velho ? ' rk-velho' : ''}" title="${f.nome}: ${tAgora} de 100. Clique para ver o que puxou." aria-label="${f.nome}, ${tAgora} de 100"><i></i>${NOME_CURTO[f.cls]}</span>`;
+  }
   function badge() {
+    if (NOVO) return botaoNovo();
     const tAgora = ultimo && Number.isFinite(ultimo.temp) ? ultimo.temp : guardada();
     if (tAgora == null) return TERM ? `<span class="tm-termo-w" title="Calculando…">${termometro(0, 'neu')}</span>` : '';
     const f = faixa(tAgora);
@@ -172,6 +183,15 @@
   .qb-temp:hover{color:var(--text);border-color:var(--line-2)}
   .qb-temp[hidden]{display:none}
   @media (max-width:640px){.qb-temp-t{display:none}.qb-temp{padding:2px 6px}}
+  .qb-temp.qb-temp-novo{padding:0 11px;height:24px;gap:0;min-width:122px;justify-content:flex-start} /* largura fixa: trocar de faixa não empurra os botões ao lado */
+  .rk{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:11.5px;letter-spacing:.01em}
+  .rk i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 22%,transparent)}
+  .rk-on,.rk-on2{color:var(--pos)}.rk-off,.rk-off2{color:var(--neg)}.rk-neu{color:var(--text-2)}
+  .rk-on2 i,.rk-off2 i{box-shadow:0 0 0 3px color-mix(in srgb,currentColor 35%,transparent)}
+  .rk-load{color:var(--text-3)}.rk-load i{animation:rkPulse 1.2s ease-in-out infinite}
+  .rk-velho{opacity:.75}
+  @keyframes rkPulse{50%{opacity:.35}}
+  @media (prefers-reduced-motion:reduce){.rk-load i{animation:none}}
   .tm-chip{display:inline-block;min-width:26px;padding:1px 7px;border-radius:999px;font:700 11px/1.5 'JetBrains Mono',monospace;text-align:center;color:#fff}
   .tm-v{display:inline-flex;align-items:center;gap:6px}.tm-termo{display:block;color:var(--text-2);flex:none}.tm-termo-w{display:inline-flex}
   .tm-off2{background:#b91c1c}.tm-off{background:#ef4444}.tm-neu{background:#64748b}.tm-on{background:#16a34a}.tm-on2{background:#15803d}
@@ -283,7 +303,8 @@
       b = document.createElement('button');
       b.type = 'button'; b.className = 'qb-temp'; b.setAttribute('data-mm-temp', '');
       b.title = 'Risk-on ou risk-off: termômetro do apetite a risco com as cotações do dia';
-      b.innerHTML = `<span class="qb-temp-t">${TERM ? 'Risk-on / Risk-off' : 'Temperatura do mercado'}</span> <span data-mm-temp-v${TERM ? ' class="tm-v"' : ''}></span>`;
+      b.innerHTML = NOVO ? '<span data-mm-temp-v></span>' : `<span class="qb-temp-t">${TERM ? 'Risk-on / Risk-off' : 'Temperatura do mercado'}</span> <span data-mm-temp-v${TERM ? ' class="tm-v"' : ''}></span>`;
+      if (NOVO) b.classList.add('qb-temp-novo');
       qb.append(b);
       pintarBotao();
     }
