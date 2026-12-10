@@ -153,13 +153,15 @@
   }
   async function loadExtras() {
     const fb = loadFutB3();
-    const [cds, fu, fl, se, mi, md] = await Promise.allSettled([
+    const [cds, fu, fl, se, mi, md, fj] = await Promise.allSettled([
       getJSON(`${PROXY}/cds`),
       getJSON(`${PROXY}/fred/series?id=DFEDTARU&units=lin&limit=1`),
       getJSON(`${PROXY}/fred/series?id=DFEDTARL&units=lin&limit=1`),
       getJSON(`${PROXY}/bcb?c=432&q=${encodeURIComponent('/ultimos/1')}`).catch(() => getJSON('https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json')),
       getJSON(`${PROXY}/minerio`),
-      getJSON(`${PROXY}/minerio?m=dce`)
+      getJSON(`${PROXY}/minerio?m=dce`),
+      // 10/12/2026: o FRED leva um dia ou mais para mostrar a faixa nova do Fed; o robô do Fed lê o comunicado do FOMC
+      getJSON('https://raw.githubusercontent.com/MercadoMacro/mercadomacro.github.io/main/terminal/fed/fed.json')
     ]);
     // card do minério em Dalian: só vale se veio em dólar (yuan dividido pelo câmbio); sem resposta, fica o valor anterior
     const d = md.status === 'fulfilled' ? md.value : null;
@@ -170,6 +172,8 @@
     if (cds.status === 'fulfilled' && cds.value?.valor != null) X.cds = { v: cds.value.valor, c: cds.value.variacao, ts: cds.value.ts || Date.now(), live: true };
     const up = fu.status === 'fulfilled' ? fu.value?.obs?.[0] : null, lo = fl.status === 'fulfilled' ? fl.value?.obs?.[0] : null;
     if (up && lo) X.fed = { lo: +lo[1], up: +up[1], d: up[0], live: true };
+    const al = fj.status === 'fulfilled' ? fj.value?.alvo : null;
+    if (al && isFinite(al.min) && isFinite(al.max) && (!X.fed || String(al.data || '') > String(X.fed.d || ''))) X.fed = { lo: +al.min, up: +al.max, d: al.data, live: true };
     const s = se.status === 'fulfilled' && Array.isArray(se.value) ? se.value[se.value.length - 1] : null;
     if (s) X.selic = { v: parseFloat(s.valor), d: s.data, live: true };
     await fb;

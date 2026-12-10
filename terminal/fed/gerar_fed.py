@@ -66,6 +66,48 @@ def fred(serie):
     return {'v': s[-1][1], 'data': s[-1][0]} if s else None
 
 
+def _pct(t):
+    # "4", "3-3/4", "4-1/4", "1/4" -> número
+    t = t.strip()
+    m = re.match(r'^(\d+)(?:-(\d)/(\d))?$', t)
+    if m:
+        return int(m.group(1)) + (int(m.group(2)) / int(m.group(3)) if m.group(2) else 0)
+    m = re.match(r'^(\d)/(\d)$', t)
+    return int(m.group(1)) / int(m.group(2)) if m else None
+
+
+def faixa_do_comunicado(texto):
+    """Faixa da taxa no comunicado do FOMC ("... target range for the federal funds rate ... to 4 to 4-1/4 percent")."""
+    t = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', texto)))
+    m = re.search(r'target range for the federal funds rate (?:by [^.]*? )?(?:at|to) ([\d/-]+) to ([\d/-]+) percent', t)
+    if not m:
+        return None
+    lo, hi = _pct(m.group(1)), _pct(m.group(2))
+    return (lo, hi) if lo is not None and hi is not None and 0 <= lo < hi <= 25 else None
+
+
+def decisao_fomc():
+    """10/12/2026: o FRED só mostra a faixa nova no dia seguinte (e às vezes depois); o comunicado do Fed sai às 14h de
+    Washington. Lê o comunicado mais recente no feed de política monetária do Federal Reserve."""
+    rss = baixa('https://www.federalreserve.gov/feeds/press_monetary.xml')
+    for item in re.findall(r'<item>(.*?)</item>', rss, re.S):
+        tit = html.unescape((re.search(r'<title>(.*?)</title>', item, re.S) or [None, ''])[1])
+        if not re.search(r'FOMC statement', tit, re.I):
+            continue
+        link = (re.search(r'<link>(.*?)</link>', item, re.S) or [None, ''])[1].strip()
+        quando = (re.search(r'<pubDate>(.*?)</pubDate>', item, re.S) or [None, ''])[1].strip()
+        f = faixa_do_comunicado(baixa(link)) if link else None
+        if not f:
+            return None
+        try:
+            data = dt.datetime.strptime(quando[:16], '%a, %d %b %Y').date().isoformat()
+        except ValueError:
+            m = re.search(r'monetary(\d{4})(\d{2})(\d{2})', link)
+            data = f'{m.group(1)}-{m.group(2)}-{m.group(3)}' if m else None
+        return {'min': f[0], 'max': f[1], 'data': data, 'link': link} if data else None
+    return None
+
+
 def contrato(sym):
     s = json.loads(baixa(f'https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=3mo&interval=1d'))
     res = s['chart']['result'][0]
@@ -96,6 +138,19 @@ def main(pasta):
     effr = {'v': effr_h[-1][1], 'data': effr_h[-1][0]} if effr_h else None
     if not (alto and baixo and effr):
         sys.exit('FRED não respondeu')
+    # comunicado do Fed mais novo que o FRED: vale a faixa do comunicado (o FRED atualiza um dia depois ou mais)
+    try:
+        dec = decisao_fomc()
+    except Exception as e:
+        dec = None
+        print('comunicado do FOMC indisponível:', e)
+    if dec and dec['data'] >= alto['data'][:10] and (dec['min'], dec['max']) != (baixo['v'], alto['v']):
+        print('faixa do comunicado de', dec['data'], dec['min'], dec['max'], '(FRED ainda em', baixo['v'], alto['v'], ')')
+        alto = {'v': dec['max'], 'data': dec['data']}
+        baixo = {'v': dec['min'], 'data': dec['data']}
+        efetiva = (dt.date.fromisoformat(dec['data']) + dt.timedelta(days=1)).isoformat()
+        if not baixo_h or baixo_h[-1][1] != dec['min']:
+            baixo_h = baixo_h + [[efetiva, dec['min']]]
     contratos = {}
     y, m = hoje.year, hoje.month
     for _ in range(16):
