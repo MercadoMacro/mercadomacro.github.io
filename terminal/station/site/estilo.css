@@ -3569,3 +3569,12 @@ body.light :is(.nc-source, .nw4-fonte) { filter: brightness(.55) saturate(1.4); 
 #mesa-root .ms-meta[open] > summary { color:var(--text-2); }
 #mesa-root .ms-meta > p { margin:8px 0 0; max-width:980px; font-size:11.5px; line-height:1.55; color:var(--text-3); }
 #mesa-root .ms-meta > p b { color:var(--text-2); font-weight:600; }
+
+/* 11/12/2026: capa da notícia no leitor (a mesma imagem do card) */
+.nr-capa { position: relative; margin: 0 0 18px; aspect-ratio: 16 / 9; max-height: 300px; width: 100%; overflow: hidden; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); }
+.nr-capa img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transform: scale(1.015); transition: opacity .35s ease, transform .6s ease; }
+.nr-capa.ok img { opacity: 1; transform: none; }
+.nr-capa::after { content: ""; position: absolute; inset: auto 0 0 0; height: 45%; background: linear-gradient(to top, rgba(0,0,0,.55), transparent); pointer-events: none; }
+.nr-capa figcaption { position: absolute; right: 10px; bottom: 8px; z-index: 1; font-size: 10.5px; color: rgba(255,255,255,.78); letter-spacing: .02em; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+@media (max-width: 760px) { .nr-capa { margin: -18px -18px 16px; width: calc(100% + 36px); border-radius: 0; border-width: 0 0 1px; } }
+@media (prefers-reduced-motion: reduce) { .nr-capa img { transition: none; transform: none; } }
