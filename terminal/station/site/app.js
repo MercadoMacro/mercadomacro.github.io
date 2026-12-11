@@ -3291,7 +3291,10 @@ function newsReadMins(n) {
     const tags = n.tags || [];
     const more = newsAll.filter(o => o.id !== n.id && !related.some(r => r.id === o.id) && tags.some(t => (o.tags || []).includes(t)))
       .sort((a, b) => b.data - a.data).slice(0, 5);
-    art.innerHTML = `
+    // 11/12/2026: a mesma imagem do card abre como capa no leitor (some sozinha se não carregar)
+    const capa = n.imagem && /^https:\/\//.test(n.imagem)
+      ? `<figure class="nr-capa"><img src="${escapeHTML(n.imagem)}" alt="" decoding="async" referrerpolicy="no-referrer"><figcaption>Imagem: ${escapeHTML(srcOf(n))}</figcaption></figure>` : '';
+    art.innerHTML = `${capa}
       <div class="nr-meta">
         <span class="nc-source" style="${newsSourceBadgeStyle(n.fonte)}">${escapeHTML(srcOf(n))}</span>
         <span>${d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}, ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
@@ -3319,6 +3322,12 @@ function newsReadMins(n) {
       ${related.length ? `<section class="nr-sec"><h3>Também noticiado por</h3>${related.map(r => `<button class="nr-link" data-id="${escapeHTML(r.id)}"><span>${escapeHTML(r.titulo)}</span><small>${escapeHTML(srcOf(r))} · ${timeAgoShort(r.data)}</small></button>`).join('')}</section>` : ''}
       ${more.length ? `<section class="nr-sec"><h3>Mais sobre ${escapeHTML(tags.join(', '))}</h3>${more.map(r => `<button class="nr-link" data-id="${escapeHTML(r.id)}"><span>${escapeHTML(r.titulo)}</span><small>${escapeHTML(srcOf(r))} · ${timeAgoShort(r.data)}</small></button>`).join('')}</section>` : ''}`;
     // 17/11/2026: noticias4.js acrescenta a linha do tempo do assunto e a variação do preço desde a notícia
+    const capaImg = art.querySelector('.nr-capa img');
+    if (capaImg) {
+      const ok = () => capaImg.parentNode.classList.add('ok');
+      const sai = () => capaImg.parentNode.remove();
+      if (capaImg.complete) { capaImg.naturalWidth ? ok() : sai(); } else { capaImg.addEventListener('load', ok, { once: true }); capaImg.addEventListener('error', sai, { once: true }); }
+    }
     try { window.dispatchEvent(new CustomEvent('mm:leitor', { detail: { n, art } })); } catch (e) { /* segue sem os extras */ }
     $('#nr-pos').textContent = idx >= 0 ? `${idx + 1} de ${list.length}` : '';
     $('#nr-prev').disabled = idx <= 0;
