@@ -16,15 +16,9 @@
   var RAW = 'https://raw.githubusercontent.com/MercadoMacro/mercadomacro.github.io/main/terminal/';
   var reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (id) { return document.getElementById(id); };
-  /* visual 2 (prévia): ?visual=2 liga, ?visual=1 desliga; fica guardado neste aparelho */
-  var VT2 = (function () {
-    try {
-      var m = /[?&]visual=(\d)/.exec(location.search);
-      if (m) localStorage.setItem('mm_vt_visual', m[1]);
-      return localStorage.getItem('mm_vt_visual') === '2';
-    } catch (e) { return /[?&]visual=2/.test(location.search); }
-  })();
-  if (VT2) document.documentElement.classList.add('vt2');
+  /* visual 2 (aprovado em 11/12/2026): papel de gráfico + linha real do Ibovespa no topo */
+  var VT2 = true;
+  document.documentElement.classList.add('vt2');
   // linha real do Ibovespa (fechamentos do terminal) como marca d'água atrás do título
   function papel(l) {
     if (!VT2 || !l || l.length < 10) return;
