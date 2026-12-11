@@ -2,6 +2,7 @@
    O anel dourado enche conforme a página é rolada; no fim fica completo. Clique volta ao início. */
 (function () {
   if (document.querySelector('.mm-topo')) return;
+  var CLARO = !!(document.currentScript && document.currentScript.dataset.tema === 'claro');
   var R = 20, C = 2 * Math.PI * R;
   var css = document.createElement('style');
   css.textContent =
@@ -17,10 +18,16 @@
     '.mm-topo i{position:relative;width:16px;height:16px;display:block;transition:transform .2s}' +
     '.mm-topo:hover i{transform:translateY(-2px)}' +
     '@media (max-width:760px){.mm-topo{right:12px;bottom:calc(140px + env(safe-area-inset-bottom,0px));width:44px;height:44px}}' +
-    '@media (prefers-reduced-motion:reduce){.mm-topo,.mm-topo i{transition:none}}';
+    '@media (prefers-reduced-motion:reduce){.mm-topo,.mm-topo i{transition:none}}' +
+    /* sem botão de ajuda na página, a setinha desce para o canto */
+    'body:not(:has(.mmh-launch)) .mm-topo{bottom:calc(20px + env(safe-area-inset-bottom,0px))}' +
+    '@media (max-width:760px){body:not(:has(.mmh-launch)) .mm-topo{bottom:calc(16px + env(safe-area-inset-bottom,0px))}}' +
+    /* versão clara (páginas do Jornal, em papel) */
+    '.mm-topo.claro{background:rgba(255,255,255,.92);color:#111;box-shadow:0 6px 18px -6px rgba(0,0,0,.25),inset 0 0 0 1px #d9d5cc}' +
+    '.mm-topo.claro:hover{background:#fff}.mm-topo.claro .tr{stroke:#e6e1d6}.mm-topo.claro .pg{stroke:#8a5a00;filter:none}.mm-topo.claro:focus-visible{outline-color:#8a5a00}';
   document.head.appendChild(css);
   var b = document.createElement('button');
-  b.type = 'button'; b.className = 'mm-topo'; b.setAttribute('aria-label', 'Voltar ao topo da página'); b.title = 'Voltar ao topo';
+  b.type = 'button'; b.className = 'mm-topo' + (CLARO ? ' claro' : ''); b.setAttribute('aria-label', 'Voltar ao topo da página'); b.title = 'Voltar ao topo';
   b.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="tr" cx="24" cy="24" r="' + R + '"/><circle class="pg" cx="24" cy="24" r="' + R + '"/></svg>' +
     '<i aria-hidden="true"><svg viewBox="0 0 16 16" style="position:static;transform:none"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
   document.body.appendChild(b);
