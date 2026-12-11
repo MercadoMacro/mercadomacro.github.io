@@ -572,3 +572,24 @@ html.vt2 .nv-bt:not(.fantasma) { box-shadow: 0 0 0 1px rgba(255,214,90,.5) inset
 html.vt2 .nv-modal-c { background: #0b111d; }
 html.vt2 .m-c { border-color: var(--fio); }
 @media (max-width: 760px) { html.vt2 body::before { background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px; } html.vt2 .nv-papel { height: 420px; } }
+
+/* 11/12/2026: celular mais curto e topo limpo */
+@media (max-width: 760px) {
+  /* "O que você ganha": cartões lado a lado, arrastando para o lado */
+  .nv-bento { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 2px 20px 10px; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .nv-bento::-webkit-scrollbar { display: none; }
+  .nv-bento > .nv-b { flex: 0 0 86%; scroll-snap-align: center; min-width: 0; }
+  .nv-arraste { display: block; margin: 6px 0 0; text-align: center; font-size: 12.5px; color: var(--tx-3); }
+  /* assistente: os quatro pontos viram uma fileira para arrastar, acima da conversa */
+  .nv-ia-lista { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 2px 20px 6px; scrollbar-width: none; }
+  .nv-ia-lista::-webkit-scrollbar { display: none; }
+  .nv-ia-lista li, .nv-ia-lista li:last-child { flex: 0 0 74%; scroll-snap-align: center; padding: 14px 16px; border: 1px solid var(--fio); border-left-width: 1px; border-radius: 14px; background: var(--sup); opacity: .6; }
+  .nv-ia-lista li.on { opacity: 1; border-color: rgba(240,185,11,.45); }
+  .nv-ia-lista b { font-size: 16px; margin-bottom: 4px; }
+  .nv-ia-lista p { font-size: 13.5px; line-height: 1.45; }
+  /* enquanto o botão do topo está na tela, o botão fixo e o de ajuda ficam escondidos */
+  .nv-fixo, .mmh-launch { transition: transform .25s ease, opacity .25s ease; }
+  body.nv-no-topo .nv-fixo { transform: translateY(110%); opacity: 0; pointer-events: none; }
+  body.nv-no-topo .mmh-launch:not([aria-expanded="true"]) { opacity: 0 !important; pointer-events: none !important; transform: scale(.8); }
+}
+.nv-arraste { display: none; }

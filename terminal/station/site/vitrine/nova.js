@@ -612,4 +612,11 @@
     if (n) $('n-empresas').textContent = num(n, 0);
   }).catch(function () {});
 
+
+  /* 11/12/2026: no celular, botão fixo e ajuda só aparecem depois que o botão do topo sai da tela */
+  (function () {
+    var cta = document.querySelector('.nv-heroi .nv-cta');
+    if (!cta || !('IntersectionObserver' in window)) return;
+    new IntersectionObserver(function (es) { document.body.classList.toggle('nv-no-topo', es[0].isIntersecting || es[0].boundingClientRect.top > 0); }).observe(cta);
+  })();
 })();
