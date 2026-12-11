@@ -16,6 +16,35 @@
   var RAW = 'https://raw.githubusercontent.com/MercadoMacro/mercadomacro.github.io/main/terminal/';
   var reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (id) { return document.getElementById(id); };
+  /* visual 2 (prévia): ?visual=2 liga, ?visual=1 desliga; fica guardado neste aparelho */
+  var VT2 = (function () {
+    try {
+      var m = /[?&]visual=(\d)/.exec(location.search);
+      if (m) localStorage.setItem('mm_vt_visual', m[1]);
+      return localStorage.getItem('mm_vt_visual') === '2';
+    } catch (e) { return /[?&]visual=2/.test(location.search); }
+  })();
+  if (VT2) document.documentElement.classList.add('vt2');
+  // linha real do Ibovespa (fechamentos do terminal) como marca d'água atrás do título
+  function papel(l) {
+    if (!VT2 || !l || l.length < 10) return;
+    var h = document.querySelector('.nv-heroi'); if (!h || h.querySelector('.nv-papel')) return;
+    var W = 1600, H = 640, top = 120, bot = 560, vs = l.map(function (x) { return x[1]; });
+    var mn = Math.min.apply(null, vs), mx = Math.max.apply(null, vs), r = mx - mn || 1;
+    var P = l.map(function (x, i) { return [i / (l.length - 1) * W, bot - (x[1] - mn) / r * (bot - top)]; });
+    var d = 'M' + P[0][0].toFixed(1) + ' ' + P[0][1].toFixed(1);
+    for (var i = 0; i < P.length - 1; i++) { // curva suave (Catmull-Rom) passando por todos os fechamentos
+      var p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
+      d += ' C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ' ' + (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ' ' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
+    }
+    var u = P[P.length - 1], dm = function (s) { return s.slice(8, 10) + '/' + s.slice(5, 7); };
+    var el = document.createElement('div'); el.className = 'nv-papel'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><defs><linearGradient id="vt2g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="rgba(240,185,11,.10)"/><stop offset="1" stop-color="rgba(240,185,11,0)"/></linearGradient></defs>' +
+      '<path class="ar" d="' + d + ' L' + W + ' ' + H + ' L0 ' + H + 'Z"/><line class="gd" x1="0" x2="' + W + '" y1="' + u[1].toFixed(1) + '" y2="' + u[1].toFixed(1) + '"/>' +
+      '<path class="ln" pathLength="1" d="' + d + '"/></svg>' +
+      '<p class="nv-papel-leg">Ibovespa · fechamentos de ' + dm(l[0][0]) + ' a ' + dm(l[l.length - 1][0]) + '</p>';
+    h.insertBefore(el, h.firstChild);
+  }
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
   /* ---------------- acesso (entrar / pedir acesso) ---------------- */
@@ -279,8 +308,8 @@
   function selo() {
     if (origem === 'vivo') return '<span class="nv-tag">Ao vivo</span>Consultado às ' + new Date(ultima).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '. Mercados fechados mostram o último fechamento.';
     var d = new Date(origemQuando);
-    if (origem === 'salvo') return '<span class="nv-tag">Último dado salvo</span>' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '. A fonte das cotações não respondeu agora.';
-    return '<span class="nv-tag">Fechamento</span>' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + '. A fonte das cotações não respondeu agora.';
+    if (origem === 'salvo') return '<span class="nv-tag">Último dado salvo</span>' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '. Atualiza sozinho em instantes.';
+    return '<span class="nv-tag">Fechamento</span>' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + '. Atualiza sozinho em instantes.';
   }
   function desenhar(mudou) {
     // mosaico do topo: Ibovespa grande, dólar e mapa do dia
@@ -504,6 +533,7 @@
   var ibovMes = null;
   fetch(RAW + 'historico/fechamentos.json').then(okJson).then(function (d) {
     var l = (d.s || {})['^BVSP'] || [];
+    papel(l);
     if (l.length < 2) return;
     var u = l[l.length - 1], alvo = new Date(Date.parse(u[0]) - 30 * 864e5).toISOString().slice(0, 10), base = null;
     l.forEach(function (x) { if (x[0] <= alvo) base = x; });
