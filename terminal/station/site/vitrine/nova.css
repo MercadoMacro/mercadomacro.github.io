@@ -510,3 +510,65 @@ a.nv-exp-c:hover { border-color: var(--fio-2); }
 @media (max-width:760px){.nv-b-juros{grid-column:auto}}
 /* celular: o título em 3 linhas, não 4 */
 @media (max-width:480px){.nv-heroi h1{font-size:30px;line-height:1.1}}
+
+/* =====================================================================
+   VISUAL 2 (11/12/2026, prévia com ?visual=2): "papel milimetrado do mercado". O fundo vira um papel de gráfico
+   (grade de preço x tempo) fixo atrás da página, com luz dourada e azul e um grão leve; no topo, a linha REAL do
+   Ibovespa no último ano (fechamentos do terminal) desenhada uma vez, como marca d'água. Os cartões viram vidro
+   sobre a grade. Conteúdo e textos são os mesmos da vitrine aprovada.
+   ===================================================================== */
+html.vt2 { --bg: #040811; --sup: rgba(11,18,32,.66); --sup-2: rgba(16,25,42,.78); --fio: rgba(160,190,255,.10); --fio-2: rgba(160,190,255,.20); }
+html.vt2 body { background: var(--bg); }
+html.vt2 .nv-luz { display: none; }
+html.vt2 body::before, html.vt2 body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -2; }
+/* grade: linha fina a cada 32 px e linha mais forte a cada 128 px, mais nítida no alto e sumindo para baixo */
+html.vt2 body::before {
+  background:
+    linear-gradient(rgba(150,180,255,.075) 1px, transparent 1px) 0 0 / 128px 128px,
+    linear-gradient(90deg, rgba(150,180,255,.075) 1px, transparent 1px) 0 0 / 128px 128px,
+    linear-gradient(rgba(150,180,255,.035) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, rgba(150,180,255,.035) 1px, transparent 1px) 0 0 / 32px 32px;
+  -webkit-mask-image: radial-gradient(ellipse 120% 85% at 50% 0%, #000 30%, rgba(0,0,0,.35) 75%, rgba(0,0,0,.18));
+          mask-image: radial-gradient(ellipse 120% 85% at 50% 0%, #000 30%, rgba(0,0,0,.35) 75%, rgba(0,0,0,.18));
+}
+/* luz: dourado no alto, azul à direita, verde-água embaixo à esquerda, e grão para não parecer chapado */
+html.vt2 body::after {
+  z-index: -3;
+  background:
+    radial-gradient(ellipse 55% 40% at 50% -6%, rgba(240,185,11,.16), transparent 70%),
+    radial-gradient(ellipse 40% 45% at 100% 18%, rgba(76,141,255,.14), transparent 70%),
+    radial-gradient(ellipse 45% 40% at 0% 95%, rgba(25,211,143,.07), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--bg);
+}
+/* marca d'água do topo: o Ibovespa do último ano */
+html.vt2 .nv-heroi { position: relative; isolation: isolate; }
+html.vt2 .nv-papel { position: absolute; left: 50%; top: 0; width: 100vw; height: min(640px, 78vh); transform: translateX(-50%); z-index: -1; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(#000 62%, transparent);
+  -webkit-mask-composite: source-in;
+          mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(#000 62%, transparent);
+          mask-composite: intersect; }
+html.vt2 .nv-papel svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+html.vt2 .nv-papel .ln { fill: none; stroke: rgba(240,185,11,.30); stroke-width: 1.6; filter: drop-shadow(0 0 6px rgba(240,185,11,.35)); stroke-dasharray: 1; stroke-dashoffset: 1; animation: vt2risco 2.2s cubic-bezier(.3,.6,.2,1) .25s forwards; }
+html.vt2 .nv-papel .ar { fill: url(#vt2g); opacity: 0; animation: vt2luz 1.2s ease 1.9s forwards; }
+html.vt2 .nv-papel .px { fill: #f0b90b; opacity: 0; animation: vt2luz .4s ease 2.4s forwards; }
+html.vt2 .nv-papel .px2 { fill: none; stroke: rgba(240,185,11,.5); opacity: 0; animation: vt2luz .4s ease 2.4s forwards, vt2onda 2.4s ease-out 2.8s infinite; transform-box: fill-box; transform-origin: center; }
+html.vt2 .nv-papel .eixo { font: 500 11px var(--mono); fill: rgba(169,180,200,.55); }
+html.vt2 .nv-papel .gd { stroke: rgba(240,185,11,.16); stroke-dasharray: 3 5; vector-effect: non-scaling-stroke; }
+html.vt2 .nv-papel-leg { position: absolute; right: clamp(16px, 4vw, 48px); top: 18px; margin: 0; font: 500 11px var(--mono); color: rgba(169,180,200,.55); }
+@keyframes vt2risco { to { stroke-dashoffset: 0; } }
+@keyframes vt2luz { to { opacity: 1; } }
+@keyframes vt2onda { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html.vt2 .nv-papel * { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; } }
+/* vidro: cartões e janelas deixam a grade aparecer por trás */
+html.vt2 :is(.nv-foco, .nv-janela, .nv-b, .vt-pl, .nv-faq details, .nv-pf, .nv-gratis a, .m-c, .nv-ia-b) { background: var(--sup); -webkit-backdrop-filter: blur(10px) saturate(1.15); backdrop-filter: blur(10px) saturate(1.15); }
+html.vt2 .nv-top { background: rgba(4,8,17,.7); }
+html.vt2 .nv-fontes { background: rgba(8,13,24,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+/* título do topo um pouco maior e mais firme sobre a grade */
+html.vt2 .nv-heroi h1 { font-weight: 700; letter-spacing: -.035em; text-shadow: 0 2px 30px rgba(4,8,17,.9); }
+html.vt2 .nv-sub { text-shadow: 0 1px 18px rgba(4,8,17,.95); }
+/* botão principal com brilho contido */
+html.vt2 .nv-bt:not(.fantasma) { box-shadow: 0 0 0 1px rgba(255,214,90,.5) inset, 0 12px 34px -12px rgba(240,185,11,.8); }
+html.vt2 .nv-modal-c { background: #0b111d; }
+html.vt2 .m-c { border-color: var(--fio); }
+@media (max-width: 760px) { html.vt2 body::before { background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px; } html.vt2 .nv-papel { height: 420px; } }
