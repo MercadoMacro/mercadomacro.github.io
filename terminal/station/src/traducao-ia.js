@@ -5,9 +5,9 @@
    O gasto é estimado pelo tamanho do texto (a IA não devolve a conta): ~4 letras por pedaço de texto em inglês. */
 
 // 06/12/2026: teto subiu de 9.000 para 20.000 para usar o GPT-OSS 120B (melhor tradução da comparação do /admin).
-// A cota grátis da Cloudflare é 10.000 por dia; o que passar é cobrado (US$ 0,011 a cada 1.000), no máximo ≈ US$ 3,30 por mês.
-// 09/12/2026: TESTE de um dia inteiro com o GPT-OSS e lote de 16 (no máximo ≈ US$ 0,39 no dia). Volta a 20.000 depois do teste.
-export const LIMITE_DIA = 45000;
+// A cota grátis da Cloudflare é 10.000 por dia; o que passar é cobrado (US$ 0,011 a cada 1.000), no máximo ≈ US$ 0,17 por dia.
+// 10/12/2026: com o Mistral (~15 neurônios por tradução), um dia útil cheio gasta ~19 a 22 mil; 25.000 cobre com folga (≈ US$ 2 a 3 por mês).
+export const LIMITE_DIA = 25000;
 export const COTA_GRATIS = 10000;
 // modelos e quanto cada um gasta, em neurônios por milhão de pedaços de texto (tabela de preços da Cloudflare, 29/11/2026)
 export const MODELOS = {
@@ -21,7 +21,7 @@ export const MODELOS = {
 };
 export const MODELO_PADRAO = 'llama';
 export const MODELOS_TESTE = ['llama', 'gemma4', 'mistral', 'gptoss', 'llama70'];
-const LOTE = 16; // 09/12/2026: teste com o GPT-OSS (modelo grande); com o Llama 8B, 8 era o máximo seguro.
+const LOTE = 16; // 10/12/2026: lote de 16 com o Mistral; com o Llama 8B, 8 era o máximo seguro.
 // antes: 8 notícias por chamada (cada uma com manchete e trecho); lotes maiores o modelo se perde mais
 // o modelo escolhido no admin fica na config; sem escolha, o padrão
 export async function modeloAtual(env) {
