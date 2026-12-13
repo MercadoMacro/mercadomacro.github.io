@@ -11,7 +11,7 @@ A B3 serve os dados em https://arquivos.b3.com.br/charts/chart/...:
   copom/<dia>/<reunião>?qt=20  preço de referência de cada opção nos últimos pregões
   intraday/<dia>/<reunião>     negócios do dia (vazio fora do pregão)
 Só biblioteca padrão. Nada inventado: o que a B3 não traz fica de fora."""
-import datetime as dt, json, os, sys, time, urllib.request
+import datetime as dt, json, os, sys, time, urllib.request, urllib.error
 
 B = 'https://arquivos.b3.com.br/charts/chart'
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36'
@@ -27,7 +27,7 @@ def baixa(path, tent=3):
                 return json.loads(r.read().decode('utf-8'))
         except Exception as e:
             erro = e
-            time.sleep(3 * (i + 1))
+            time.sleep((10, 30, 60)[i] if i < 3 else 60)  # 13/12/2026: a B3 cai às sextas por volta das 19h45; espera mais entre as tentativas
     raise erro
 
 
@@ -92,4 +92,9 @@ def main(pasta):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else 'terminal/copom')
+    try:
+        main(sys.argv[1] if len(sys.argv) > 1 else 'terminal/copom')
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        # B3 fora do ar (504 nas sextas à noite): mantém o copom.json anterior e não marca o robô como falho;
+        # a próxima passagem atualiza. Erro de formato dos dados continua falhando (sys.exit acima).
+        print('B3 indisponível agora, mantendo os dados anteriores:', e)

@@ -17,7 +17,7 @@ import { PLANOS, planosVitrine, menorPorMes, menorPorDia, perguntasVitrine, liga
 import { salvarFechamento, paginaFechamentoPublico, diasParaSitemap, completarJuros, corrigirComFechamentoOficial } from './fechamento-publico.js';
 import { ligarJornal, paginaJornal, apiAdminJornal, rodadaJornal, slugsParaSitemap, contarLeitura } from './jornal.js';
 import { paginaBalanca } from './balanca-publica.js';
-import { paginaSemana, JS_SEMANA } from './semanal.js';
+import { paginaSemana, JS_SEMANA, semanasParaSitemap } from './semanal.js';
 import { PAGINAS_HOJE, paginaHoje, JS_HOJE } from './paginas-hoje.js';
 import { fotografarFechamento } from './foto-fechamento.js';
 import { abrir, fechar, cifrarPendentes } from './cofre.js';
@@ -2896,7 +2896,13 @@ async function paginaEntrar(req, env, jaSemLogin) {
 async function paginaPlanos(req, env) {
   const r = await env.ASSETS.fetch(new Request(new URL('/vitrine/termos', req.url)));
   const cartao = await stripeLigado(env).catch(() => false);
-  const corpo = (await r.text()).replace('<!--PLANOS-->', () => planosVitrine(cartao));
+  let corpo = (await r.text()).replace('<!--PLANOS-->', () => planosVitrine(cartao));
+  // 13/12/2026: /termos abria igual a /planos (mesmo título e endereço oficial); agora tem título e endereço próprios
+  if (new URL(req.url).pathname.replace(/\/$/, '') === '/termos') corpo = corpo
+    .replace('<title>Planos e preços do terminal financeiro | Mercado Macro</title>', '<title>Termos de uso, cancelamento e reembolso | Mercado Macro</title>')
+    .replace('<meta name="description" content="Compare os planos do terminal financeiro Mercado Macro.', '<meta name="description" content="Termos de uso do Mercado Macro: planos, pagamento, cancelamento, reembolso e uso da conta.')
+    .replace('<link rel="canonical" href="https://mercadomacro.com.br/planos">', '<link rel="canonical" href="https://mercadomacro.com.br/termos">')
+    .replace('<h1>Planos e preços do Mercado Macro</h1>', '<h1>Termos de uso e planos do Mercado Macro</h1>');
   return new Response(corpo, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Frame-Options': 'DENY' } });
 }
 
@@ -2941,9 +2947,9 @@ const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
   <url><loc>https://mercadomacro.com.br/dolar-hoje</loc><changefreq>hourly</changefreq><priority>0.9</priority></url>
   <url><loc>https://mercadomacro.com.br/ibovespa-hoje</loc><changefreq>hourly</changefreq><priority>0.9</priority></url>
   <url><loc>https://mercadomacro.com.br/selic-e-cdi-hoje</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://mercadomacro.com.br/semana</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://mercadomacro.com.br/jornal/sobre</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
   <url><loc>https://mercadomacro.com.br/planos</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://mercadomacro.com.br/termos</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://mercadomacro.com.br/privacidade</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://mercadomacro.com.br/fechamento-do-mercado</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://mercadomacro.com.br/balanca-comercial</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
@@ -2953,8 +2959,9 @@ const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 async function sitemap(env) {
   const dias = await diasParaSitemap(env);
   const jor = await slugsParaSitemap(env);
+  const sem = await semanasParaSitemap();
   // o jornal entra no sitemap quando tiver a primeira matéria publicada
-  return SITEMAP.replace('</urlset>', (jor.length ? '  <url><loc>https://mercadomacro.com.br/jornal</loc><changefreq>hourly</changefreq><priority>0.9</priority></url>\n' : '') + jor.map((m) => `  <url><loc>https://mercadomacro.com.br/jornal/${m.slug}</loc><lastmod>${new Date(m.atualizado || m.publicado).toISOString().slice(0, 10)}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>\n`).join('') + dias.map((d) => `  <url><loc>https://mercadomacro.com.br/fechamento-do-mercado/${d}</loc><lastmod>${d}</lastmod><changefreq>never</changefreq><priority>0.6</priority></url>\n`).join('') + '</urlset>');
+  return SITEMAP.replace('</urlset>', (jor.length ? '  <url><loc>https://mercadomacro.com.br/jornal</loc><changefreq>hourly</changefreq><priority>0.9</priority></url>\n' : '') + jor.map((m) => `  <url><loc>https://mercadomacro.com.br/jornal/${m.slug}</loc><lastmod>${new Date(m.atualizado || m.publicado).toISOString().slice(0, 10)}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>\n`).join('') + sem.map((d, i) => `  <url><loc>https://mercadomacro.com.br/semana/${d}</loc><changefreq>${i ? 'never' : 'weekly'}</changefreq><priority>${i ? '0.5' : '0.8'}</priority></url>\n`).join('') + dias.map((d) => `  <url><loc>https://mercadomacro.com.br/fechamento-do-mercado/${d}</loc><lastmod>${d}</lastmod><changefreq>never</changefreq><priority>0.6</priority></url>\n`).join('') + '</urlset>');
 }
 
 /* ---------------- páginas ---------------- */

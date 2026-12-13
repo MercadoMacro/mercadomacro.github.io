@@ -541,9 +541,9 @@ function moldura({ titulo, descricao, canonico, ld, corpo, faixa = '', tipoOg = 
 <link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;600;700&display=swap">
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}
-<style>${CSS}</style></head><body>
+<style>${CSS}h1.nome{margin:0;font-weight:inherit}</style></head><body>
 <div class="topo sans"><span><span class="lema-topo">${esc(dataLonga(agora))} · </span><span class="est${estadoMercado(agora) === 'Mercado aberto' ? ' on' : ''}">${estado}</span> · <a href="/jornal">Últimas</a> · <a href="/fechamento-do-mercado">Fechamento</a> · <a href="/indicadores-hoje">Indicadores</a></span><a class="bt" href="/?origem=jornal">Abrir o terminal</a></div>
-<header class="cab"><div class="nome"><a href="/jornal">Jornal Mercado Macro</a></div><div class="lema">Economia e mercados, todo dia útil</div></header>
+<header class="cab"><${/<h1[\s>]/.test(corpo) ? 'div' : 'h1'} class="nome"><a href="/jornal">Jornal Mercado Macro</a></${/<h1[\s>]/.test(corpo) ? 'div' : 'h1'}><div class="lema">Economia e mercados, todo dia útil</div></header>
 ${faixa}
 <main>${corpo}</main>
 <footer><span>© Mercado Macro · Conteúdo informativo, não é recomendação de investimento.</span><span><a href="/jornal/sobre">Quem somos e política editorial</a> · <a href="/jornal/rss.xml">RSS</a> · <a href="/privacidade">Privacidade</a> · <a href="/termos">Termos</a></span></footer>

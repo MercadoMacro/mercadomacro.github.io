@@ -831,7 +831,7 @@
     });
   }
   const barraHTML = () => `<div class="ms-bar">
-        <div><h2>Mesa</h2><span class="ms-sub">${errMsg ? `<span class="ms-err">${esc(errMsg)}</span>` : lastTs ? `Atualizado às ${new Date(lastTs).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}` : busy ? 'Carregando cotações…' : 'Últimos valores salvos'}</span></div>
+        <div><h2>Mesa</h2><span class="ms-sub">${errMsg ? `<span class="ms-err">Sem conexão</span>` : lastTs ? `Atualizado às ${new Date(lastTs).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}` : busy ? 'Carregando cotações…' : 'Últimos valores salvos'}</span></div>
         <span class="ms-bar-acoes"><button type="button" class="ms-temp-btn" data-mm-temp title="Risk-on ou risk-off: termômetro do apetite a risco com as cotações do dia">Temperatura<span class="ms-tl"> do mercado</span> <span data-mm-temp-v>${window.MMTemp?.badge?.() || ''}</span></button>
         <button type="button" class="ms-temp-btn mm-cg-btn" data-mm-congelar aria-pressed="false" title="Para as cotações na tela para apresentar a alguém; por trás continuam atualizando"><i class="fas fa-snowflake" aria-hidden="true"></i> Congelar</button>
         <button type="button" class="ms-mj-btn ms-mj-n" data-mj-modo="1" aria-label="Mesa 1, a de sempre">1</button><button type="button" class="ms-mj-btn ms-mj-n" data-mj-modo="2" aria-label="Mesa 2, a nova">2</button><button type="button" class="ms-mj-btn ms-mj-n" data-mj-modo="3" aria-label="Mesa 3, estilo terminal">3</button><button type="button" class="ms-mj-btn ms-montar" data-mj-montar title="Arrastar e redimensionar as janelas da Mesa">Montar mesa</button><button type="button" class="ms-mj-btn" data-mj-restaurar hidden title="Volta as janelas para a organização padrão">Restaurar</button><button type="button" class="ms-refresh ${busy ? 'busy' : ''}" title="Atualizar tudo" aria-label="Atualizar tudo"><i class="fas fa-rotate-right ms-ri" aria-hidden="true"></i><span class="ms-rt">Atualizar</span></button></span>
@@ -930,14 +930,14 @@
     }
     if (window.MMDeskWindows?.modo?.() === '2' && window.MMMesa2) {
       if (window.MMMesa2.ocupado?.() && root.querySelector('.m2')) return; // editando a lista do seletor
-      root.innerHTML = `<div class="ms-wrap ms-wrap-m2">${barraHTML()}${errMsg ? `<p class="quotes-warning" role="status">Não foi possível atualizar as cotações. Os valores podem estar desatualizados ou indisponíveis.</p>` : ''}${window.MMMesa2.html(apiM2)}</div>`;
+      root.innerHTML = `<div class="ms-wrap ms-wrap-m2">${barraHTML()}${errMsg ? `<p class="quotes-warning" role="status">Não foi possível atualizar as cotações agora. ${Object.keys(Q).length ? 'Mostrando os últimos valores salvos; atualiza sozinho quando voltar.' : 'Os valores aparecem assim que a conexão voltar.'}</p>` : ''}${window.MMMesa2.html(apiM2)}</div>`;
       window.MMMesa2.depois(root);
       const w2 = root.querySelector('.ms-wrap'); if (w2) w2.scrollTop = sc;
       return;
     }
     root.innerHTML = `<div class="ms-wrap">
       ${barraHTML()}
-      ${errMsg ? `<p class="quotes-warning" role="status">Não foi possível atualizar as cotações. Os valores podem estar desatualizados ou indisponíveis.</p>` : ''}
+      ${errMsg ? `<p class="quotes-warning" role="status">Não foi possível atualizar as cotações agora. ${Object.keys(Q).length ? 'Mostrando os últimos valores salvos; atualiza sozinho quando voltar.' : 'Os valores aparecem assim que a conexão voltar.'}</p>` : ''}
       <div class="ms-cards${EVENTO ? ' ms-c8' : ''}">${CARDS.map(cardHTML).join('')}</div>
       ${window.MMDeskWindows?.modo?.() === '2' ? `<div class="ms-vinc"><section class="ms-box ms-vbox" data-v="grafico" aria-label="Gráfico do ativo vinculado"></section></div>` : ''}
       <div class="ms-grid">
@@ -1280,7 +1280,7 @@
   @media (min-width: 1851px) and (max-width: 2040px) { body.has-side:not(.side-collapsed) .ms-tb td.tm { display:none; } body.has-side:not(.side-collapsed) .ms-tb tr.ms-fx-live td.px::before { display:inline-block; } }
   @media (max-width: 1500px) { .ms-grid { grid-template-columns:repeat(2, minmax(0,1fr)); } .ms-c4 { grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; } }
   @media (max-width: 1500px) { .ms-cards { grid-template-columns:repeat(4, minmax(0,1fr)); } }
-  @media (max-width: 1000px) { .ms-cards { grid-template-columns:repeat(3, minmax(0,1fr)); } .ms-cards .ms-jur { grid-column:1 / -1; } }
+  @media (max-width: 1000px) { .ms-cards { grid-template-columns:repeat(3, minmax(0,1fr)); } .ms-cards .ms-jur, .ms-cards .ms-ev { grid-column:1 / -1; } } /* 13/12/2026: Próximo evento ocupava meia linha sozinho */
   @media (max-width: 860px) { .ms-grid, .ms-c4 { grid-template-columns:minmax(0,1fr); display:flex; flex-direction:column; } .ms-c4 { align-items:stretch; } }
   @media (max-width: 640px) {
     .ms-wrap { padding:8px 12px 90px; }
