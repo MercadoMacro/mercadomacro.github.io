@@ -35,7 +35,7 @@ const FEEDS = [
   { name: 'InfoMoney', url: 'https://www.infomoney.com.br/feed/', source: 'InfoMoney', weight: 8, rapida: true },
   // Folha Mercado (09/11/2026): o feed vem em ISO-8859-1; lerFeed() converte para os acentos saírem certos
   { name: 'Folha Mercado', url: 'https://feeds.folha.uol.com.br/mercado/rss091.xml', source: 'Folha', weight: 8 },
-  { name: 'Investing BR', url: 'https://br.investing.com/rss/news.rss', source: 'Investing.com BR', weight: 7 },
+  { name: 'Investing BR', url: 'https://br.investing.com/rss/news.rss', source: 'Investing.com BR', weight: 7, nao: /\/news\/(insider-trading-news|sec-filings|transcripts)\// }, // 12/12/2026: sem vendas de diretores (29% do feed), avisos à SEC e transcrições
   { name: 'ADVFN BR', url: 'https://br.advfn.com/common/news/feeds/paperbr/rss', source: 'ADVFN BR', weight: 6 },
   { name: 'Notícia Brasil', url: 'https://noticiabrasil.net.br/export/rss2/archive/index.xml', source: 'Notícia Brasil', weight: 5 },
   { name: 'BeInCrypto BR', url: 'https://br.beincrypto.com/feed/', source: 'BeInCrypto BR', weight: 5 },
@@ -54,7 +54,7 @@ const FEEDS = [
   { name: 'Notícias Agrícolas', url: 'https://www.noticiasagricolas.com.br/widgets/noticias?subsecao=163,14,80,84,32,213,218,164,117,118,214&qtd=30&output=js', source: 'Notícias Agrícolas', weight: 5, widget: 'na' },
   // ============ POLÍTICA (o site só mostra se a pessoa ligar "Política" nas Notícias) ============
   { name: 'O Antagonista', url: 'https://oantagonista.com.br/feed/', source: 'O Antagonista', weight: 4, so: /oantagonista\.com\.br\/(brasil|politica)\// }, // o feed traz muita variedade (ladooa, curiosidades em economia)
-  { name: 'Poder360', url: 'https://www.poder360.com.br/feed/', source: 'Poder360', weight: 4 },
+  { name: 'Poder360', url: 'https://www.poder360.com.br/feed/', source: 'Poder360', weight: 4, so: /poder360\.com\.br\/poder-(governo|congresso|economia|justica|internacional|brasil|infra|tech|energia|agro|sustentavel|pesquisas|partidos-politicos|diario-oficial|eleicoes)\// }, // 12/12/2026: sem esporte, saúde, cultura e o link curto ?p= (repetia a matéria)
   { name: 'G1 Política', url: 'https://g1.globo.com/rss/g1/politica/', source: 'G1 Política', weight: 4 },
   { name: 'Agência Brasil', url: 'https://agenciabrasil.ebc.com.br/rss/politica/feed.xml', source: 'Agência Brasil', weight: 4 },
   { name: 'BMC News', url: 'https://bmcnews.com.br/feed/', source: 'BMC News', weight: 5 },
@@ -89,6 +89,10 @@ const has = (lista, txt) => lista.some((re) => re.test(txt));
 const SERVICO_RE = /^(como |o que (é|são) |entenda|guia |dicas? |passo a passo|quanto rende|vale a pena|simulador|calculadora|aprenda|veja (como|quanto|onde|o que)|saiba (como|quanto))|mais buscad|para iniciantes|\b(how to|what is|explained|explainer|beginner'?s guide)\b/i;
 // 25/11/2026 (Dante): destaques com foco em quem investe no Brasil.
 // Sem fato de mercado: entrevista, perfil, "últimas notícias e análises de...", podcast. Nunca é destaque.
+// 12/12/2026 (auditoria): páginas de cotação e listas de proventos que o Google News devolve como notícia
+// ("1 USDT para BCAT - Cotação em tempo real", "Predict.fun Histórico de preços", "National Oil Fund (NOF) - R$ 0,01125")
+export const GN_LIXO_RE = /cota[çc][ãa]o em tempo real|hist[óo]rico de pre[çc]os|baixar dados|pre[çc]o (ao vivo|hoje) e gr[áa]fico| - R\$ ?\d[\d.,]*\s*(- [^-]{2,60})?$|\s-\sVinetur$/i;
+export const LINK_FORA_RE = /bloomberg\.com\/news\/videos\//i;
 export const ENCHIMENTO_RE = /^(últimas notícias|latest news|latest [\w ]{0,30}news|ao vivo|live:|watch:|vídeo:|video:|podcast)|news and analysis|notícias e análises|\b(entrevista exclusiva|exclusive interview|in an interview|em entrevista|mentalidade|mindset|podcast|newsletter|horóscopo|celebridade)\b/i;
 // assunto de outro país (bancos centrais e moedas de fora): um nível abaixo, a não ser que fale também de Brasil ou EUA
 export const FORA_RE = /\b(coreia|corea|korea|korean|japão|japan|japanese|boj|bank of japan|banco do japão|boe|bank of england|banco da inglaterra|libra|pound|sterling|gbp|rba|reserve bank of australia|austrália|australia|nova zelândia|new zealand|rbnz|bank of canada|banco do canadá|canadá|canada|snb|suíça|swiss|rbi|índia|india|turquia|turkey|indonésia|indonesia|filipinas|philippines|tailândia|thailand|yen|iene|rupia|rupee|ringgit|zloty|lira)\b/i;
@@ -113,8 +117,13 @@ const VALE_RE = /(?<![\p{L}])Vale(?![\p{L}-])(?! (a pena|do |dos |da |o |ressalt
 // entidades com nome comuns em feeds WordPress (content:encoded)
 const ENT = { rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', mdash: '—', ndash: '–', hellip: '…', laquo: '«', raquo: '»', bull: '•', middot: '·', euro: '€', copy: '©', reg: '®', trade: '™', deg: '°' };
 const cp = (n) => (n > 0 && n <= 0x10FFFF ? String.fromCodePoint(n) : ''); // código inválido não derruba o feed inteiro
-function decodeEntities(t) {
+// 12/12/2026: letras acentuadas em código HTML (&atilde; &ccedil; &eacute;...): o BeInCrypto manda assim e o texto
+// aparecia como "est&atilde;o"
+const MARCA = { acute: '\u0301', grave: '\u0300', circ: '\u0302', tilde: '\u0303', uml: '\u0308', cedil: '\u0327', ring: '\u030A' };
+export function decodeEntities(t) {
   return t
+    .replace(/&([a-zA-Z])(acute|grave|circ|tilde|uml|cedil|ring);/g, (_, l, m) => (l + MARCA[m]).normalize('NFC'))
+    .replace(/&ordf;/g, 'ª').replace(/&ordm;/g, 'º').replace(/&szlig;/g, 'ß')
     .replace(/&#(\d+);/g, (_, n) => cp(+n))
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => cp(parseInt(n, 16)))
     .replace(/&([a-z]+);/gi, (m, k) => ENT[k.toLowerCase()] || m)
@@ -123,6 +132,8 @@ function decodeEntities(t) {
 }
 
 // ---- Texto da notícia (o que o próprio feed entrega: description / content:encoded) ----
+// 12/12/2026: o Valor termina o resumo com o aviso de paywall, que aparecia no cartão
+export const AVISO_ASSINANTE_RE = /\s*Mat[ée]ria exclusiva para assinantes\.?(\s*Para ter acesso completo[^\n]*)?$/i;
 const LIXO_RE = /^(the post .+ appeared first on|leia (mais|também)|continue (reading|lendo)|read more|saiba mais|veja (também|mais)|siga o|inscreva-se|assine|clique aqui|this article was originally|para ler a matéria|o post .+ apareceu primeiro)/i;
 function htmlToText(html) {
   if (!html) return '';
@@ -137,7 +148,7 @@ function htmlToText(html) {
     .replace(/<[^>]+>/g, ' ');
   t = decodeEntities(t).replace(/ /g, ' ');
   const paras = t.split(/\n\s*\n|\n/)
-    .map((x) => x.replace(/[ \t\r\f\v]+/g, ' ').trim())
+    .map((x) => x.replace(/[ \t\r\f\v]+/g, ' ').replace(AVISO_ASSINANTE_RE, '').trim())
     .filter((x) => x.length > 1 && !LIXO_RE.test(x) && !/^•\s*$/.test(x));
   // junta linhas soltas e limita o tamanho no fim de um parágrafo
   const out = [];
@@ -287,6 +298,9 @@ async function fetchOneFeed(feed, fresco, ttl = 90, info = null) {
       if (!titulo || !link || !pubDate || pubDate > Date.now() + 10 * 60 * 1000) continue;
       // feeds que misturam variedades: só ficam as seções que interessam (feed.so)
       if (feed.so && !feed.so.test(link)) continue;
+      // 12/12/2026: seções que não são notícia (feed.nao) e vídeos da Bloomberg
+      if ((feed.nao && feed.nao.test(link)) || LINK_FORA_RE.test(link)) continue;
+      if ((feed.source === 'Google News' || feed.gn) && GN_LIXO_RE.test(titulo)) continue;
 
       // Google News: "Manchete - Veículo" -> separa o veículo
       let veiculo = '';

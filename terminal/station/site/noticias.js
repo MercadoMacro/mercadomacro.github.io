@@ -963,6 +963,18 @@ function newsVistoAntes() {
   }
   return newsVistoSessao;
 }
+// Layout 7 da aba Notícias (12/12/2026, auditoria do Dante): manchete principal sempre no topo, "Última hora" em linhas
+// compactas, manchetes sem texto nem foto em lista (sem cartão meio vazio), rodapé com no máximo um selo e um tema.
+// Prévia com ?noticias=7 (?noticias=0 volta); fica guardado neste aparelho.
+const NEWS_V7 = (() => {
+  try {
+    const m = /[?&]noticias=(\d)/.exec(location.search);
+    if (m) localStorage.setItem('mm_news_v7', m[1] === '7' ? '1' : '0');
+    return localStorage.getItem('mm_news_v7') === '1';
+  } catch (e) { return /[?&]noticias=7/.test(location.search); }
+})();
+if (NEWS_V7) document.documentElement.classList.add('nw7');
+
 function renderNewsView() {
   const view = document.getElementById('news-view');
   if (!view) return;
@@ -995,6 +1007,8 @@ function renderNewsView() {
   const temTexto = (n) => (n.trechoPt || n.trecho) && n.impactScore >= 7;
   let leadIdx = destaques.findIndex(n => grupoDe(n) === g0 && temTexto(n) && (n.brasil || n._br));
   if (leadIdx < 0) leadIdx = destaques.findIndex(n => grupoDe(n) === g0 && temTexto(n));
+  // layout 7: fora da última hora, antes uma do Brasil ou em português do que a primeira com texto
+  if (leadIdx < 0 && NEWS_V7) leadIdx = destaques.findIndex((n) => temTexto(n) && (n.brasil || n._br));
   if (leadIdx < 0) leadIdx = destaques.findIndex(temTexto);
   // "Alto impacto" só nas 5 mais fortes: quando quase tudo é crítico, o selo deixa de dizer alguma coisa
   let criticos = 0, relevantes = 0;
@@ -1004,7 +1018,7 @@ function renderNewsView() {
   const usados = new Set(ordem.map(([n]) => grupoDe(n)));
   const visto = newsVistoAntes();
   let grupoAtual = -1;
-  const cartao = ([n, idx]) => {
+  const cartao = ([n, idx], linha = false) => {
     let nivel = n.nivel.toLowerCase();
     if (nivel === 'critico' && ++criticos > 5) nivel = 'alto';
     // 17/11/2026: "Relevante" só nas 10 mais fortes (antes 35 de 40 cartões tinham o selo e ele não ajudava a escolher)
@@ -1028,8 +1042,32 @@ function renderNewsView() {
     const veic = n.veiculo && n.veiculo !== srcName ? `<span class="nc-veic">${escapeHTML(n.veiculo)}</span>` : '';
     const hora = new Date(n.data).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
     const g = grupoDe(n);
-    const sep = usados.size > 1 && g !== grupoAtual ? `${grupoAtual === -1 ? '' : '</div>'}<div class="nc-sep">${GRUPOS[g]}<span>${GRUPOS_SUB[g]}</span></div><div class="nc-grid">` : '';
+    const sep = !NEWS_V7 && usados.size > 1 && g !== grupoAtual ? `${grupoAtual === -1 ? '' : '</div>'}<div class="nc-sep">${GRUPOS[g]}<span>${GRUPOS_SUB[g]}</span></div><div class="nc-grid">` : '';
     grupoAtual = g;
+    const estrela = `<button class="nc-star${picked.has(n.id) ? ' on' : ''}" data-id="${escapeHTML(n.id)}" title="Favoritar: fica guardada 30 dias na sua conta e entra nos Destaques do resumo do cliente">★</button>`;
+    if (NEWS_V7 && linha) {
+      const selo = nivel === 'critico' ? '<span class="nc-impact critico">Alto impacto</span>' : nivel === 'alto' ? '<span class="nc-impact alto">Relevante</span>' : '';
+      return `<a href="${escapeHTML(n.link)}" target="_blank" rel="noopener noreferrer" class="nc-card nw7-linha ${nivel}${read}${novo}" data-id="${escapeHTML(n.id)}">
+        <span class="nw7-h">${hora}</span><span class="nw7-f">${escapeHTML(srcName)}</span>
+        <span class="nw7-t" ${n.tituloOriginal ? `title="${escapeHTML(n.tituloOriginal)}"` : ''}>${escapeHTML(n.titulo)}</span>${selo}${rel}${estrela}</a>`;
+    }
+    if (NEWS_V7) {
+      const selo = nivel === 'critico' ? '<span class="nc-impact critico">Alto impacto</span>' : nivel === 'alto' ? '<span class="nc-impact alto">Relevante</span>' : '';
+      const tag = (n.tags || [])[0] ? `<span class="nc-tag ${n.tags[0].toLowerCase()}">${n.tags[0]}</span>` : '';
+      return `<a href="${escapeHTML(n.link)}" target="_blank" rel="noopener noreferrer" class="nc-card ${nivel}${isLead ? ' nc-lead' : ''}${img ? ' com-img' : ''}${read}${novo}" data-id="${escapeHTML(n.id)}">
+        ${img}
+        <div class="nc-top">
+          <span class="nc-source" style="${newsSourceBadgeStyle(n.fonte)}">${escapeHTML(srcName)}</span>
+          <span class="nc-time" title="${escapeHTML(new Date(n.data).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }))}">${hora} · ${timeAgoShort(n.data)}</span>
+          ${estrela}
+        </div>
+        ${isLead ? '<div class="nc-kicker">Manchete principal</div>' : ''}
+        <div class="nc-title" ${n.tituloOriginal ? `title="${escapeHTML(n.tituloOriginal)}"` : ''}>${escapeHTML(n.titulo)}</div>
+        ${n.porque ? `<p class="nc-porque" title="Explicação curta feita por IA a partir das manchetes"><b><i class="fas fa-lightbulb" aria-hidden="true"></i> Por que importa:</b> ${escapeHTML(n.porque)}</p>` : ''}
+        ${exc ? `<p class="nc-excerpt">${escapeHTML(exc)}</p>` : ''}${falas}
+        <div class="nc-footer">${selo}${tag}${rel}<span class="nc-readhere">Ler <i class="fas fa-arrow-right"></i></span></div>
+      </a>`;
+    }
     return `${sep}
       <a href="${escapeHTML(n.link)}" target="_blank" rel="noopener noreferrer" class="nc-card ${nivel}${isLead ? ' nc-lead' : ''}${img ? ' com-img' : ''}${read}${novo}" data-id="${escapeHTML(n.id)}">
         ${img}
@@ -1052,6 +1090,22 @@ function renderNewsView() {
         </div>
       </a>`;
   };
+  if (NEWS_V7) {
+    // tem cartão quem tem algo além da manchete (foto, texto, falas, explicação); o resto vira linha
+    const rico = ([n]) => !!((n.imagem && /^https:\/\//.test(n.imagem)) || (n.falas && n.falas.length) || n.porque || newsExcerpt(n, 230));
+    const lead = ordem.find(([, idx]) => idx === leadIdx);
+    let html = lead ? `<div class="nw7-topo"><div class="nw7-lead">${cartao(lead)}</div></div>` : '';
+    for (const g of [0, 1, 2, 3]) {
+      const doGrupo = ordem.filter((p) => p !== lead && grupoDe(p[0]) === g);
+      if (!doGrupo.length) continue;
+      html += `<div class="nc-sep">${GRUPOS[g]}<span>${GRUPOS_SUB[g]}</span></div>`;
+      const cards = g === 0 ? [] : doGrupo.filter(rico), linhas = doGrupo.filter((p) => !cards.includes(p));
+      if (cards.length) html += `<div class="nc-grid">${cards.map((p) => cartao(p)).join('')}</div>`;
+      if (linhas.length) html += `<div class="nw7-linhas${g === 0 ? ' nw7-ultima' : ''}">${linhas.map((p) => cartao(p, true)).join('')}</div>`;
+    }
+    view.innerHTML = html;
+    return;
+  }
   view.innerHTML = (usados.size > 1 ? '' : '<div class="nc-grid">') + ordem.map(cartao).join('') + '</div>';
 
 }
