@@ -23,3 +23,8 @@ import { decodeEntities } from '../src/noticias.js';
 test('acentos em código HTML viram letras', () => {
   assert.equal(decodeEntities('Os mineradores est&atilde;o; a&ccedil;&otilde;es e t&iacute;tulos; &Eacute; &agrave; 1&ordf;'), 'Os mineradores estão; ações e títulos; É à 1ª');
 });
+import { FEEDS_RAPIDOS, sondarFj } from '../src/noticias.js';
+test('Reuters fora da leitura de 15 s; sonda do FJ existe', () => {
+  assert.ok(!FEEDS_RAPIDOS.includes('Reuters'));
+  assert.equal(typeof sondarFj, 'function');
+});

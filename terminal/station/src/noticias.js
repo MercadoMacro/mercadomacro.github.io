@@ -15,7 +15,7 @@ const FEEDS = [
   // Seeking Alpha barram leitura automática (403 / "Just a moment...") e ficaram de fora
   { name: 'WSJ Markets', url: 'https://feeds.content.dowjones.io/public/rss/RSSMarketsMain', source: 'WSJ', weight: 9, rapida: true },
   // Reuters (13/11/2026, pedido do Dante): sem RSS próprio; vem pela busca do Google News (site:reuters.com, última hora)
-  { name: 'Reuters', url: 'https://news.google.com/rss/search?q=site%3Areuters.com%20when%3A1h&hl=en-US&gl=US&ceid=US%3Aen', source: 'Reuters', weight: 9, gn: true, rapida: true },
+  { name: 'Reuters', url: 'https://news.google.com/rss/search?q=site%3Areuters.com%20when%3A1h&hl=en-US&gl=US&ceid=US%3Aen', source: 'Reuters', weight: 9, gn: true }, // 13/12/2026: fora da leitura de 15 s (94% das leituras davam limite ou erro no Google News); segue na lista de 15 min
   { name: 'CoinDesk', url: 'https://www.coindesk.com/arc/outboundfeeds/rss', source: 'CoinDesk', weight: 6 },
   // RTTNews (10/11/2026, achado do Severino): é quem escreve as notícias de mercado do Nasdaq.com e tem RSS aberto
   // (o feed do Nasdaq barra leitura automática). Últimas, economia e câmbio; mesma fonte "RTTNews" na lista
@@ -259,7 +259,7 @@ async function fetchOneFeed(feed, fresco, ttl = 90, info = null) {
 
     const response = await fetch(feed.url, {
       // feeds em teste (honesto): o site se identifica como Mercado Macro, sem se passar por navegador
-      headers: { 'User-Agent': feed.honesto ? 'MercadoMacro/1.0 (+https://mercadomacro.com.br)' : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
+      headers: { 'User-Agent': (info && info.ua === 'id') || feed.honesto ? 'MercadoMacro/1.0 (+https://mercadomacro.com.br)' : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
       signal: controller.signal,
       // fresco: lê direto da fonte, sem a cópia de 90 s guardada na borda (notícias em tempo real, 07/11/2026)
       ...(fresco ? { cache: 'no-store' } : { cf: { cacheTtl: ttl, cacheEverything: true } })
@@ -396,12 +396,25 @@ const contar = (fonte, status) => {
   const c = contagem[fonte] ||= { ok: 0, limite: 0, erro: 0 };
   if (status === 200) c.ok++; else if (status === 429) c.limite++; else c.erro++;
 };
+// teste A/B (13/12/2026): metade das leituras se identifica como Mercado Macro, metade como navegador; a contagem
+// separa as duas ("Financial Juice (id)" e "Financial Juice (nav)") para ver qual o Financial Juice bloqueia menos
+let fjVez = 0;
+export async function sondarFj(agora = Date.now()) {
+  const feed = FEEDS.find((f) => f.source === 'Financial Juice');
+  if (!feed || agora < fj.ate) return;
+  const info = { ua: (fjVez++ % 2) ? 'id' : 'nav' };
+  const l = await fetchOneFeed(feed, true, 30, info);
+  contar(`${feed.source} (${info.ua})`, info.status || 0);
+  if (info.status === 429) { const seg = Number(info.retry); fj.ate = agora + (Number.isFinite(seg) && seg > 0 ? Math.min(seg, 600) * 1000 : 120000); }
+  if (info.status === 200 && l.length) { fj.itens = l; fj.em = agora; }
+}
 async function lerFj(feed, agora) {
   if (agora < fj.ate || agora - fj.em < FJ_INTERVALO) return fj.itens;
   fj.em = agora;
-  const info = {};
+  const info = { ua: (fjVez++ % 2) ? 'id' : 'nav' };
   const l = await fetchOneFeed(feed, true, 30, info);
   contar(feed.source, info.status || 0);
+  contar(`${feed.source} (${info.ua})`, info.status || 0);
   if (info.status === 429) {
     const seg = Number(info.retry);
     fj.ate = agora + (Number.isFinite(seg) && seg > 0 ? Math.min(seg, 600) * 1000 : 120000);

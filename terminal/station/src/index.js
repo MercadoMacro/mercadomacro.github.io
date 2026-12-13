@@ -5,7 +5,7 @@ export { CapitalRelay } from './capital.js';
 export { NewsRelay } from './news-relay.js';
 import { noticiasCache, noticiasSoCache } from './noticias.js';
 import { rascunhoRadar, funilRadar } from './radar-whatsapp.js';
-import { arquivarNoticias, limparArquivo, noticiasAntigas, arquivoParaJade, atrasoNoticias } from './noticias-arquivo.js';
+import { arquivarNoticias, limparArquivo, noticiasAntigas, arquivoParaJade, atrasoNoticias, gravarContagem } from './noticias-arquivo.js';
 import { apiAlarmes, checarAlarmes } from './alarmes.js';
 import { respostaSelic } from './selic-publica.js';
 import { ligarComunicado, apiComunicado, paginaSairDaLista } from './comunicado.js';
@@ -2477,6 +2477,8 @@ const FONTES_BR_IA = ['Valor Econômico', 'InfoMoney', 'Investing.com BR', 'ADVF
 async function guardarNoticias(env, ctx) {
   const { lista } = await noticiasCache(ctx, { env });
   if (lista && lista.length) await arquivarNoticias(env, lista, 'lista'); // src/noticias-arquivo.js (só grava as novas)
+  // 13/12/2026: uma leitura do Financial Juice a cada 15 min, mesmo sem ninguém no Ao Vivo, para medir o bloqueio (429)
+  try { const { sondarFj, tirarContagem } = await import('./noticias.js'); await sondarFj(); await gravarContagem(env, tirarContagem()); } catch (e) { console.error('sonda FJ:', e.message); }
   // guarda 180 dias (o índice da busca mantém os arquivos de cada dia)
   if (new Date().getUTCHours() === 4 && new Date().getUTCMinutes() < 15) await limparArquivo(env);
 }
