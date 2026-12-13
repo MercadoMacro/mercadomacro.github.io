@@ -965,15 +965,9 @@ function newsVistoAntes() {
 }
 // Layout 7 da aba Notícias (12/12/2026, auditoria do Dante): manchete principal sempre no topo, "Última hora" em linhas
 // compactas, manchetes sem texto nem foto em lista (sem cartão meio vazio), rodapé com no máximo um selo e um tema.
-// Prévia com ?noticias=7 (?noticias=0 volta); fica guardado neste aparelho.
-const NEWS_V7 = (() => {
-  try {
-    const m = /[?&]noticias=(\d)/.exec(location.search);
-    if (m) localStorage.setItem('mm_news_v7', m[1] === '7' ? '1' : '0');
-    return localStorage.getItem('mm_news_v7') === '1';
-  } catch (e) { return /[?&]noticias=7/.test(location.search); }
-})();
-if (NEWS_V7) document.documentElement.classList.add('nw7');
+// Aprovado em 12/12/2026; para voltar ao anterior, NEWS_V7 = false.
+const NEWS_V7 = true; // aprovado pelo Dante em 12/12/2026
+document.documentElement.classList.add('nw7');
 
 function renderNewsView() {
   const view = document.getElementById('news-view');
