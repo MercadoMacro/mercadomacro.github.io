@@ -402,7 +402,8 @@ let fjVez = 0;
 export async function sondarFj(agora = Date.now()) {
   const feed = FEEDS.find((f) => f.source === 'Financial Juice');
   if (!feed || agora < fj.ate) return;
-  const info = { ua: (fjVez++ % 2) ? 'id' : 'nav' };
+  // cada rodada do cron é um processo novo (o contador voltaria a zero): alterna pela hora, de 15 em 15 min
+  const info = { ua: Math.floor(agora / 900000) % 2 ? 'id' : 'nav' };
   const l = await fetchOneFeed(feed, true, 30, info);
   contar(`${feed.source} (${info.ua})`, info.status || 0);
   if (info.status === 429) { const seg = Number(info.retry); fj.ate = agora + (Number.isFinite(seg) && seg > 0 ? Math.min(seg, 600) * 1000 : 120000); }
