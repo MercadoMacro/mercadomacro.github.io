@@ -423,6 +423,11 @@ export async function manchetesDasAcoes(env, r) {
   return out;
 }
 
+// 13/12/2026: semanas para o mapa do site (antes ia só /semana, que é um redirecionamento)
+export async function semanasParaSitemap() {
+  try { const idx = await lerJson('index.json'); return (idx.semanas || []).slice(0, 60); } catch (e) { return []; }
+}
+
 export async function paginaSemana(req, env, p) {
   const dia = (p.match(/^\/semana\/(\d{4}-\d{2}-\d{2})\/?$/) || [])[1];
   if (!dia) {
