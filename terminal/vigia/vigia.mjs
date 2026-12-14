@@ -1,7 +1,7 @@
 // Vigia do site Mercado Macro: testa o site e as rotas do Worker e abre/atualiza/fecha
 // uma issue no GitHub conforme o resultado. Roda pelo .github/workflows/vigia.yml.
 // O Worker só responde a pedidos com Origin do site, por isso o cabeçalho abaixo.
-import { writeFileSync, appendFileSync } from 'node:fs';
+import { writeFileSync, appendFileSync, readFileSync } from 'node:fs';
 
 const SITE = 'https://station.danilo-nillo.workers.dev';
 const API = 'https://shrill-meadow-89c1.danilo-nillo.workers.dev';
@@ -124,10 +124,31 @@ if (falhas1.length) {
   falhas1.forEach((i, k) => { res[i] = de_novo[k]; });
 }
 
+// 14/12/2026: avisar só o que dura. Uma rota entra na lista de problemas depois de 2 rodadas seguidas falhando
+// (3 para Banco Central, Tesouro e IBGE, que recusam a Cloudflare por algumas horas e o site cobre com a última
+// resposta boa) e só sai depois de 2 rodadas seguidas funcionando. O estado vem da rodada anterior (cache do GitHub).
+export function aplicarEstado(res, antes = {}) {
+  const depois = {};
+  const limite = (nome) => (/Banco Central|Tesouro|SIDRA|Focus/.test(nome) ? 3 : 2);
+  const lista = res.map((r) => {
+    const e = { f: 0, ok: 0, ativo: false, ...(antes[r.nome] || {}) };
+    if (r.ok) { e.ok += 1; e.f = 0; if (e.ativo && e.ok >= 2) e.ativo = false; }
+    else { e.f += 1; e.ok = 0; if (e.f >= limite(r.nome)) e.ativo = true; }
+    depois[r.nome] = e;
+    if (!e.ativo) return null;
+    return r.ok ? { ...r, ok: false, msg: 'voltou a responder; confirmando na próxima rodada' } : r;
+  });
+  return { avisar: lista.filter(Boolean), estado: depois };
+}
+const ARQ_ESTADO = process.env.VIGIA_ESTADO || 'vigia-estado.json';
+let estadoAntes = {};
+try { estadoAntes = JSON.parse(readFileSync(ARQ_ESTADO, 'utf8')); } catch (e) { /* primeira rodada */ }
+const { avisar: confirmadas, estado: estadoNovo } = aplicarEstado(res, estadoAntes);
+writeFileSync(ARQ_ESTADO, JSON.stringify(estadoNovo));
 const quando = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 const linhas = res.map((r) => `| ${r.ok ? 'OK' : '**FALHOU**'} | ${r.nome} | ${r.msg.replace(/\|/g, '/').slice(0, 160)} | ${r.ms} ms |`);
 const tabela = ['| Situação | Rota | Detalhe | Tempo |', '|---|---|---|---|', ...linhas].join('\n');
-const falhas = res.filter((r) => !r.ok);
+const falhas = confirmadas; // só as que passaram do limite de rodadas seguidas (a tabela mostra todas)
 const resumo = falhas.length
   ? `Vigia de ${quando} (Brasília): ${falhas.length} de ${res.length} verificações falharam.\n\n${tabela}`
   : `Vigia de ${quando} (Brasília): tudo funcionando (${res.length} verificações).\n\n${tabela}`;
