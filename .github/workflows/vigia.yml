@@ -34,10 +34,24 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
+      # estado da rodada anterior (quantas vezes seguidas cada rota falhou), para só avisar o que dura
+      - name: Estado da rodada anterior
+        uses: actions/cache/restore@v4
+        with:
+          path: vigia-estado.json
+          key: vigia-estado-${{ github.run_id }}
+          restore-keys: vigia-estado-
       - name: Testar site e rotas
         env:
           VIGIA_OUT: ${{ runner.temp }}/vigia.json
+          VIGIA_ESTADO: vigia-estado.json
         run: node terminal/vigia/vigia.mjs
+      - name: Guardar o estado desta rodada
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: vigia-estado.json
+          key: vigia-estado-${{ github.run_id }}
       - name: Abrir, atualizar ou fechar a issue e avisar no Telegram
         env:
           GH_TOKEN: ${{ github.token }}

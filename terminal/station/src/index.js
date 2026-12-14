@@ -92,6 +92,8 @@ export default {
       // 19h30 lista os robôs do GitHub que falharam nas últimas 24 horas
       const diaUtil = quando.getUTCDay() >= 1 && quando.getUTCDay() <= 5 && !feriadoB3(new Date(quando - 3 * 3600000).toISOString().slice(0, 10));
       if (diaUtil && mUtc === 30 && hUtc === 11) ctx.waitUntil(conferirPostagem(env, 'abertura').catch((e) => console.error('conferir abertura:', e.message)));
+      // 14/12/2026: segunda tentativa do fechamento às 18h15 (a de 18h não saiu na sexta 11/12); só ela chama a reserva
+      if (diaUtil && mUtc === 15 && hUtc === 21) ctx.waitUntil(fechamentoNoSite(env, true));
       if (diaUtil && mUtc === 30 && hUtc === 21) ctx.waitUntil(conferirPostagem(env, 'fechamento').catch((e) => console.error('conferir fechamento:', e.message)));
       if (mUtc === 30 && hUtc === 22) ctx.waitUntil(conferirRobos(env).catch((e) => console.error('conferir robôs:', e.message)));
       // Jornal Mercado Macro: 8h15, 12h30, 15h30 e 18h45 (Brasília) em dia útil, só com o jornal ligado no /admin
@@ -2219,8 +2221,10 @@ async function conferirPostagem(env, tipo) {
   if (!c.tg_canal) return false; // canal desligado: nada a conferir
   const dia = diaBrasilia();
   if (c['canal_ult_' + tipo] === tipo + '-' + dia) return false;
+  const [md, mh, mt] = String(c.fech_motivo || '').split('|');
+  const motivo = tipo === 'fechamento' && md === dia && mt ? `\nMotivo registrado às ${mh}: ${mt}.` : '';
   return avisar(env, (tipo === 'abertura' ? 'A abertura' : 'O fechamento') + ' de hoje não saiu no canal',
-    `Até agora a postagem de ${dia.split('-').reverse().join('/')} não chegou ao canal do Telegram. A reserva do GitHub pode postar mais tarde, com atraso; se preferir, mande pelo /admin.`);
+    `Até agora a postagem de ${dia.split('-').reverse().join('/')} não chegou ao canal do Telegram.${motivo} A reserva do GitHub pode postar mais tarde, com atraso; se preferir, mande pelo /admin.`);
 }
 export function resumoFalhas(runs) {
   const por = new Map();
@@ -2417,21 +2421,28 @@ async function dadosDoCartao(env, c) {
   const d = await dadosFechamento(env);
   return { ...d, texto: textoFechamento(d), legenda: textoFechamento(d, true), textoCanal: textoCanalFechamento(d), modo: c.fech_modo === 'texto' ? 'texto' : 'imagem' };
 }
-async function fechamentoNoSite(env) {
+async function fechamentoNoSite(env, ultima = false) {
   const c = await config(env);
-  if (c.cf_fechamento !== '1') return dispararFechamento(env);
+  if (c.cf_fechamento !== '1') return ultima ? null : dispararFechamento(env);
   try { await comLimite(enviarFechamentoNoSite(env, c), 60000, 'fechamento'); }
   catch (e) {
+    await motivoFechamento(env, 'erro: ' + e.message);
+    // 14/12/2026: a das 18h que falha só registra; a das 18h15 tenta de novo e, se falhar, chama a reserva e avisa
+    if (!ultima) { console.error('fechamento das 18h falhou, tenta de novo às 18h15:', e.message); return; }
     console.error('fechamento pelo site falhou, vai pela reserva do GitHub:', e.message);
     await dispararFechamento(env);
     await avisar(env, 'Fechamento: o site não conseguiu enviar', `Erro: ${e.message}.\nO robô do GitHub foi acionado como reserva (tenta de novo às 18h40, 19h30 e 20h30). Às 18h30 eu confiro se saiu no canal.`).catch(() => {});
   }
 }
+// 14/12/2026: guarda por que o fechamento do dia não saiu (aparece no aviso das 18h30)
+async function motivoFechamento(env, txt) {
+  try { await salvarConfig(env, { fech_motivo: diaBrasilia() + '|' + new Date(Date.now() - 3 * 3600000).toISOString().slice(11, 16) + '|' + String(txt).slice(0, 200) }); } catch (e) { /* só registro */ }
+}
 async function enviarFechamentoNoSite(env, c) {
   const dados = await dadosDoCartao(env, c);
   // sem cotação do Ibovespa não dá para saber se houve pregão: o GitHub tenta de novo nas repescagens
   if (dados.semDados) throw new Error('sem cotação do Ibovespa agora');
-  if (!dados.pregao) { console.log('fechamento: sem pregão hoje (' + dados.data + ')'); return; }
+  if (!dados.pregao) { console.log('fechamento: sem pregão hoje (' + dados.data + ')'); await motivoFechamento(env, 'o site entendeu que não houve pregão em ' + dados.data); return; }
   if (c.fech_ult === dados.data) { console.log('fechamento: já mandado hoje'); return; }
   if (!(c.tg_token && c.tg_chat)) throw new Error('Telegram do administrador não conectado');
   let r;
