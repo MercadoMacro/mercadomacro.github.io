@@ -106,6 +106,15 @@ async function testa([nome, url, valJson, valTexto]) {
   }
 }
 
+// 14/12/2026 (pedido do Dante): o Boletim Focus só sai na segunda às 8h25. Fora da janela de segunda entre 8h30 e
+// 9h30 (Brasília) a rota do Focus não é testada: o Banco Central recusa pedidos da Cloudflare em vários horários
+// (HTTP 403) e isso só gerava aviso no Telegram, sem relatório novo para conferir.
+export function testaFocusAgora(agora = new Date()) {
+  const br = new Date(agora.getTime() - 3 * 3600000), min = br.getUTCHours() * 60 + br.getUTCMinutes();
+  return br.getUTCDay() === 1 && min >= 8 * 60 + 30 && min <= 9 * 60 + 30;
+}
+const focusHoje = testaFocusAgora();
+for (let i = ROTAS.length - 1; i >= 0; i--) if (!focusHoje && /^Boletim Focus/.test(ROTAS[i][0])) ROTAS.splice(i, 1);
 let res = await Promise.all(ROTAS.map(testa));
 // quem falhou tem uma segunda chance depois de 45 s (evita alarme por soluço de rede)
 const falhas1 = res.map((r, i) => (r.ok ? -1 : i)).filter((i) => i >= 0);
