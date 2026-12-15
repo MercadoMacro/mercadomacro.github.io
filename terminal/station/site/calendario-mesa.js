@@ -58,7 +58,8 @@
       b = document.createElement('button');
       b.type = 'button'; b.className = 'qb-cal';
       b.title = 'Calendário econômico'; b.setAttribute('aria-label', 'Abrir o calendário econômico');
-      b.innerHTML = '<i class="fas fa-calendar-alt" aria-hidden="true"></i>';
+      // 15/12/2026: com o nome escrito (só o ícone quase não recebia clique)
+      b.innerHTML = '<i class="fas fa-calendar-alt" aria-hidden="true"></i><span>Calendário</span>';
       b.addEventListener('click', abrir);
     }
     const ref = cg || temp;
@@ -70,7 +71,8 @@
 
   const css = document.createElement('style');
   css.textContent = `
-  .qbanner .qb-cal { margin-left:auto; flex:0 0 auto; font:inherit; color:var(--text-2); background:none; border:1px solid var(--line); border-radius:999px; width:28px; height:26px; box-sizing:border-box; padding:0; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
+  .qbanner .qb-cal { margin-left:auto; flex:0 0 auto; font:inherit; color:var(--text-2); background:none; border:1px solid var(--line); border-radius:999px; height:26px; box-sizing:border-box; padding:0 11px; gap:6px; font-size:12px; font-weight:600; white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
+  @media (max-width: 520px) { .qbanner .qb-cal span { display:none; } .qbanner .qb-cal { padding:0; width:28px; } }
   .qbanner .qb-cal:hover { color:var(--text); border-color:var(--line-2); }
   .qbanner .qb-cal[hidden] { display:none; }
   .qbanner .qb-cal i { font-size:12px; }
