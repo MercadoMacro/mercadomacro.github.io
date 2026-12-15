@@ -54,6 +54,31 @@
       }).join('') + '</div>';
     caixa.hidden = false;
   }
+  // 15/12/2026 (Dante): no computador o Jornal de hoje sai do topo e vai para a coluna da esquerda, embaixo das fontes,
+  // em pé (foto em cima, texto embaixo). Prévia com ?jornal=lado (?jornal=topo volta); fica guardado neste aparelho.
+  var LADO = (function () {
+    try { var m = /[?&]jornal=(lado|topo)/.exec(location.search); if (m) localStorage.setItem('mm_jornal_lado', m[1] === 'lado' ? '1' : '0'); return localStorage.getItem('mm_jornal_lado') === '1'; }
+    catch (e) { return /[?&]jornal=lado/.test(location.search); }
+  })();
+  var origem = caixa.parentNode, depoisDe = caixa.nextSibling;
+  function posicionar() {
+    var sb = document.getElementById('source-sidebar'), lay = document.querySelector('#news-panel .news-layout');
+    if (!sb || !lay) return;
+    var col = lay.querySelector(':scope > .jh-coluna');
+    var lado = LADO && window.matchMedia('(min-width: 901px)').matches;
+    if (lado) {
+      if (!col) { col = document.createElement('div'); col.className = 'jh-coluna'; lay.insertBefore(col, sb); }
+      if (sb.parentNode !== col) col.appendChild(sb);
+      if (caixa.parentNode !== col) col.appendChild(caixa);
+      caixa.classList.add('jh-lado');
+    } else {
+      caixa.classList.remove('jh-lado');
+      if (caixa.parentNode !== origem) origem.insertBefore(caixa, depoisDe && depoisDe.parentNode === origem ? depoisDe : lay);
+      if (col) { lay.insertBefore(sb, col); col.remove(); }
+    }
+  }
+  if (LADO) { document.documentElement.classList.add('jh-lado-on'); posicionar(); window.addEventListener('resize', posicionar); }
+
   function buscar() {
     fetch('/jornal/hoje.json', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(montar).catch(function () { /* sem faixa */ });
   }

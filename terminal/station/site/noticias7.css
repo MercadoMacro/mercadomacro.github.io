@@ -92,3 +92,23 @@ html.nw7 #news-panel .nc-grid .nc-card > .nc-img { flex-shrink: 0; }
 html.nw7 #news-panel .nc-grid.nw7-mosaico { grid-auto-rows: 2px; row-gap: 0; align-items: start; }
 html.nw7 #news-panel .nc-grid.nw7-mosaico > .nc-card { height: auto; }
 html.nw7 #news-panel .nc-grid.nw7-mosaico > .nc-card > .nc-footer { margin-top: 12px; }
+
+/* 15/12/2026: Jornal de hoje na coluna da esquerda, embaixo das fontes (jornal-faixa.js, ?jornal=lado) */
+@media (min-width: 901px) {
+  html.jh-lado-on #news-panel .jh-coluna { position: sticky; top: 20px; align-self: start; display: flex; flex-direction: column; gap: 14px; max-height: calc(100vh - 110px); overflow-y: auto; scrollbar-width: thin; padding: 0 2px 6px 0; min-width: 0; }
+  html.jh-lado-on #news-panel .jh-coluna > #source-sidebar { position: static; max-height: none; overflow: visible; }
+  html.jh-lado-on #news-panel .jornal-hoje.jh-lado { margin: 0; padding: 14px 12px 12px; border-radius: 18px; }
+  html.jh-lado-on #news-panel .jh-lado header { flex-wrap: wrap; gap: 4px 8px; margin-bottom: 10px; }
+  html.jh-lado-on #news-panel .jh-lado header b { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; gap: 7px; }
+  html.jh-lado-on #news-panel .jh-lado header b i { font-size: 14px; }
+  html.jh-lado-on #news-panel .jh-lado .jh-sub { display: none; }
+  html.jh-lado-on #news-panel .jh-lado header a { font-size: 12px; margin-left: auto; }
+  html.jh-lado-on #news-panel .jh-lado header a span { font-size: 13px; }
+  html.jh-lado-on #news-panel .jh-lado .jh-lista { display: flex; flex-direction: column; gap: 10px; }
+  html.jh-lado-on #news-panel .jh-lado .jh-it { display: flex; flex-direction: column; min-height: 0; }
+  html.jh-lado-on #news-panel .jh-lado .jh-img { position: static; width: 100%; height: 96px; }
+  html.jh-lado-on #news-panel .jh-lado .jh-tx { margin: -14px 0 0; min-height: 0; padding: 10px 12px 12px; gap: 4px; border-radius: 12px 12px 0 0; }
+  html.jh-lado-on #news-panel .jh-lado .jh-it strong { font-size: 13.5px; -webkit-line-clamp: 4; }
+  html.jh-lado-on #news-panel .jh-lado .jh-lf { display: none; }
+  html.jh-lado-on #news-panel .jh-lado .jh-it em { font-size: 12px; }
+}
