@@ -55,11 +55,8 @@
     caixa.hidden = false;
   }
   // 15/12/2026 (Dante): no computador o Jornal de hoje sai do topo e vai para a coluna da esquerda, embaixo das fontes,
-  // em pé (foto em cima, texto embaixo). Prévia com ?jornal=lado (?jornal=topo volta); fica guardado neste aparelho.
-  var LADO = (function () {
-    try { var m = /[?&]jornal=(lado|topo)/.exec(location.search); if (m) localStorage.setItem('mm_jornal_lado', m[1] === 'lado' ? '1' : '0'); return localStorage.getItem('mm_jornal_lado') === '1'; }
-    catch (e) { return /[?&]jornal=lado/.test(location.search); }
-  })();
+  // em pé (foto em cima, texto embaixo). Ligado para todos em 15/12/2026.
+  var LADO = true; // aprovado pelo Dante em 15/12/2026 (para voltar à faixa no topo: false)
   var origem = caixa.parentNode, depoisDe = caixa.nextSibling;
   function posicionar() {
     var sb = document.getElementById('source-sidebar'), lay = document.querySelector('#news-panel .news-layout');
