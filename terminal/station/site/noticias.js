@@ -969,6 +969,30 @@ function newsVistoAntes() {
 const NEWS_V7 = true; // aprovado pelo Dante em 12/12/2026
 document.documentElement.classList.add('nw7');
 
+// 15/12/2026: mosaico (cada cartão com a sua altura, encaixado na coluna, sem buraco entre as linhas nem espaço vazio
+// dentro do cartão). A grade vira linhas de 2 px e cada cartão ocupa quantas precisar; a ordem continua da esquerda
+// para a direita. Só no modo Cartões fora do celular; refaz quando as fotos carregam e quando a tela muda de largura.
+function mosaicoNoticias(view) {
+  if (!view) return;
+  const grades = view.querySelectorAll('.nc-grid');
+  const ligar = window.innerWidth > 760 && !view.classList.contains('nw4-lista');
+  grades.forEach((g) => {
+    g.classList.toggle('nw7-mosaico', ligar);
+    g.querySelectorAll('.nc-card').forEach((c) => { c.style.gridRowEnd = ''; });
+  });
+  if (!ligar) return;
+  const span = (c) => { c.style.gridRowEnd = 'span ' + Math.ceil((c.getBoundingClientRect().height + 18) / 2); };
+  // o cartão muda de altura depois (foto carregando, tradução, selos extras): cada um se remede sozinho
+  if (mosaicoNoticias.ro) mosaicoNoticias.ro.disconnect();
+  mosaicoNoticias.ro = 'ResizeObserver' in window ? new ResizeObserver((es) => es.forEach((e) => span(e.target))) : null;
+  grades.forEach((g) => g.querySelectorAll(':scope > .nc-card').forEach((c) => { span(c); if (mosaicoNoticias.ro) mosaicoNoticias.ro.observe(c); }));
+  if (!mosaicoNoticias.ouvindo) {
+    mosaicoNoticias.ouvindo = true;
+    let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => mosaicoNoticias(document.getElementById('news-view')), 200); });
+    new MutationObserver(() => mosaicoNoticias(document.getElementById('news-view'))).observe(view, { attributes: true, attributeFilter: ['class'] });
+  }
+}
+
 function renderNewsView() {
   const view = document.getElementById('news-view');
   if (!view) return;
@@ -1098,6 +1122,7 @@ function renderNewsView() {
       if (linhas.length) html += `<div class="nw7-linhas${g === 0 ? ' nw7-ultima' : ''}">${linhas.map((p) => cartao(p, true)).join('')}</div>`;
     }
     view.innerHTML = html;
+    mosaicoNoticias(view);
     return;
   }
   view.innerHTML = (usados.size > 1 ? '' : '<div class="nc-grid">') + ordem.map(cartao).join('') + '</div>';
