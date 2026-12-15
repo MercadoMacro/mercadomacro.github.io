@@ -87,3 +87,8 @@ html.nw7 body #news-panel .nc-card.critico::before { background: var(--accent); 
 html.nw7 body #news-panel .nc-card.alto::before { background: color-mix(in srgb, var(--accent) 55%, transparent); }
 html.nw7 #news-panel .nc-card.critico:hover { box-shadow: var(--nw5-sombra-up, var(--shadow-lg)); }
 html.nw7 #news-panel .nc-grid .nc-card > .nc-img { flex-shrink: 0; }
+
+/* 15/12/2026: mosaico (src em noticias.js, mosaicoNoticias): linhas de 2 px, cada cartão com a altura do conteúdo */
+html.nw7 #news-panel .nc-grid.nw7-mosaico { grid-auto-rows: 2px; row-gap: 0; align-items: start; }
+html.nw7 #news-panel .nc-grid.nw7-mosaico > .nc-card { height: auto; }
+html.nw7 #news-panel .nc-grid.nw7-mosaico > .nc-card > .nc-footer { margin-top: 12px; }
