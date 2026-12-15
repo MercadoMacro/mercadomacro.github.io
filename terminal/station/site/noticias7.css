@@ -18,8 +18,11 @@ html.nw7 #news-panel .nw7-lead .nc-card.nc-lead .nc-title { font-size: 26px; lin
 html.nw7 #news-panel .nw7-lead .nc-card.nc-lead .nc-excerpt { -webkit-line-clamp: 4; font-size: 14.5px; line-height: 1.55; }
 
 /* cartões só para quem tem foto ou texto: altura pelo conteúdo, sem meio cartão vazio */
-html.nw7 #news-panel .nc-grid { align-items: start; }
-html.nw7 #news-panel .nc-grid .nc-card { height: auto; min-height: 0; }
+/* 15/12/2026: cartões da mesma linha com a mesma altura (com "start" sobravam buracos entre as linhas);
+   o rodapé desce para a base do cartão */
+html.nw7 #news-panel .nc-grid { align-items: stretch; }
+html.nw7 #news-panel .nc-grid .nc-card { height: auto; min-height: 0; display: flex; flex-direction: column; }
+html.nw7 #news-panel .nc-grid .nc-card > .nc-footer { margin-top: auto; }
 
 /* linhas: Última hora e manchetes sem texto */
 html.nw7 #news-panel .nw7-linhas { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--nw5-marfim, var(--surface)); margin: 0 0 6px; }
@@ -83,3 +86,4 @@ html.nw7 body:has(#news-panel.active) .qbanner { display: none !important; }
 html.nw7 body #news-panel .nc-card.critico::before { background: var(--accent); box-shadow: none; }
 html.nw7 body #news-panel .nc-card.alto::before { background: color-mix(in srgb, var(--accent) 55%, transparent); }
 html.nw7 #news-panel .nc-card.critico:hover { box-shadow: var(--nw5-sombra-up, var(--shadow-lg)); }
+html.nw7 #news-panel .nc-grid .nc-card > .nc-img { flex-shrink: 0; }
