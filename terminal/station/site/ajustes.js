@@ -50,9 +50,11 @@
     H.style.setProperty('--wp-op', P.wpOp);
     set('glass', P.glass ? 'on' : null);
     set('density', P.density === 'compact' ? 'compact' : null);
-    const zoomOk = (function(){var u=navigator.userAgent,c=/Chrom(e|ium)\/(\d+)/.exec(u),f=/Firefox\/(\d+)/.exec(u);return !((c&&+c[2]<128)||(f&&+f[1]<126));})(); // ver boot.js (15/12/2026)
-    set('scale', zoomOk && P.scale !== 1 ? String(P.scale) : null);
-    H.style.setProperty('--ui-zoom', zoomOk ? P.scale : 1);
+    // 15/12/2026: a opção Tamanho (zoom da página inteira) saiu: deslocava o mouse e encavalava cartões. Quem tinha
+    // 90%/110%/120% volta a 100%; para aumentar ou diminuir, o zoom do navegador (Ctrl + / Ctrl −).
+    if (P.scale !== 1) { P.scale = 1; try { save(); } catch (e) { /* salva na próxima mudança */ } }
+    set('scale', null);
+    H.style.removeProperty('--ui-zoom');
     set('updown', P.updown !== 'padrao' ? P.updown : null);
     set('motion', P.motion === 'off' ? 'off' : null);
     set('ticker', P.ticker === 'off' ? 'off' : null);
@@ -113,7 +115,6 @@
       <div class="aj-conta-topo">${planoCard(C)}</div>
       <div class="aj-busca aj-busca-cel">${buscaInput('aj-q-cel')}</div>
       <div class="aj-rapido" aria-label="Atalhos rápidos">
-        <div><span>Tamanho da letra</span>${seg('scale', [[0.9, 'A−'], [1, 'A'], [1.1, 'A+'], [1.2, 'A++']], P.scale)}</div>
         ${liveOn != null ? `<div><span>Cotações</span>${sw('live', liveOn, 'Auto-atualizar')}</div>` : ''}
         <div><span>Cliente</span><button type="button" class="btn-sm aj-wide" data-act="summary"><i class="fas fa-clipboard-list" aria-hidden="true"></i> Resumo para cliente <kbd class="aj-kbd">Alt+M</kbd></button></div>
       </div>
@@ -181,7 +182,7 @@
       </section>
       <section class="aj-sec">
         <h3>Leitura</h3>
-        <div class="aj-row aj-so-pc"><span>Tamanho</span>${seg('scale', [[0.9, '90%'], [1, '100%'], [1.1, '110%'], [1.2, '120%']], P.scale)}</div>
+        <div class="aj-row aj-so-pc"><span>Tamanho</span><small class="aj-dica">Use o zoom do navegador: <kbd>Ctrl</kbd> <kbd>+</kbd> para aumentar, <kbd>Ctrl</kbd> <kbd>−</kbd> para diminuir e <kbd>Ctrl</kbd> <kbd>0</kbd> para voltar ao normal (no Mac, <kbd>⌘</kbd>).</small></div>
         <div class="aj-row"><span>Densidade</span>${seg('density', [['normal', 'Confortável'], ['compact', 'Compacta']], P.density)}</div>
         <div class="aj-row"><span>Alta e baixa</span>${seg('updown', [['padrao', 'Verde e vermelho'], ['cb', 'Azul e laranja'], ['asia', 'Invertido']], P.updown)}</div>
         <div class="aj-updown"><span class="up">+1,25%</span><span class="dn">−0,80%</span><em>${P.updown === 'cb' ? 'Mais fácil de distinguir para quem tem daltonismo.' : P.updown === 'asia' ? 'Padrão da China e do Japão: vermelho sobe, verde cai.' : 'Padrão brasileiro e americano.'}</em></div>
@@ -791,6 +792,7 @@
   .aj-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; }
   .aj-row:first-of-type { margin-top:0; }
   .aj-row > span { flex:0 0 100%; font-size:12px; color:var(--text-3); }
+  .aj-row .aj-dica { font-size:12.5px; line-height:1.6; color:var(--text-2); } .aj-row .aj-dica kbd { font:600 11px var(--mono, ui-monospace, monospace); padding:1px 5px; border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; background:var(--surface-2); color:var(--text); }
   .aj-row .aj-seg { flex:1; }
   .aj-term-modo { margin-top:8px; }
   .aj-row select { flex:1; min-width:0; max-width:100%; height:34px; padding:0 10px; font-size:12.5px; text-overflow:ellipsis; }
