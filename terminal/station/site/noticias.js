@@ -981,7 +981,8 @@ function mosaicoNoticias(view) {
     g.querySelectorAll('.nc-card').forEach((c) => { c.style.gridRowEnd = ''; });
   });
   if (!ligar) return;
-  const span = (c) => { c.style.gridRowEnd = 'span ' + Math.ceil((c.getBoundingClientRect().height + 18) / 2); };
+  // offsetHeight e não getBoundingClientRect: com Ajustes > Tamanho (zoom da página) o retângulo vem escalado e os cartões se sobrepunham
+  const span = (c) => { c.style.gridRowEnd = 'span ' + Math.ceil((c.offsetHeight + 18) / 2); };
   // o cartão muda de altura depois (foto carregando, tradução, selos extras): cada um se remede sozinho
   if (mosaicoNoticias.ro) mosaicoNoticias.ro.disconnect();
   mosaicoNoticias.ro = 'ResizeObserver' in window ? new ResizeObserver((es) => es.forEach((e) => span(e.target))) : null;

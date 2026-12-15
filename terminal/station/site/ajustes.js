@@ -50,8 +50,9 @@
     H.style.setProperty('--wp-op', P.wpOp);
     set('glass', P.glass ? 'on' : null);
     set('density', P.density === 'compact' ? 'compact' : null);
-    set('scale', P.scale !== 1 ? String(P.scale) : null);
-    H.style.setProperty('--ui-zoom', P.scale);
+    const zoomOk = (function(){var u=navigator.userAgent,c=/Chrom(e|ium)\/(\d+)/.exec(u),f=/Firefox\/(\d+)/.exec(u);return !((c&&+c[2]<128)||(f&&+f[1]<126));})(); // ver boot.js (15/12/2026)
+    set('scale', zoomOk && P.scale !== 1 ? String(P.scale) : null);
+    H.style.setProperty('--ui-zoom', zoomOk ? P.scale : 1);
     set('updown', P.updown !== 'padrao' ? P.updown : null);
     set('motion', P.motion === 'off' ? 'off' : null);
     set('ticker', P.ticker === 'off' ? 'off' : null);

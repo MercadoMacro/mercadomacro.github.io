@@ -40,7 +40,10 @@
     }
     if (p.glass) d.glass = 'on';
     if (p.density === 'compact') d.density = 'compact';
-    if (p.scale && p.scale !== 1) { d.scale = p.scale; h.style.setProperty('--ui-zoom', p.scale); }
+    // 15/12/2026: Chrome/Edge antes da versão 128 e Firefox antes da 126 tratam o zoom da página de outro jeito (o mouse
+    // ficava a centímetros do ponteiro e os cartões se sobrepunham); nesses navegadores o Tamanho fica em 100%
+    const zoomOk = (function(){var u=navigator.userAgent,c=/Chrom(e|ium)\/(\d+)/.exec(u),f=/Firefox\/(\d+)/.exec(u);return !((c&&+c[2]<128)||(f&&+f[1]<126));})();
+    if (zoomOk && p.scale && p.scale !== 1) { d.scale = p.scale; h.style.setProperty('--ui-zoom', p.scale); }
     if (p.updown && p.updown !== 'padrao') d.updown = p.updown;
     if (p.motion === 'off') d.motion = 'off';
     if (p.ticker === 'off') d.ticker = 'off';
