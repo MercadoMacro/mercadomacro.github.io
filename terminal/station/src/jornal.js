@@ -88,6 +88,9 @@ const REVISAO = [
   [/\binflacao\b/gi, 'inflação'], [/\bprojecao\b/gi, 'projeção'], [/\bprojecoes\b/gi, 'projeções'], [/\bprevisao\b/gi, 'previsão'], [/\bindice(s)?\b/gi, 'índice$1'],
   [/\bpetroleo\b/gi, 'petróleo'], [/\bminerio\b/gi, 'minério'], [/\bacoes\b/gi, 'ações'], [/\bbilhoes\b/gi, 'bilhões'], [/\bmilhoes\b/gi, 'milhões'],
   [/\bnao\b/g, 'não'], [/\btambem\b/gi, 'também'], [/\bmes\b/g, 'mês'], [/\bcambio\b/gi, 'câmbio'],
+  // 16/12/2026: a matéria do petróleo saiu quase toda sem acento ("avanca", "tensoes geopoliticas", "Golfo Persico")
+  ...Object.entries({ avanca: 'avança', avancou: 'avançou', avancaram: 'avançaram', tensoes: 'tensões', geopolitica: 'geopolítica', geopoliticas: 'geopolíticas', geopolitico: 'geopolítico', geopoliticos: 'geopolíticos', reducao: 'redução', precos: 'preços', preco: 'preço', cotacao: 'cotação', cotacoes: 'cotações', apos: 'após', preocupacao: 'preocupação', preocupacoes: 'preocupações', regiao: 'região', cenario: 'cenário', cenarios: 'cenários', possiveis: 'possíveis', possivel: 'possível', oscilacao: 'oscilação', oscilacoes: 'oscilações', previsoes: 'previsões', organizacao: 'organização', instituicoes: 'instituições', logistico: 'logístico', logisticos: 'logísticos', exportacao: 'exportação', exportacoes: 'exportações', importacao: 'importação', ultima: 'última', ultimo: 'último', ultimas: 'últimas', ultimos: 'últimos', folego: 'fôlego', energetico: 'energético', ambito: 'âmbito', Persico: 'Pérsico', Oriente_Medio: 'Oriente Médio', decisao: 'decisão', sessao: 'sessão', alta_historica: 'alta histórica', })
+    .map(([k, v]) => [new RegExp(`\\b${k.replace(/_/g, ' ')}\\b`, 'g'), v]),
   [/\bcom anote\b/gi, 'com a nota'], [/\banote de (\d)/gi, 'a nota de $1'], [/\s+([,.;:])/g, '$1'], [/ {2,}/g, ' '],
 ];
 export function revisarTexto(t) {
@@ -129,6 +132,7 @@ export function lerMateria(texto, ms) {
   const linha = limpa(j.linha_fina);
   const pars = (Array.isArray(j.paragrafos) ? j.paragrafos : []).map(limpa).filter((p) => p.length >= 40).slice(0, 8);
   if (titulo.length < 20 || titulo.length > 120 || linha.length < 40 || pars.length < 3) return null;
+  if (/\bR[,.]\d|R\$\s*[,.]/.test(titulo + ' ' + linha)) return null; // 16/12/2026: "dólar sobe a R,78" saiu publicado
   const palavras = pars.join(' ').split(/\s+/).length;
   if (palavras < 150 || palavras > 900) return null;
   const nums = [...new Set((Array.isArray(j.fontes) ? j.fontes : []).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= ms.length))].slice(0, 8);
@@ -221,11 +225,15 @@ export async function gerarMateria(env, tipo, { agora = Date.now(), chave = null
   }
   // o assunto do dia não repete o de mais cedo
   const hoje = (await env.DB.prepare("SELECT titulo FROM jornal WHERE criado >= ? AND status IN ('rascunho', 'publicada')").bind(agora - 14 * 3600000).all()).results.map((r) => r.titulo);
+  // 16/12/2026: dia da semana do último pregão (o pedido dizia "fechou a sexta" e a IA copiava isso numa quarta)
+  const diaIbov = quadro?.itens?.find((x) => x.k === 'ibov')?.dia;
+  const ultimoPregao = diaIbov ? `${['no domingo', 'na segunda-feira', 'na terça-feira', 'na quarta-feira', 'na quinta-feira', 'na sexta-feira', 'no sábado'][new Date(diaIbov + 'T12:00:00Z').getUTCDay()]} (${diaIbov.slice(8, 10)}/${diaIbov.slice(5, 7)})` : 'no último pregão';
   const pedido = [
     `Tipo de matéria: ${{
       abertura: 'ABERTURA. Como os mercados chegam ao dia (Ásia, Europa, futuros dos EUA, dólar, commodities), o que pesa no Brasil e a agenda de hoje com horários. Título sobre o fato mais forte da manhã. '
         + 'ATENÇÃO: esta matéria sai às 8h15, ANTES da abertura da B3 (10h) e do mercado de câmbio. O Ibovespa e o dólar dos dados são do FECHAMENTO do pregão anterior: '
-        + 'escreva "o Ibovespa fechou a sexta (ou o último pregão) em..." e nunca que o Ibovespa abre, abriu, opera, sobe ou cai hoje. O título não pode afirmar direção do Ibovespa hoje. '
+        + `escreva "o Ibovespa fechou ${ultimoPregao} em..." e nunca que o Ibovespa abre, abriu, opera, sobe ou cai hoje. O título não pode afirmar direção do Ibovespa hoje. `
+        + `O último pregão foi ${ultimoPregao}: não use outro dia da semana para ele. `
         + 'O Ibovespa futuro (índice futuro, minicontrato WIN) e o dólar futuro só negociam a partir das 9h e não estão nos dados: não escreva que eles abrem, sobem ou caem. '
         + 'Na agenda, cite só os eventos da lista "Agenda de hoje" dos dados, com o horário dela; não acrescente indicadores que não estejam lá.',
       tema: 'ASSUNTO DO DIA. Escolha o assunto mais importante para o mercado brasileiro nas manchetes abaixo, de preferência um que apareça em várias fontes, e explique o que aconteceu, por que importa e o que vem pela frente. '
