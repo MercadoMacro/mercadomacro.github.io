@@ -385,6 +385,14 @@ export function dadosParaManha(d) {
   const L = ['Números da manhã (variação contra o fechamento anterior):'];
   for (const [k, c] of Object.entries(d.cards || {})) {
     if (!c || c.v == null) continue;
+    // 16/12/2026: de manhã o dólar dos dados é a cotação de agora (exterior, antes da abertura do câmbio aqui); as
+    // aberturas do Jornal escreviam esse número como "o dólar fechou a..." (ex.: R$ 5,790 em vez de R$ 5,782)
+    if (k === 'dolar' && c.dia && d.data && c.dia !== d.data) { L.push(`- Dólar: FECHOU o último pregão (${c.dia}) a R$ ${f(c.v, 3)}`); continue; }
+    if (k === 'dolar' && c.ch != null && isFinite(c.ch) && c.ch > -99) {
+      const ant = c.v / (1 + c.ch / 100);
+      L.push(`- Dólar: FECHOU o último pregão a R$ ${f(ant, 3)}. Agora, antes da abertura do câmbio no Brasil, está em R$ ${f(c.v, 3)} (${c.ch > 0 ? '+' : ''}${f(c.ch)}% sobre esse fechamento). Ao falar do fechamento, use R$ ${f(ant, 3)} e não cite variação do fechamento.`);
+      continue;
+    }
     L.push(`- ${c.nome}: ${f(c.v, k === 'tnx' || k === 'dolar' ? 3 : 2)}${c.ch != null && isFinite(c.ch) ? ` (${c.ch > 0 ? '+' : ''}${f(c.ch)}%)` : ''}${c.dia && c.dia !== d.data ? ` (dado de ${c.dia})` : ''}`);
   }
   if (d.fluxo) L.push(`- Investidor estrangeiro na B3 em ${d.fluxo.data}: saldo de R$ ${f((d.fluxo.dia || 0) / 1e6)} bi no dia, R$ ${f((d.fluxo.mes || 0) / 1e6)} bi no mês`);
