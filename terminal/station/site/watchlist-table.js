@@ -152,7 +152,7 @@
       if (!r.fresh && r.quote) name.append(text('span', 'Salvo', 'wt-saved'));
       else if (!core.number(r.quote?.value)) name.append(text('span', state.loading ? 'Carregando' : 'Sem dados', 'wt-saved'));
       const tdP = text('td', core.price(q), 'wt-number wt-preco');
-      if (q?.ext) { const e = text('small', `${q.ext.rot} ${fmt(q.ext.v, q)} · ${core.change({ change: q.ext.c })}`, 'wt-ext ' + (q.ext.c > 0 ? 'wt-up' : q.ext.c < 0 ? 'wt-down' : '')); e.title = `${q.ext.rot}: preço em tempo real fora do pregão; a variação é sobre o último fechamento`; tdP.append(e); }
+      if (q?.ext) { const e = text('small', `${q.ext.rot} ${fmt(q.ext.v, q)} · ${core.change({ change: q.ext.c })}`, 'wt-ext ' + (q.ext.c > 0 ? 'wt-up' : q.ext.c < 0 ? 'wt-down' : '')); e.title = `${q.ext.rot}: preço em tempo real fora do pregão; a variação é sobre o último fechamento`; (window.matchMedia('(max-width: 900px)').matches ? name : tdP).append(e); } // 16/12/2026: no celular vai embaixo do nome (na coluna do preço espremia a tabela)
       // pisca quando o preço muda (atualização ao vivo ou nova consulta)
       const ant = mostrado[r.symbol], agora = core.number(q?.ext?.v) ? q.ext.v : q?.value;
       if (core.number(ant) && core.number(agora) && ant !== agora) tdP.classList.add(agora > ant ? 'wt-tick-up' : 'wt-tick-dn');

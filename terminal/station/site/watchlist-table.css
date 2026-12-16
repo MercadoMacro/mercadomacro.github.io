@@ -180,3 +180,17 @@ html[data-motion="off"] .wt-preco { animation:none !important; }
 .wn-dl.wn-dl2 dt { font-size:12px; color:var(--text-3); }
 @media (max-width:380px) { .wn-dl.wn-dl2 { grid-template-columns:1fr; } }
 @media (max-width:900px) { .wls-bar .wt-modes .wt-col-bt { display:none; } .wt-res-cont { border-right:0; padding-right:0; flex-basis:100%; } }
+/* 16/12/2026 (Dante, S23): no celular a tabela vazava para a direita e a página inteira deslizava para o lado.
+   A linha do pós-pregão ("Após o pregão US$ 120,14 · +0,77%") quebra em duas linhas e nada passa da largura da tela. */
+@media (max-width:900px) {
+  .wt-ext { white-space:normal; line-height:1.35; }
+  .wt-table-wrap { overflow-x:clip; max-width:100%; }
+  .wt th, .wt td.wt-number { white-space:nowrap; }
+  .wt th { font-size:12px; }
+  .wt th, .wt td { padding:10px 6px; }
+  .wt th:first-child, .wt td:first-child { padding-left:10px; }
+  .wt-name { max-width:104px; }
+  .wt th:first-child, .wt td:first-child { max-width:112px; }
+  .wt th:last-child, .wt td:last-child { padding-left:2px; padding-right:4px; width:30px; }
+  .wt th { font-size:11px; letter-spacing:0; }
+}
