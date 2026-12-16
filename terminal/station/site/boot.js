@@ -3,11 +3,12 @@
 (function () {
   try {
     var m = document.querySelector('meta[name="viewport"]');
-    var curto = Math.min(screen.width, screen.height), longo = Math.max(screen.width, screen.height);
+    var curto = Math.min(screen.width, screen.height);
     if (!m || !curto || curto >= 600) return; // tablet e computador: nada muda
     var ajustar = function () {
       var deitado = window.matchMedia && window.matchMedia('(orientation: landscape)').matches;
-      m.setAttribute('content', 'width=' + Math.round((deitado ? longo : curto) / 0.9) + ', initial-scale=0.9');
+      // deitado fica como antes (com 90% a largura passaria de 900 px e o celular viraria layout de computador)
+      m.setAttribute('content', deitado ? 'width=device-width, initial-scale=1.0' : 'width=' + Math.round(curto / 0.9) + ', initial-scale=0.9');
     };
     ajustar();
     window.addEventListener('orientationchange', function () { setTimeout(ajustar, 150); });
