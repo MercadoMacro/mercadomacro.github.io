@@ -1,3 +1,18 @@
+/* 16/12/2026: no celular a página mostra 10% a mais de largura (como um zoom out de 90%), com o zoom do próprio
+   navegador e não com CSS zoom (que deslocava o toque). Só em tela de celular; tablet e computador ficam iguais. */
+(function () {
+  try {
+    var m = document.querySelector('meta[name="viewport"]');
+    var curto = Math.min(screen.width, screen.height), longo = Math.max(screen.width, screen.height);
+    if (!m || !curto || curto >= 600) return; // tablet e computador: nada muda
+    var ajustar = function () {
+      var deitado = window.matchMedia && window.matchMedia('(orientation: landscape)').matches;
+      m.setAttribute('content', 'width=' + Math.round((deitado ? longo : curto) / 0.9) + ', initial-scale=0.9');
+    };
+    ajustar();
+    window.addEventListener('orientationchange', function () { setTimeout(ajustar, 150); });
+  } catch (e) { /* fica como estava */ }
+})();
 /* Início da página (22/11/2026): saiu de dentro do index.html para arquivo, por causa da regra de scripts (CSP).
    Roda no <head>, antes de a página aparecer. */
 /* Erros de JavaScript (24/11/2026): avisa o servidor (/api/erro-js) para aparecer no /admin. Só mensagem, arquivo, linha,
