@@ -8,7 +8,10 @@
     var ajustar = function () {
       var deitado = window.matchMedia && window.matchMedia('(orientation: landscape)').matches;
       // deitado fica como antes (com 90% a largura passaria de 900 px e o celular viraria layout de computador)
-      m.setAttribute('content', deitado ? 'width=device-width, initial-scale=1.0' : 'width=' + Math.round(curto / 0.9) + ', initial-scale=0.9');
+      // 16/12/2026 (Dante): zoom com os dedos travado no celular, para a página não ficar ampliada sem querer e os
+      // gestos irem para os gráficos (o Chrome libera de novo se a pessoa ligar "Forçar zoom" na acessibilidade)
+      m.setAttribute('content', deitado ? 'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no'
+        : 'width=' + Math.round(curto / 0.9) + ', initial-scale=0.9, minimum-scale=0.9, maximum-scale=0.9, user-scalable=no');
     };
     ajustar();
     window.addEventListener('orientationchange', function () { setTimeout(ajustar, 150); });
