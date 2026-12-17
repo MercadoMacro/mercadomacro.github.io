@@ -400,7 +400,7 @@
     return s.replace(/^\^/, '').replace(/=F$/, '1!');
   }
   let tvBox = null, tvLast = null;
-  const historyView = new window.MMAssetHistory.Viewer(sym => getJSON(`${PROXY}/history?symbols=${encodeURIComponent(sym)}`, 20000));
+  const historyView = new window.MMAssetHistory.Viewer((sym, r) => getJSON(`${PROXY}/history?symbols=${encodeURIComponent(sym)}${r ? '&r=' + r : ''}`, 20000), { longo: true });
   // ctx (opcional): { name, list } para abrir de outras abas (a Mesa usa); sem ctx, navega pela watchlist
   function wlChart(sym, ctx) {
     const list = (ctx && ctx.list) || wl;
