@@ -3543,7 +3543,7 @@ function newsReadMins(n) {
 (() => {
   try { localStorage.removeItem('mercado_novo'); } catch (e) { /* sem armazenamento */ }
   const sc = document.createElement('script');
-  sc.src = 'mercado-novo.js?v=36';
+  sc.src = 'mercado-novo.js?v=37';
   document.body.appendChild(sc);
 })();
 /* =========================================================
