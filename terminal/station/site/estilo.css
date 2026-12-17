@@ -3163,17 +3163,18 @@ html body .mj-n { font-size:9.5px; }
   html body .mn-root .mn-card.mn-regional { display:grid; grid-template-columns:30px minmax(0,1fr) auto; gap:6px; align-items:center; width:100%; margin-inline:0; padding:10px 12px 8px; border-radius:16px; box-sizing:border-box; }
   html body .mn-root .mn-regional :is(.mn-head, .mn-chart-top) { display:contents; }
   html body .mn-root .mn-regional .mn-flag { grid-column:1; grid-row:1; }
-  html body .mn-root .mn-regional .mn-head h3 { grid-column:2; grid-row:1; white-space:normal; font-size:15px; line-height:1.2; }
+  html body .mn-root .mn-regional .mn-head h3 { grid-column:2 / -1; grid-row:1; white-space:normal; font-size:15px; line-height:1.2; }
   html body .mn-root .mn-regional .mn-st { display:none; }
-  html body .mn-root .mn-regional .mn-faixas { grid-column:3; grid-row:1; }
-  html body .mn-root .mn-faixas button { min-width:44px; min-height:44px; padding:4px; }
+  /* 17/12/2026: seis períodos não cabem ao lado do título; ganham uma linha própria acima do gráfico */
+  html body .mn-root .mn-regional .mn-faixas { grid-column:1 / -1; grid-row:3; display:flex; gap:4px; }
+  html body .mn-root .mn-faixas button { flex:1 1 0; min-width:0; min-height:40px; padding:4px; }
   html body .mn-root .mn-faixas button.on { background:var(--accent); color:var(--bg); }
   html body .mn-root .mn-regional .mn-mais { grid-column:1; grid-row:2; margin:0; width:44px; height:44px; }
   html body .mn-root .mn-regional .mn-sel { grid-column:2 / -1; grid-row:2; text-align:right; font-size:12px; }
-  html body .mn-root .mn-regional .mn-chart { grid-column:1 / -1; grid-row:3; min-width:0; }
+  html body .mn-root .mn-regional .mn-chart { grid-column:1 / -1; grid-row:4; min-width:0; }
   html body .mn-root :is(.mn-chart, .mn-svg, .mn-chart-vazio) { width:100%; height:140px; }
-  html body .mn-root .mn-regional .mn-frase { grid-column:1 / -1; grid-row:4; font-size:12px; }
-  html body .mn-root .mn-regional .mn-rows { grid-column:1 / -1; grid-row:5; min-width:0; }
+  html body .mn-root .mn-regional .mn-frase { grid-column:1 / -1; grid-row:5; font-size:12px; }
+  html body .mn-root .mn-regional .mn-rows { grid-column:1 / -1; grid-row:6; min-width:0; }
   html body .mn-root :is(.mn-row, .mn-table-head) { display:grid; grid-template-columns:minmax(0,1fr) 86px 60px; gap:6px; align-items:center; padding:5px 2px; min-height:38px; }
   html body .mn-root .mn-table-head { min-height:28px; border-radius:7px; background:var(--surface-2); color:var(--text-2); font-size:11px; }
   html body .mn-root .mn-table-head span:not(:first-child) { text-align:right; }
@@ -3184,7 +3185,6 @@ html body .mj-n { font-size:9.5px; }
 @media (max-width: 359px) {
   html body .mm-mini { gap:6px; }
   html body .mm-mini b { font-size:14px; }
-  html body .mn-root .mn-faixas button { min-width:40px; }
 }
 
 

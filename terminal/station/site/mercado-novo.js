@@ -158,7 +158,9 @@
   try { pref = JSON.parse(localStorage.getItem(PREF) || '{}') || {}; } catch (e) { pref = {}; }
   const salvaPref = () => { try { localStorage.setItem(PREF, JSON.stringify(pref)); } catch (e) { /* sem armazenamento */ } };
   const escolha = (r) => (pref[r.id]?.s && INFO[pref[r.id].s] ? pref[r.id].s : r.linhas[0][0]);
-  const faixa = (r) => (['1d', '5d', '3mo'].includes(pref[r.id]?.f) ? pref[r.id].f : '1d');
+  // 17/12/2026: mais histórico no gráfico (1M, 1A e 5A; o worker já servia essas faixas para a Watchlist)
+  const FAIXAS = [['1d', '1D'], ['5d', '5D'], ['1mo', '1M'], ['3mo', '3M'], ['1y', '1A'], ['5y', '5A']];
+  const faixa = (r) => (FAIXAS.some(([k]) => k === pref[r.id]?.f) ? pref[r.id].f : '1d');
 
   let Q = {}, H3 = {}, lastTs = 0, busy = false, errMsg = '';
   let PERP = null; // rota /perps do worker: QQQ, SPY e EWZ em perpétuos de corretoras cripto
@@ -195,7 +197,7 @@
   async function loadHist(syms, f) {
     // 3 meses: aproveita o histórico do dia que o app.js já guardou (mkt3m), sem pedir de novo ao worker
     if (f === '3mo') { try { if (mkt3m && mkt3m.day === anaToday()) syms.forEach((s) => { const v = mkt3m.data?.[s], k = `3mo|${s}`; if (v && Array.isArray(v.c) && v.c.length > 1 && !G[k]) G[k] = { t: v.t, c: invS(s, v.c), ts: Date.now() }; }); } catch (e) { /* sem o cache do app.js */ } }
-    const falta = syms.filter((s) => { const g = G[`${f}|${s}`]; return !g || Date.now() - g.ts > (f === '1d' ? 120000 : 900000); });
+    const falta = syms.filter((s) => { const g = G[`${f}|${s}`]; return !g || Date.now() - g.ts > (f === '1d' ? 120000 : f === '5d' ? 900000 : 1800000); });
     for (let i = 0; i < falta.length; i += 45) {
       const j = await getJSON(`${PROXY}/history?symbols=${encodeURIComponent(falta.slice(i, i + 45).join(','))}${f === '3mo' ? '' : '&r=' + f}`).catch(() => null);
       Object.entries(j || {}).forEach(([s, v]) => { if (v && Array.isArray(v.c) && v.c.length > 1) G[`${f}|${s}`] = { t: v.t, c: invS(s, v.c), ts: Date.now() }; });
@@ -356,7 +358,7 @@
       </header>
       <div class="mn-chart-top">
         <span class="mn-sel">${esc(INFO[s].n)} <b class="${cls(vf.startsWith('−') ? -1 : vf.startsWith('+') ? 1 : vf === '—' ? null : 0)}">${vf}</b></span>
-        <span class="mn-faixas" role="group" aria-label="Período do gráfico">${[['1d', '1D'], ['5d', '5D'], ['3mo', '3M']].map(([k, t]) => `<button type="button" data-f="${k}" data-r="${r.id}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${t}</button>`).join('')}</span>
+        <span class="mn-faixas" role="group" aria-label="Período do gráfico">${FAIXAS.map(([k, t]) => `<button type="button" data-f="${k}" title="${{ '1d': 'Hoje', '5d': '5 dias', '1mo': '1 mês', '3mo': '3 meses', '1y': '1 ano', '5y': '5 anos' }[k]}" data-r="${r.id}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${t}</button>`).join('')}</span>
       </div>
       <div class="mn-chart" data-r="${r.id}">${grafico(r)}</div>
       ${fr ? `<p class="mn-frase">${esc(fr)}</p>` : ''}
@@ -553,10 +555,10 @@
     if (!g || !tip) return;
     const rc = box.getBoundingClientRect(), k = Math.max(0, Math.min(g.c.length - 1, Math.round(((e.clientX - rc.left) / rc.width) * (g.c.length - 1))));
     const i = INFO[escolha(r)], d = new Date(g.t[k] * 1000);
-    const quandoTxt = faixa(r) === '3mo' ? d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+    const fx = faixa(r), quandoTxt = fx === '5y' ? d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : fx === '1y' ? d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : ['1mo', '3mo'].includes(fx) ? d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
     tip.hidden = false;
     tip.textContent = `${i.pre}${nf(g.c[k], i.d)}${i.juros ? '%' : ''} · ${quandoTxt}`;
-    tip.style.left = `${Math.min(rc.width - 120, Math.max(0, e.clientX - rc.left - 60))}px`;
+    tip.style.left = `${Math.min(rc.width - 150, Math.max(0, e.clientX - rc.left - 75))}px`;
   }
   const escondePontos = () => root.querySelectorAll('.mn-tip').forEach((tip) => tip.setAttribute('hidden', ''));
   root.addEventListener('pointerdown', mostraPonto, { passive: true });
@@ -616,7 +618,7 @@
   .mn-root .mn-svg.up { color:var(--pos); } .mn-root .mn-svg.dn { color:var(--neg); }
   .mn-root .mn-base { stroke:var(--text-3); stroke-width:1; stroke-dasharray:3 4; opacity:.55; vector-effect:non-scaling-stroke; }
   .mn-root .mn-chart-vazio { height:96px; display:grid; place-items:center; font-size:12px; color:var(--text-3); border:1px dashed var(--line); border-radius:10px; }
-  .mn-root .mn-tip { position:absolute; top:-4px; width:120px; text-align:center; font-size:11px; color:var(--text); background:var(--surface-2, var(--surface)); border:1px solid var(--line); border-radius:6px; padding:2px 4px; pointer-events:none; white-space:nowrap; }
+  .mn-root .mn-tip { position:absolute; top:-4px; width:150px; text-align:center; font-size:11px; color:var(--text); background:var(--surface-2, var(--surface)); border:1px solid var(--line); border-radius:6px; padding:2px 4px; pointer-events:none; white-space:nowrap; }
   .mn-root .mn-frase { margin:0; font-size:12.5px; color:var(--text-2); line-height:1.4; border-left:2px solid var(--accent); padding-left:8px; }
   .mn-root .mn-table-head { display:none; }
   .mn-root .mn-rows { display:flex; flex-direction:column; }
