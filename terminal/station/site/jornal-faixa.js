@@ -57,12 +57,26 @@
   // 15/12/2026 (Dante): no computador o Jornal de hoje sai do topo e vai para a coluna da esquerda, embaixo das fontes,
   // em pé (foto em cima, texto embaixo). Ligado para todos em 15/12/2026.
   var LADO = true; // aprovado pelo Dante em 15/12/2026 (para voltar à faixa no topo: false)
+  var DIREITA = (function () { try { var q = new URLSearchParams(location.search).get('jornal'); if (q === 'direita') localStorage.setItem('mm_jornal_dir', '1'); if (q === 'esquerda') localStorage.removeItem('mm_jornal_dir'); return localStorage.getItem('mm_jornal_dir') === '1'; } catch (e) { return false; } })(); // prévia: ?jornal=direita
   var origem = caixa.parentNode, depoisDe = caixa.nextSibling;
   function posicionar() {
     var sb = document.getElementById('source-sidebar'), lay = document.querySelector('#news-panel .news-layout');
     if (!sb || !lay) return;
     var col = lay.querySelector(':scope > .jh-coluna');
     var lado = LADO && window.matchMedia('(min-width: 901px)').matches;
+    // 17/12/2026 (Dante): Jornal de hoje numa coluna à direita das notícias, na mesma altura das fontes (telas largas)
+    var direita = lado && DIREITA && window.matchMedia('(min-width: 1200px)').matches;
+    var dir = lay.querySelector(':scope > .jh-direita');
+    document.documentElement.classList.toggle('jh-direita-on', !!direita);
+    if (direita) {
+      if (!col) { col = document.createElement('div'); col.className = 'jh-coluna'; lay.insertBefore(col, sb); }
+      if (sb.parentNode !== col) col.appendChild(sb);
+      if (!dir) { dir = document.createElement('div'); dir.className = 'jh-direita'; lay.appendChild(dir); }
+      if (caixa.parentNode !== dir) dir.appendChild(caixa);
+      caixa.classList.add('jh-lado');
+      return;
+    }
+    if (dir) { if (caixa.parentNode === dir) (col || origem).appendChild(caixa); dir.remove(); }
     if (lado) {
       if (!col) { col = document.createElement('div'); col.className = 'jh-coluna'; lay.insertBefore(col, sb); }
       if (sb.parentNode !== col) col.appendChild(sb);

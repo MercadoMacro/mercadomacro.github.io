@@ -112,3 +112,9 @@ html.nw7 #news-panel .nc-grid.nw7-mosaico > .nc-card > .nc-footer { margin-top: 
   html.jh-lado-on #news-panel .jh-lado .jh-lf { display: none; }
   html.jh-lado-on #news-panel .jh-lado .jh-it em { font-size: 12px; }
 }
+
+/* 17/12/2026: Jornal de hoje numa terceira coluna, à direita das notícias, começando na altura das fontes (jornal-faixa.js, DIREITA) */
+@media (min-width: 1200px) {
+  html.jh-direita-on body #news-panel .news-layout { grid-template-columns: 224px minmax(0, 1fr) 236px; }
+  html.jh-direita-on #news-panel .jh-direita { position: sticky; top: 20px; align-self: start; min-width: 0; max-height: calc(100vh - 110px); overflow-y: auto; scrollbar-width: thin; }
+}
