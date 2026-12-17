@@ -43,7 +43,8 @@ globalThis.MMAssetHistory = (() => {
     return libraryLoading;
   }
   class Viewer {
-    constructor(fetchHistory){this.fetchHistory=fetchHistory;this.cache=new Map();this.chart=null;this.generation=0;}
+    // cfg.longo (17/12/2026, pedido do Dante): o gráfico ampliado busca 1 ano diário (1M a 1A) e 5 anos semanais (5A); antes só tinha 3 meses
+    constructor(fetchHistory,cfg){this.fetchHistory=fetchHistory;this.longo=!!cfg?.longo;this.cache=new Map();this.chart=null;this.generation=0;}
     destroy(){this.generation++;this.chart?.remove();this.chart=null;}
     async show(box,symbol,name,light,opts){
       // opts.sutil (Mesa 2, 12/11/2026): sem grade, linha verde ou vermelha conforme o período sobe ou cai
@@ -53,13 +54,14 @@ globalThis.MMAssetHistory = (() => {
       try{
         const L=await loadLibrary();
         if(generation!==this.generation)return;
-        let saved=this.cache.get(symbol);
+        const faixaR=this.longo?(opts?.faixa==='5y'?'5y':'1y'):null,chave=symbol+'|'+(faixaR||'');
+        let saved=this.cache.get(chave);
         if(!saved||saved.until<Date.now()){
-          const payload=await this.fetchHistory(symbol),raw=payload?.[symbol];
+          const payload=await this.fetchHistory(symbol,faixaR),raw=payload?.[symbol];
           if(points(raw).length<2)throw Error('Histórico indisponível');
           saved={raw,until:Date.now()+21600000};
           if(this.cache.size>=80)this.cache.delete(this.cache.keys().next().value);
-          this.cache.set(symbol,saved);
+          this.cache.set(chave,saved);
         }
         if(generation!==this.generation)return;
         const all=points(saved.raw),off=Number.isFinite(saved.raw.off)?saved.raw.off:0;
@@ -71,11 +73,11 @@ globalThis.MMAssetHistory = (() => {
           if(agoraS&&dia(agoraS)>dia(ult.t))all.push({t:agoraS,c:at.v});
           else if(agoraS&&dia(agoraS)===dia(ult.t))all[all.length-1]={t:ult.t,c:at.v};
         }
-        box.innerHTML='<div class="wlh"><div class="wlh-tools"><span class="wlh-caption"></span></div><div class="wlh-legend" role="status" aria-live="off"></div><div class="wlh-canvas" role="group"></div><div class="wlh-range" role="group" aria-label="Período do histórico"><button type="button" class="wlc-b" data-days="31">1M</button><button type="button" class="wlc-b" data-days="93">3M</button><button type="button" class="wlc-b" data-reset title="Restaurar zoom">Ajustar</button></div><div class="wlh-note"></div><small class="wlh-credit">TradingView Lightweight Charts™<br>Copyright (с) 2025 TradingView, Inc. <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a></small></div>';
+        box.innerHTML='<div class="wlh"><div class="wlh-tools"><span class="wlh-caption"></span></div><div class="wlh-legend" role="status" aria-live="off"></div><div class="wlh-canvas" role="group"></div><div class="wlh-range" role="group" aria-label="Período do histórico">'+(this.longo?[[31,'1M'],[93,'3M'],[186,'6M'],[366,'1A'],[1830,'5A']]:[[31,'1M'],[93,'3M']]).map(([d,t])=>'<button type="button" class="wlc-b" data-days="'+d+'">'+t+'</button>').join('')+'<button type="button" class="wlc-b" data-reset title="Restaurar zoom">Ajustar</button></div><div class="wlh-note"></div><small class="wlh-credit">TradingView Lightweight Charts™<br>Copyright (с) 2025 TradingView, Inc. <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a></small></div>';
         const host=box.querySelector('.wlh-canvas'),legend=box.querySelector('.wlh-legend');
         host.setAttribute('aria-label','Histórico diário de '+name);
-        box.querySelector('.wlh-caption').textContent='Fechamentos diários · Yahoo Finance';
-        box.querySelector('.wlh-note').textContent='Até '+date(all.at(-1).t,off)+' · Arraste para navegar; use o zoom para aproximar. Dados diários, sem atualização em tempo real.';
+        box.querySelector('.wlh-caption').textContent=(faixaR==='5y'?'Fechamentos semanais':'Fechamentos diários')+' · Yahoo Finance';
+        box.querySelector('.wlh-note').textContent='Até '+date(all.at(-1).t,off)+' · Arraste para navegar; use o zoom para aproximar. Dados '+(faixaR==='5y'?'semanais':'diários')+', sem atualização em tempo real.';
         const text=light?'#46526a':'#a7b1c3',grid=sutil?'rgba(0,0,0,0)':light?'#e5e7eb':'#1c2740',background=sutil?'rgba(0,0,0,0)':light?'#ffffff':'#0e1524';
         // modo sutil (Mesa 2, 13/11/2026, no estilo do gráfico do MSN): escala à esquerda, só linhas horizontais tracejadas,
         // datas em português ("mar. de 2026", "13 de out.", "14:30")
@@ -148,7 +150,10 @@ globalThis.MMAssetHistory = (() => {
           if(sutil){const sobe=subset.at(-1).value>=base,c=sobe?'#22c55e':'#ef4444';line.applyOptions({lineColor:c,topColor:sobe?'rgba(34,197,94,.15)':'rgba(239,68,68,.15)',bottomColor:'rgba(0,0,0,0)'});}
           box.querySelectorAll('[data-days]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.days===days)));
         };
-        box.querySelectorAll('[data-days]').forEach(b=>b.addEventListener('click',()=>{try{render(+b.dataset.days);}catch{box.querySelector('.wlh-note').textContent='Sem dados suficientes para este período.';}}));
+        box.querySelectorAll('[data-days]').forEach(b=>b.addEventListener('click',()=>{const d=+b.dataset.days;
+          // 5A precisa da série semanal de 5 anos; voltar para 1M a 1A troca para a diária de 1 ano
+          if(this.longo&&(d>400)!==(faixaR==='5y')){this.show(box,symbol,name,light,{...opts,faixa:d>400?'5y':'1y',dias:d});return;}
+          try{render(d);}catch{box.querySelector('.wlh-note').textContent='Sem dados suficientes para este período.';}}));
         box.querySelector('[data-reset]').addEventListener('click',()=>this.chart?.timeScale().fitContent());
         render(opts?.dias||93);
       }catch{
