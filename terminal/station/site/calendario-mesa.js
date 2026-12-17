@@ -51,7 +51,7 @@
 
   function botao() {
     const qb = document.querySelector('.qbanner'); if (!qb) return;
-    let b = qb.querySelector('.qb-cal');
+    let b = qb.querySelector('.qb-cal:not(.qb-fx)');
     if (!ligado()) { if (b) b.remove(); return; }
     const cg = qb.querySelector('.qb-cg'), temp = qb.querySelector('.qb-temp');
     if (!b) {
@@ -66,8 +66,76 @@
     if (ref && b.nextElementSibling !== ref) ref.before(b); else if (!ref && !b.parentNode) qb.append(b);
     b.hidden = !document.getElementById('mesa-panel')?.classList.contains('active');
   }
-  setInterval(botao, 1000);
-  setTimeout(botao, 300);
+  /* 17/12/2026 (Dante): botão "Fluxo estrangeiro" ao lado do Calendário. Abre numa janela o mesmo painel de fluxo
+     da aba Macro e Fluxo (o #fluxo-root muda de lugar enquanto a janela está aberta e volta depois). */
+  let fxFundo = null, fxMarca = null, fxFoco = null;
+  function carregarFluxo(el) {
+    if (window.__fluxoRender) { window.__fluxoRender(el); return; }
+    if (document.querySelector('script[src^="fluxo.js"]')) { setTimeout(() => carregarFluxo(el), 300); return; }
+    const sc = document.createElement('script');
+    sc.src = 'fluxo.js?v=6';
+    sc.onload = () => window.__fluxoRender && window.__fluxoRender(el);
+    sc.onerror = () => { el.innerHTML = '<div class="fx-msg">Não foi possível carregar o fluxo agora. Tente de novo em instantes.</div>'; };
+    document.body.appendChild(sc);
+  }
+  function abrirFluxo() {
+    const fx = document.getElementById('fluxo-root');
+    if (!fx || fxFundo || fundo) return;
+    fxFoco = document.activeElement;
+    fxMarca = document.createComment('fluxo'); fx.before(fxMarca);
+    fxFundo = document.createElement('div');
+    fxFundo.className = 'mm-calm-fundo';
+    fxFundo.innerHTML = `<div class="mm-calm mm-fxm" role="dialog" aria-modal="true" aria-labelledby="mm-fxm-t">
+      <div class="mm-calm-h"><i class="fas fa-globe-americas" aria-hidden="true"></i><h2 id="mm-fxm-t">Fluxo estrangeiro na B3</h2>
+        <span class="mm-calm-sp"></span>
+        <button type="button" class="mm-calm-ir">Abrir a aba Macro e Fluxo</button>
+        <button type="button" class="mm-calm-x" aria-label="Fechar"><i class="fas fa-times" aria-hidden="true"></i></button></div>
+      <div class="mm-calm-c"></div></div>`;
+    fxFundo.querySelector('.mm-calm-c').append(fx);
+    document.body.append(fxFundo);
+    document.body.classList.add('mm-calm-aberto');
+    carregarFluxo(fx);
+    // os gráficos se redesenham na largura da janela
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    fxFundo.addEventListener('mousedown', (ev) => { if (ev.target === fxFundo) fecharFluxo(); });
+    fxFundo.querySelector('.mm-calm-x').addEventListener('click', fecharFluxo);
+    fxFundo.querySelector('.mm-calm-ir').addEventListener('click', () => {
+      fecharFluxo();
+      const ir = document.querySelector('[data-tab="analysis-panel"]'); ir && ir.click();
+      setTimeout(() => document.getElementById('ana-sec-fluxo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    });
+    fxFundo.querySelector('.mm-calm-x').focus();
+  }
+  function fecharFluxo() {
+    if (!fxFundo) return;
+    const fx = fxFundo.querySelector('#fluxo-root');
+    if (fx && fxMarca && fxMarca.parentNode) fxMarca.replaceWith(fx);
+    fxFundo.remove(); fxFundo = null; fxMarca = null;
+    document.body.classList.remove('mm-calm-aberto');
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    try { fxFoco && fxFoco.focus && fxFoco.focus(); } catch (e) { /* nada */ }
+  }
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && fxFundo) { ev.stopPropagation(); fecharFluxo(); } }, true);
+  window.MMFluxoMesa = { abrir: abrirFluxo, fechar: fecharFluxo };
+
+  function botaoFluxo() {
+    const qb = document.querySelector('.qbanner'); if (!qb) return;
+    const cal = qb.querySelector('.qb-cal:not(.qb-fx)');
+    let b = qb.querySelector('.qb-fx');
+    if (!document.getElementById('fluxo-root')) { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement('button');
+      b.type = 'button'; b.className = 'qb-cal qb-fx';
+      b.title = 'Fluxo estrangeiro na B3'; b.setAttribute('aria-label', 'Abrir o fluxo estrangeiro na B3');
+      b.innerHTML = '<i class="fas fa-globe-americas" aria-hidden="true"></i><span>Fluxo estrangeiro</span>';
+      b.addEventListener('click', abrirFluxo);
+    }
+    if (cal && cal.nextElementSibling !== b) cal.after(b);
+    b.hidden = !document.getElementById('mesa-panel')?.classList.contains('active');
+  }
+  const ambos = () => { botao(); botaoFluxo(); };
+  setInterval(ambos, 1000);
+  setTimeout(ambos, 300);
 
   const css = document.createElement('style');
   css.textContent = `
@@ -77,6 +145,9 @@
   .qbanner .qb-cal[hidden] { display:none; }
   .qbanner .qb-cal i { font-size:12px; }
   .qbanner .qb-cal + .qb-cg, .qbanner .qb-cal + .qb-temp { margin-left:6px; }
+  .qbanner .qb-cal.qb-fx { margin-left:6px; }
+  .mm-fxm { width:min(1100px, 100%); }
+  .mm-fxm .mm-calm-c { padding:0; }
   .mm-calm-fundo { position:fixed; inset:0; z-index:9000; background:rgba(3,7,15,.55); display:flex; align-items:flex-start; justify-content:center; padding:7vh 16px 16px; }
   .mm-calm { width:min(920px, 100%); max-height:86vh; display:flex; flex-direction:column; background:var(--surface, #0e1524); color:var(--text); border:1px solid var(--line); border-radius:14px; box-shadow:0 24px 60px rgba(0,0,0,.45); overflow:hidden; }
   .mm-calm-h { display:flex; align-items:center; gap:10px; padding:12px 14px 10px 18px; border-bottom:1px solid var(--line); }
