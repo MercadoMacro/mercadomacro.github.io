@@ -242,8 +242,9 @@ async function completar(env, dadosFechamento) {
 
 export async function paginaFechamentoPublico(req, env, ctx, p, dadosFechamento, jurosTesouro, pagina404) {
   const resto = p.slice(BASE.length).replace(/^\/|\/$/g, '');
-  if (resto && !/^\d{4}-\d{2}-\d{2}$/.test(resto)) return pagina404();
+  if (resto && !/^\d{4}-\d{2}(-\d{2})?$/.test(resto)) return pagina404();
   await tabela(env);
+  if (/^\d{4}-\d{2}$/.test(resto)) return paginaMes(env, resto, pagina404);
   const dias = await listaDias(env, 60);
   if (!resto) {
     // índice: o último fechamento completo + a lista dos anteriores
@@ -254,7 +255,9 @@ export async function paginaFechamentoPublico(req, env, ctx, p, dadosFechamento,
       await completarJurosAs(env, jurosTesouro);
       ult = await lerDia(env, dias[0]);
     }
-    const lista = dias.length ? `<h2>Fechamentos anteriores</h2><ul class="dias">${dias.map((d) => `<li><a href="${BASE}/${d}">${ddmmaaaa(d)}</a></li>`).join('')}</ul>` : '';
+    // 18/12/2026 (Search Console): os dias ficam agrupados por mês, cada mês com a sua página de resumo
+    const meses = [...new Set(dias.map((d) => d.slice(0, 7)))];
+    const lista = dias.length ? `<h2>Fechamentos anteriores</h2>${meses.map((m) => `<h3 style="font-size:15px;margin:18px 0 8px"><a href="${BASE}/${m}">${nomeMes(m)}</a></h3><ul class="dias">${dias.filter((d) => d.startsWith(m)).map((d) => `<li><a href="${BASE}/${d}">${ddmmaaaa(d)}</a></li>`).join('')}</ul>`).join('')}` : '';
     const corpo = ult ? `<h2 style="margin-top:8px">Último fechamento: <a href="${BASE}/${dias[0]}">${ddmmaaaa(dias[0])}</a></h2>${corpoDia(ult)}${lista}`
       : '<p class="lead">O primeiro fechamento aparece aqui depois das 18h do próximo pregão.</p>';
     return resposta(pagina({
@@ -300,7 +303,7 @@ export async function paginaFechamentoPublico(req, env, ctx, p, dadosFechamento,
   const pub = new Date(resto + 'T21:00:00Z').toISOString();
   return resposta(pagina({
     titulo, descricao: resumoGoogle(paragrafo(d)), canonico: `${SITE}${BASE}/${resto}`,
-    h1: `Fechamento do mercado em ${ddmmaaaa(resto)}${rt ? `: ${rt}` : ''}`, data: porExtenso(resto), corpo: corpoDia(d) + nav,
+    h1: `Fechamento do mercado em ${ddmmaaaa(resto)}${rt ? `: ${rt}` : ''}`, data: porExtenso(resto), corpo: corpoDia(d) + nav + `<p class="data" style="margin-top:14px"><a href="${BASE}/${resto.slice(0, 7)}">Todos os fechamentos de ${nomeMes(resto.slice(0, 7))}</a></p>`,
     ld: {
       '@context': 'https://schema.org',
       '@graph': [
@@ -327,10 +330,92 @@ export async function paginaFechamentoPublico(req, env, ctx, p, dadosFechamento,
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: 'Início', item: SITE },
             { '@type': 'ListItem', position: 2, name: 'Fechamento do mercado', item: SITE + BASE },
-            { '@type': 'ListItem', position: 3, name: ddmmaaaa(resto), item: `${SITE}${BASE}/${resto}` }
+            { '@type': 'ListItem', position: 3, name: nomeMes(resto.slice(0, 7)), item: `${SITE}${BASE}/${resto.slice(0, 7)}` },
+            { '@type': 'ListItem', position: 4, name: ddmmaaaa(resto), item: `${SITE}${BASE}/${resto}` }
           ]
         }
       ]
     },
+  }));
+}
+
+// ---- 18/12/2026: página do mês (/fechamento-do-mercado/AAAA-MM) ----
+// O Google deixava dezenas de fechamentos diários como "detectada, mas não indexada": a página do mês junta o mês
+// inteiro num conteúdo só (variação do mês, melhor e pior pregão, tabela dia a dia) e liga para cada dia.
+export function nomeMes(m) { return `${MESES[+m.slice(5, 7) - 1]} de ${m.slice(0, 4)}`; }
+const Nome = (m) => nomeMes(m).replace(/^./, (c) => c.toUpperCase());
+
+export function resumoMes(regs) {
+  // regs em ordem crescente de dia; variação do mês = último fechamento ÷ fechamento anterior ao primeiro pregão
+  const serie = (k) => regs.filter((r) => r.cards?.[k]?.v != null);
+  const varMes = (k) => {
+    const s = serie(k); if (!s.length) return null;
+    const ini = s[0].cards[k].a, fim = s[s.length - 1].cards[k].v;
+    return ini ? (fim / ini - 1) * 100 : null;
+  };
+  const ib = serie('ibov');
+  const porCh = ib.filter((r) => r.cards.ibov.ch != null);
+  const melhor = porCh.reduce((a, r) => (!a || r.cards.ibov.ch > a.cards.ibov.ch ? r : a), null);
+  const pior = porCh.reduce((a, r) => (!a || r.cards.ibov.ch < a.cards.ibov.ch ? r : a), null);
+  const maxi = ib.reduce((a, r) => (!a || r.cards.ibov.v > a.cards.ibov.v ? r : a), null);
+  const mini = ib.reduce((a, r) => (!a || r.cards.ibov.v < a.cards.ibov.v ? r : a), null);
+  return {
+    n: regs.length, ini: regs[0]?.dia, fim: regs[regs.length - 1]?.dia,
+    ibov: varMes('ibov'), dolar: varMes('dolar'), sp: varMes('sp'),
+    ibovFim: ib.length ? ib[ib.length - 1].cards.ibov.v : null, dolarFim: serie('dolar').length ? serie('dolar').slice(-1)[0].cards.dolar.v : null,
+    altas: porCh.filter((r) => r.cards.ibov.ch > 0).length, quedas: porCh.filter((r) => r.cards.ibov.ch < 0).length,
+    melhor, pior, maxi, mini,
+  };
+}
+
+export function corpoMes(m, regs, { anterior, proximo } = {}) {
+  const r = resumoMes(regs);
+  const parcial = r.ini && +r.ini.slice(8, 10) > 7; // o registro começou no meio do mês (out/2026)
+  const periodo = parcial ? ` (de ${ddmm(r.ini)} a ${ddmm(r.fim)})` : '';
+  const frases = [];
+  if (r.ibov != null) frases.push(`Em ${nomeMes(m)}${periodo}, o Ibovespa ${r.ibov >= 0 ? 'acumulou alta' : 'acumulou queda'} de ${brn(Math.abs(r.ibov), 2)}% e terminou em ${brn(r.ibovFim, 0)} pontos.`);
+  if (r.dolar != null) frases.push(`O dólar ${r.dolar >= 0 ? 'subiu' : 'caiu'} ${brn(Math.abs(r.dolar), 2)}% no período, para R$ ${brn(r.dolarFim, 4)}.`);
+  if (r.sp != null) frases.push(`Em Nova York, o S&P 500 variou ${pct(r.sp)}.`);
+  if (r.melhor && r.pior && r.melhor !== r.pior) frases.push(`Foram ${r.n} pregões registrados, com ${r.altas} ${r.altas === 1 ? 'alta' : 'altas'} e ${r.quedas} ${r.quedas === 1 ? 'queda' : 'quedas'} do Ibovespa; o melhor dia foi ${ddmm(r.melhor.dia)} (${pct(r.melhor.cards.ibov.ch)}) e o pior, ${ddmm(r.pior.dia)} (${pct(r.pior.cards.ibov.ch)}).`);
+  const card = (n, v, ch) => `<div class="card"><div class="n">${esc(n)}</div><div class="v">${v}</div>${ch === undefined ? '' : `<div class="c ${cls(ch)}">${pct(ch)} no mês</div>`}</div>`;
+  const cards = [
+    r.ibovFim != null ? card('Ibovespa', esc(brn(r.ibovFim, 0) + ' pts'), r.ibov) : '',
+    r.dolarFim != null ? card('Dólar', esc('R$ ' + brn(r.dolarFim, 4)), r.dolar) : '',
+    r.sp != null ? card('S&P 500', esc(brn(regs.filter((x) => x.cards?.sp?.v != null).slice(-1)[0].cards.sp.v, 2)), r.sp) : '',
+    r.maxi ? card('Maior fechamento', esc(brn(r.maxi.cards.ibov.v, 0) + ' pts'), undefined).replace('</div></div>', `</div><div class="n" style="text-transform:none;letter-spacing:0">em ${ddmm(r.maxi.dia)}</div></div>`) : '',
+    r.mini ? card('Menor fechamento', esc(brn(r.mini.cards.ibov.v, 0) + ' pts'), undefined).replace('</div></div>', `</div><div class="n" style="text-transform:none;letter-spacing:0">em ${ddmm(r.mini.dia)}</div></div>`) : '',
+  ].join('');
+  const cel = (c, f) => (c?.v != null ? `${esc(f(c.v))} <span class="${cls(c.ch)}">${pct(c.ch)}</span>` : '—');
+  const linhas = [...regs].reverse().map((x) => `<tr><td><a href="${BASE}/${x.dia}">${ddmm(x.dia)}</a></td><td>${cel(x.cards?.ibov, (v) => brn(v, 0))}</td><td>${cel(x.cards?.dolar, (v) => 'R$ ' + brn(v, 4))}</td><td>${cel(x.cards?.sp, (v) => brn(v, 2))}</td></tr>`).join('');
+  const nav = `<div class="nav"><span>${anterior ? `<a href="${BASE}/${anterior}">← ${Nome(anterior)}</a>` : ''}</span><span>${proximo ? `<a href="${BASE}/${proximo}">${Nome(proximo)} →</a>` : ''}</span></div>`;
+  return { r, frases, html: `<p class="lead">${esc(frases.join(' '))}</p>
+<h2>Resumo do mês</h2><div class="grid">${cards}</div>
+<h2>Fechamento de cada pregão</h2>
+<table class="t"><tr><th>Dia</th><th>Ibovespa</th><th>Dólar</th><th>S&amp;P 500</th></tr>${linhas}</table>
+<p class="data" style="margin-top:8px">Clique no dia para ver o fechamento completo: maiores altas e baixas, juros, investidor estrangeiro e notícias.</p>${nav}` };
+}
+
+async function paginaMes(env, m, pagina404) {
+  const r = await env.DB.prepare('SELECT dia, dados FROM fechamentos WHERE dia >= ? AND dia <= ? ORDER BY dia').bind(m + '-01', m + '-31').all();
+  const regs = (r.results || []).map((x) => ({ dia: x.dia, ...JSON.parse(x.dados) }));
+  if (!regs.length) return pagina404();
+  const ms = (await env.DB.prepare("SELECT DISTINCT substr(dia, 1, 7) m FROM fechamentos ORDER BY m").all()).results.map((x) => x.m);
+  const i = ms.indexOf(m);
+  const { r: res, frases, html } = corpoMes(m, regs, { anterior: ms[i - 1], proximo: ms[i + 1] });
+  const url = `${SITE}${BASE}/${m}`;
+  const titulo = `Ibovespa e dólar em ${nomeMes(m)}${res.ibov != null ? `: bolsa ${res.ibov >= 0 ? 'sobe' : 'cai'} ${brn(Math.abs(res.ibov), 2)}% no mês` : ''} | Mercado Macro`;
+  const atual = m === agoraBRT().toISOString().slice(0, 7);
+  return resposta(pagina({
+    titulo, descricao: resumoGoogle(frases.join(' ') || `Fechamento do mercado em ${nomeMes(m)}.`), canonico: url,
+    h1: `Fechamento do mercado em ${nomeMes(m)}`, data: atual ? `Mês em andamento: atualizado todo dia útil depois das 18h (último pregão: ${ddmmaaaa(res.fim)})` : `${res.n} pregões registrados`,
+    corpo: html,
+    ld: { '@context': 'https://schema.org', '@graph': [
+      { '@type': 'CollectionPage', name: titulo, url, inLanguage: 'pt-BR', description: frases[0] || '', dateModified: new Date(res.fim + 'T21:00:00Z').toISOString(), isPartOf: { '@type': 'WebSite', name: 'Mercado Macro', url: SITE } },
+      { '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Início', item: SITE },
+        { '@type': 'ListItem', position: 2, name: 'Fechamento do mercado', item: SITE + BASE },
+        { '@type': 'ListItem', position: 3, name: nomeMes(m), item: url },
+      ] },
+    ] },
   }));
 }

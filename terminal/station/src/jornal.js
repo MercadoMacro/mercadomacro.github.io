@@ -577,6 +577,7 @@ async function faixaCotacoes(env) {
 const LINKS_INTERNOS = [
   [/\b(d[óo]lar)\b/i, '/indicadores-hoje'],
   [/\b(Ibovespa)\b/, '/fechamento-do-mercado'],
+  [/\b(Selic|CDI)\b/, '/selic-e-cdi-hoje'], // 18/12/2026 (Search Console): a página da Selic estava na 2ª página do Google
   [/\b(renda fixa|Tesouro Direto|CDBs?)\b/i, '/calculadora-renda-fixa'],
   [/\b(balan[çc]a comercial)\b/i, '/balanca-comercial'],
   [/\b(juros compostos)\b/i, '/calculadora-juros-compostos'],
