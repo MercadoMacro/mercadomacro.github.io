@@ -57,8 +57,9 @@
   // 15/12/2026 (Dante): no computador o Jornal de hoje sai do topo e vai para a coluna da esquerda, embaixo das fontes,
   // em pé (foto em cima, texto embaixo). Ligado para todos em 15/12/2026.
   var LADO = true; // aprovado pelo Dante em 15/12/2026 (para voltar à faixa no topo: false)
-  // 17/12/2026: aprovado pelo Dante e ligado para todos (prévia de volta: ?jornal=esquerda guarda a escolha de não usar)
-  var DIREITA = (function () { try { var q = new URLSearchParams(location.search).get('jornal'); if (q === 'esquerda') localStorage.setItem('mm_jornal_dir', '0'); if (q === 'direita') localStorage.removeItem('mm_jornal_dir'); return localStorage.getItem('mm_jornal_dir') !== '0'; } catch (e) { return true; } })();
+  // 17/12/2026: coluna da direita para todos; a volta para a esquerda (?jornal=) saiu. Apaga a escolha guardada.
+  try { localStorage.removeItem('mm_jornal_dir'); } catch (e) { /* nada */ }
+  var DIREITA = true;
   var origem = caixa.parentNode, depoisDe = caixa.nextSibling;
   function posicionar() {
     var sb = document.getElementById('source-sidebar'), lay = document.querySelector('#news-panel .news-layout');
