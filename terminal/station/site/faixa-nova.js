@@ -11,13 +11,14 @@
 (function () {
   'use strict';
   const CHAVE = 'mm_faixa_nova';
-  let ligado = false;
+  // 17/12/2026: aprovada pelo Dante e ligada para todos (?faixa=antiga guarda a escolha de voltar à antiga)
+  let ligado = true;
   try {
     const q = new URLSearchParams(location.search).get('faixa');
-    if (q === 'nova') localStorage.setItem(CHAVE, '1');
-    if (q === 'antiga') localStorage.removeItem(CHAVE);
-    ligado = localStorage.getItem(CHAVE) === '1';
-  } catch (e) { /* sem armazenamento: fica a faixa antiga */ }
+    if (q === 'antiga') localStorage.setItem(CHAVE, '0');
+    if (q === 'nova') localStorage.removeItem(CHAVE);
+    ligado = localStorage.getItem(CHAVE) !== '0';
+  } catch (e) { /* sem armazenamento: faixa nova */ }
   if (!ligado) return;
   document.documentElement.classList.add('fx-nova');
 
