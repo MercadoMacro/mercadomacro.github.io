@@ -47,6 +47,9 @@ export const PAGINAS_HOJE = {
     termo: /selic|copom|juros|cdi/i,
     texto: 'A taxa Selic e o CDI em vigor, a data da próxima reunião do Copom e o que o mercado está discutindo sobre os juros no Brasil.',
     faq: [
+      ['Qual é o CDI hoje?', 'O CDI em vigor aparece no topo desta página, em porcentagem ao ano, com dado do Banco Central. Ele acompanha a Selic: quando o Copom muda a Selic, o CDI muda junto já no dia útil seguinte.'],
+      ['Quanto rende 100% do CDI?', 'A tabela "Quanto rende o CDI", acima, mostra o rendimento por mês e por ano de R$ 1 mil, R$ 10 mil e R$ 100 mil num investimento que paga 100% do CDI, antes e depois do Imposto de Renda.'],
+      ['O CDI rende mais que a poupança?', 'Com a Selic acima de 8,5% ao ano, a poupança paga 0,5% ao mês mais a TR, perto de 6,2% ao ano. Um CDB de 100% do CDI rende bem mais, mesmo depois do Imposto de Renda; a poupança só leva vantagem por ser isenta de IR, o que não compensa a diferença de taxa quando os juros estão altos.'],
       ['Qual a diferença entre Selic e CDI?', 'A Selic é a taxa básica de juros definida pelo Copom, do Banco Central. O CDI é a taxa dos empréstimos de um dia entre bancos e fica quase colada na Selic, normalmente 0,10 ponto abaixo. É a referência da maioria dos investimentos de renda fixa, como CDB, LCI e LCA.'],
       ['Quando o Copom decide a Selic?', 'O Copom se reúne oito vezes por ano, a cada cerca de 45 dias. A decisão sai no fim da tarde do segundo dia de reunião.'],
     ],
@@ -78,6 +81,24 @@ async function cdiAnual() {
   return null;
 }
 
+// 18/12/2026 (Search Console): a página aparecia na 2ª página do Google para "cdi hoje"; mais conteúdo útil sobre o número.
+// Rendimento de 100% do CDI em 1 mês e 1 ano, bruto e líquido (IR de 22,5% até 180 dias e 17,5% de 361 a 720 dias),
+// e a poupança pela regra em vigor (0,5% ao mês sem a TR quando a Selic passa de 8,5%; senão 70% da Selic).
+export function tabelaRendimento(cdi, selic) {
+  if (cdi == null || !isFinite(cdi)) return '';
+  const mes = Math.pow(1 + cdi / 100, 1 / 12) - 1, ano = cdi / 100;
+  const poupAno = selic != null && selic > 8.5 ? Math.pow(1.005, 12) - 1 : selic != null ? Math.pow(1 + (selic * 0.7) / 100, 1) - 1 : null;
+  const r = (v) => 'R$ ' + brn(v, 2);
+  const linhas = [1000, 10000, 100000].map((v) => `<tr><td>${r(v)}</td><td>${r(v * mes)}</td><td>${r(v * mes * (1 - 0.225))}</td><td>${r(v * ano)}</td><td>${r(v * ano * (1 - 0.175))}</td>${poupAno != null ? `<td>${r(v * poupAno)}</td>` : ''}</tr>`).join('');
+  return `<table class="t" style="margin-top:12px"><tr><th>Aplicado</th><th>1 mês (bruto)</th><th>1 mês (líquido)</th><th>1 ano (bruto)</th><th>1 ano (líquido)</th>${poupAno != null ? '<th>Poupança em 1 ano</th>' : ''}</tr>${linhas}</table>
+<p class="data" style="margin-top:8px">Investimento que paga 100% do CDI, com o CDI constante no período. Líquido: Imposto de Renda de 22,5% em 1 mês e de 17,5% em 1 ano; LCI e LCA são isentas. ${poupAno != null ? `Poupança ${selic > 8.5 ? 'pela regra de 0,5% ao mês, sem a TR' : 'a 70% da Selic, sem a TR'}, isenta de IR.` : ''} Não é recomendação de investimento.</p>`;
+}
+export function proximosCopom(hoje) {
+  const prox = COPOM.filter((d) => d >= hoje).slice(0, 4);
+  if (!prox.length) return '';
+  return `<h2>Próximas reuniões do Copom</h2><ul class="nots">${prox.map((d) => `<li>${extenso(d)} <small>decisão no fim da tarde</small></li>`).join('')}</ul>`;
+}
+
 export async function paginaHoje(req, env, p) {
   const cfg = PAGINAS_HOJE[p];
   const fs = await ultimosFechamentos(env, 15);
@@ -107,6 +128,8 @@ export async function paginaHoje(req, env, p) {
   ${ipca ? `<div class="card"><div class="n">${esc(ipca.nome)}</div><div class="v">IPCA + ${brn(ipca.taxa, 2)}%</div></div>` : ''}
 </div>${motivo}
 <h2>Quanto rende o CDI</h2><p>Com o CDI a ${cdi != null ? brn(cdi, 2) : '—'}% ao ano, R$ 10.000 aplicados num investimento que paga 100% do CDI rendem cerca de ${cdi != null ? 'R$ ' + brn(10000 * (Math.pow(1 + cdi / 100, 1 / 12) - 1), 2) : '—'} por mês, antes do imposto. Simule outros valores e prazos na <a href="/calculadora-renda-fixa">calculadora de renda fixa</a>.</p>
+${tabelaRendimento(cdi, selic)}
+${proximosCopom(hoje)}
 ${jornal}`;
     data = selic != null ? `Selic em vigor, segundo o Banco Central${ult ? ` (dado de ${ddmm(ult.dia)})` : ''}` : data;
   } else {
@@ -133,6 +156,7 @@ ${jornal}`;
   const ld = { '@context': 'https://schema.org', '@graph': [
     { '@type': 'WebPage', name: titulo, url, description: descricao, inLanguage: 'pt-BR', dateModified: new Date().toISOString(), isPartOf: { '@type': 'WebSite', name: 'Mercado Macro', url: SITE } },
     { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Mercado Macro', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: cfg.h1, item: url }] },
+    { '@type': 'FAQPage', mainEntity: cfg.faq.map(([q, r]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: r } })) },
   ] };
   return resposta(pagina({ titulo, descricao, canonico: url, h1: cfg.h1, data, corpo, ld, imagem: `${SITE}/jornal-img/og/${cfg.img}.jpg`,
     script: cfg.chave === 'selic' ? '' : '/js/pg/hoje.js?v=1',
