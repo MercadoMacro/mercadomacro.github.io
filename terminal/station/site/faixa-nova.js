@@ -7,19 +7,11 @@
    Congelado, o aviso "Congelado às 14:32 · Descongelar" continua na faixa; editando a mesa, "Concluir" também.
    Nada muda de lugar no HTML (os outros módulos reposicionam os botões a cada segundo): só a ordem do flex e o estilo,
    mais o botão "⋯", que aciona os botões originais (escondidos).
-   Prévia: ?faixa=nova liga, ?faixa=antiga desliga (fica guardado no navegador). */
+   Vale para todos desde 17/12/2026; a faixa antiga e a chave ?faixa= foram removidas. */
 (function () {
   'use strict';
-  const CHAVE = 'mm_faixa_nova';
-  // 17/12/2026: aprovada pelo Dante e ligada para todos (?faixa=antiga guarda a escolha de voltar à antiga)
-  let ligado = true;
-  try {
-    const q = new URLSearchParams(location.search).get('faixa');
-    if (q === 'antiga') localStorage.setItem(CHAVE, '0');
-    if (q === 'nova') localStorage.removeItem(CHAVE);
-    ligado = localStorage.getItem(CHAVE) !== '0';
-  } catch (e) { /* sem armazenamento: faixa nova */ }
-  if (!ligado) return;
+  // 17/12/2026: a faixa antiga saiu de vez (Dante: não acumular versões que não vamos usar); apaga a escolha guardada da prévia
+  try { localStorage.removeItem('mm_faixa_nova'); } catch (e) { /* nada */ }
   document.documentElement.classList.add('fx-nova');
 
   let menu = null;
