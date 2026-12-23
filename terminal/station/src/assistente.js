@@ -287,7 +287,7 @@ export async function apiAdminAssistente(req, env) {
 const RESUMO_MS = 15 * 60000;
 const RESUMO_JANELA = 12 * 3600000;
 const RESUMO_MAX = 140; // manchetes que vão ao Gemini
-const FONTES_POLITICA = new Set(['O Antagonista', 'Poder360', 'G1 Política', 'Agência Brasil']); // grupo que o leitor liga à parte
+export const FONTES_POLITICA = new Set(['O Antagonista', 'Poder360', 'G1 Política', 'Agência Brasil']); // grupo que o leitor liga à parte
 const INSTRUCOES_RESUMO = `Você escreve o resumo das notícias do Mercado Macro, um terminal financeiro brasileiro, para quem acompanha o mercado.
 Você recebe uma lista de manchetes (algumas em inglês, com um trecho quando houver), cada uma com hora (horário de Brasília) e fonte.
 Escreva em português do Brasil, neste formato:

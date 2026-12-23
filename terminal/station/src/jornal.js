@@ -5,13 +5,15 @@
      de outro veículo: junta o que várias fontes disseram, com texto próprio.
    - Toda matéria nasce como rascunho e só vai ao ar com o "Aprovar" do administrador em /admin > Jornal.
      A chave "Jornal ligado" em /admin desliga a geração automática (as já publicadas continuam no ar).
-   - Ritmo (dias úteis, horário de Brasília): 8h15 abertura, 12h30 e 15h30 o assunto do dia, 18h45 fechamento.
+   - Ritmo (dias úteis, horário de Brasília): 8h15 abertura, 12h30 e 15h30 o assunto do dia, 17h política, 18h45 fechamento.
+   - 23/12/2026 (pedido do Dante): matéria de Política (Congresso, governo, Judiciário), escrita com as fontes de política
+     do site (as mesmas do botão "Política" das Notícias), em tom neutro e sem tomar partido. Também nasce rascunho.
    Páginas: /jornal (capa), /jornal/<slug> (matéria), /jornal/rss.xml. Tabela D1: jornal. */
-import { escreverIA, manchetesParaResumo, dadosParaManha } from './assistente.js';
+import { escreverIA, manchetesParaResumo, dadosParaManha, FONTES_POLITICA } from './assistente.js';
 
 const SITE = 'https://mercadomacro.com.br';
-const SECOES = ['Mercados', 'Economia', 'Juros', 'Câmbio', 'Empresas', 'Internacional', 'Cripto', 'Commodities'];
-const TIPOS = { abertura: 'Abertura', tema: 'Assunto do dia', fechamento: 'Fechamento' };
+const SECOES = ['Mercados', 'Economia', 'Juros', 'Câmbio', 'Empresas', 'Internacional', 'Cripto', 'Commodities', 'Política'];
+const TIPOS = { abertura: 'Abertura', tema: 'Assunto do dia', politica: 'Política', fechamento: 'Fechamento' };
 const VENCE_MS = 18 * 3600000; // rascunho não aprovado em 18 horas perde a hora e sai da fila
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const DIAS = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
@@ -64,7 +66,7 @@ Você recebe: o tipo de matéria, números e agenda vindos do próprio terminal 
 Responda SOMENTE com um objeto JSON, sem nada antes ou depois, neste formato:
 {"secao": "Mercados", "titulo": "...", "linha_fina": "...", "pontos": ["...", "...", "..."], "paragrafos": ["...", "..."], "fontes": [3, 7, 12], "impacto": {"bolsa": "alta", "dolar": "queda", "juros": "queda"}}
 Regras:
-- secao: uma destas: Mercados (bolsa e dólar no dia), Economia (atividade, inflação, contas públicas, governo), Juros (Selic, Copom, Tesouro, juros futuros), Câmbio, Empresas (uma empresa ou setor específico), Internacional (EUA, Europa, China e o resto do mundo), Cripto, Commodities (petróleo, minério, agro). Escolha a que mais combina com o assunto, não use Mercados por padrão.
+- secao: uma destas: Mercados (bolsa e dólar no dia), Economia (atividade, inflação, contas públicas, governo), Juros (Selic, Copom, Tesouro, juros futuros), Câmbio, Empresas (uma empresa ou setor específico), Internacional (EUA, Europa, China e o resto do mundo), Cripto, Commodities (petróleo, minério, agro), Política (Congresso, governo federal, Judiciário, eleições; só na matéria do tipo POLÍTICA). Escolha a que mais combina com o assunto, não use Mercados por padrão.
 - titulo: até 90 caracteres, informativo, sem ponto final, sem pergunta, sem exagero nem sensacionalismo. Pode ter número.
 - Comece o título pelo fato que mexeu com o mercado (por exemplo: "Trabuco na Fazenda faz Bolsa disparar e derruba o dólar"). NÃO use prefixo com dois-pontos como "Ibovespa hoje:", "Mercado hoje:" ou "Petrobras:": o tipo da matéria já aparece numa etiqueta acima do título. Cite no título o ativo ou indicador principal com o nome que as pessoas pesquisam (Ibovespa, dólar, Selic, IPCA, Petrobras, Vale).
 - impacto: a direção do dia para bolsa brasileira, dólar e juros, SOMENTE quando os dados ou as manchetes mostram essa direção ("alta" ou "queda"). Deixe de fora a chave sem direção clara; se nenhuma tiver, mande {}.
@@ -75,7 +77,7 @@ Regras:
 - Escreva com suas palavras: não copie frases das manchetes. Quando um fato vier de um veículo, cite o veículo no texto ("segundo a Reuters").
 - fontes: os números (entre colchetes na lista) das manchetes que você usou, de 2 a 8.
 - Não faça recomendação de compra ou venda, não diga se algo "vale a pena" e não preveja preço. Pode dizer o que o mercado acompanha.
-- Deixe de fora política partidária, opinião, fofoca e esporte. Não use emojis, markdown, negrito nem títulos dentro do texto.
+- Deixe de fora opinião, fofoca e esporte. Fora da matéria do tipo POLÍTICA, deixe de fora também política partidária. Na de POLÍTICA, siga as regras próprias que vêm no pedido. Não use emojis, markdown, negrito nem títulos dentro do texto.
 - Escreva em português do Brasil correto, com todos os acentos (dívida pública, política, câmbio, índice) e sem palavras grudadas ("a nota de 10 anos", não "anote").
 - Opinião de executivo, analista ou autoridade vai sempre atribuída a quem disse, no título e no texto ("CEO diz que ações estão subvalorizadas"), nunca como fato do jornal.`;
 
@@ -108,6 +110,19 @@ export function pontosConferidos(pontos, texto) {
   const ps = (Array.isArray(pontos) ? pontos : []).map((p) => String(p || '').replace(/\s+/g, ' ').trim().replace(/^[-•\d.)\s]+/, ''))
     .filter((p) => p.length >= 15 && p.length <= 200 && nums(p).every((n) => base.includes(n)));
   return ps.length === 3 ? ps : null;
+}
+
+// 23/12/2026: manchetes da matéria de Política: as fontes de política do site (fora do resumo e das outras matérias)
+// e, das outras fontes brasileiras, só as que falam de Congresso, governo, Judiciário ou eleições
+export const POLITICA_RE = /(?<!\p{L})(congresso|c[âa]mara dos deputados|senado|senador(es|a|as)?|deputad[oa]s?|stf|supremo|tse|planalto|pal[áa]cio do planalto|governo federal|governo lula|lula|alckmin|ministr[oa]s?|pec|projeto de lei|medida provis[óo]ria|vota[çc][ãa]o|votar[áa]?|reforma|elei[çc](ão|ões)|eleitora(l|is)|partidos?|oposi[çc][ãa]o|base aliada|centr[ãa]o|cpi|impeachment|or[çc]amento|emendas?|arcabou[çc]o fiscal|lei de diretrizes|ldo|loa)(?!\p{L})/iu;
+export function manchetesPolitica(lista, agora = Date.now(), janela = 10 * 3600000, max = 45) {
+  const vistos = new Set();
+  return (Array.isArray(lista) ? lista : [])
+    .filter((n) => n && typeof n.titulo === 'string' && n.titulo.trim() && Number.isFinite(+n.data) && agora - n.data < janela && agora - n.data >= 0)
+    .filter((n) => FONTES_POLITICA.has(n.fonte) || POLITICA_RE.test(n.titulo))
+    .filter((n) => { const k = n.titulo.toLowerCase().replace(/[^a-z0-9à-ú]+/g, ' ').trim(); return !vistos.has(k) && vistos.add(k); })
+    .sort((a, b) => b.data - a.data)
+    .slice(0, max);
 }
 
 // manchetes numeradas (o número volta em "fontes" e vira o link no fim da matéria)
@@ -209,8 +224,8 @@ export async function gerarMateria(env, tipo, { agora = Date.now(), chave = null
   if (chave && (await env.DB.prepare('SELECT 1 FROM jornal WHERE chave = ?').bind(chave).first())) return { erro: 'já gerada', ja: true };
   const lista = await deps.listaNoticias().catch(() => []);
   const janela = tipo === 'abertura' ? 16 : tipo === 'fechamento' ? 10 : 5;
-  const ms = manchetesParaResumo(lista, agora, janela * 3600000, 60);
-  if (ms.length < 6) return { erro: 'poucas manchetes agora' };
+  const ms = tipo === 'politica' ? manchetesPolitica(lista, agora) : manchetesParaResumo(lista, agora, janela * 3600000, 60);
+  if (ms.length < 6) return { erro: tipo === 'politica' ? 'poucas manchetes de política agora' : 'poucas manchetes agora' };
   let dados = '', quadro = null;
   if (tipo === 'abertura' || tipo === 'tema') {
     // 23/11/2026: o assunto do dia também recebe os números de agora (e guarda o quadro com a matéria)
@@ -238,6 +253,13 @@ export async function gerarMateria(env, tipo, { agora = Date.now(), chave = null
         + 'Na agenda, cite só os eventos da lista "Agenda de hoje" dos dados, com o horário dela; não acrescente indicadores que não estejam lá.',
       tema: 'ASSUNTO DO DIA. Escolha o assunto mais importante para o mercado brasileiro nas manchetes abaixo, de preferência um que apareça em várias fontes, e explique o que aconteceu, por que importa e o que vem pela frente. '
         + 'O assunto NÃO pode ser a mesma empresa ou o mesmo evento de uma matéria da lista "Já publicamos hoje". Se todos os assuntos fortes já foram publicados, responda só {"repetido": true}.',
+      politica: 'POLÍTICA. Escolha o assunto mais importante da política brasileira nas manchetes abaixo (Congresso, governo federal, Judiciário, eleições), de preferência um que apareça em várias fontes, '
+        + 'e explique o que aconteceu, quem disse o quê e os próximos passos (votação, prazo, julgamento, sanção). Quando as manchetes mostrarem, diga o que o assunto muda para as contas públicas, os impostos ou a economia; se não mostrarem, não invente essa ligação. '
+        + 'Regras desta matéria: secao "Política". Tom neutro e informativo, sem tomar partido de governo, oposição, partido ou político. Não use adjetivos de juízo (polêmico, desastroso, acertado, vergonhoso, histórico) nem palavras que tomem lado. '
+        + 'Toda declaração, crítica ou defesa vai atribuída a quem disse ("segundo o ministro", "a oposição afirma"); quando as manchetes trouxerem lados diferentes, mostre os dois com espaço parecido. '
+        + 'Não diga quem tem razão, quem vai ganhar uma votação ou uma eleição, nem o que deveria ser feito. Pesquisa eleitoral só com os números como vieram e o nome do instituto, sem comentar quem sobe ou desce além disso. '
+        + 'Não fale de efeito no preço de ações, dólar ou juros e mande "impacto": {}. O título começa pelo fato político principal, sem opinião. '
+        + 'O assunto NÃO pode ser o mesmo de uma matéria da lista "Já publicamos hoje". Se todos os assuntos fortes já foram publicados, responda só {"repetido": true}.',
       fechamento: 'FECHAMENTO. Como fechou o pregão: Ibovespa, dólar, juros, bolsas de Nova York, commodities, maiores altas e baixas e o que explicou o dia segundo as manchetes.',
     }[tipo]}`,
     `Data: ${dataLonga(agora)}.`,
@@ -254,13 +276,14 @@ export async function gerarMateria(env, tipo, { agora = Date.now(), chave = null
   if (!m) return { erro: 'a IA respondeu fora do formato' };
   // 01/12/2026 (Dante: duas matérias da Vale no mesmo dia): assunto do dia repetido não vira rascunho; vira aviso
   // sugerindo atualizar a matéria já publicada, com as manchetes novas
-  if (tipo === 'tema') {
+  if (tipo === 'politica') { m.secao = 'Política'; m.impacto = null; }
+  if (tipo === 'tema' || tipo === 'politica') {
     const igual = m.repetido ? null : await materiaDoMesmoAssunto(env, m, agora);
     if (m.repetido || igual) {
-      if (igual && avisar && deps.avisar) await deps.avisar(env, 'Jornal: novidades sobre um assunto já publicado', `O Assunto do dia saiu sobre o mesmo tema de "${igual.titulo}" e não virou rascunho.\n\nManchetes novas:\n${m.fontes.map((f) => `- ${f.f}: ${f.t}`).join('\n')}\n\nSe quiser, acrescente na matéria em ${SITE}/admin#jornal (Editar).`).catch(() => {});
+      if (igual && avisar && deps.avisar) await deps.avisar(env, 'Jornal: novidades sobre um assunto já publicado', `${tipo === 'politica' ? 'A matéria de Política' : 'O Assunto do dia'} saiu sobre o mesmo tema de "${igual.titulo}" e não virou rascunho.\n\nManchetes novas:\n${m.fontes.map((f) => `- ${f.f}: ${f.t}`).join('\n')}\n\nSe quiser, acrescente na matéria em ${SITE}/admin#jornal (Editar).`).catch(() => {});
       // marca a rodada como feita (status 'repetida', fora do site e do admin) para não tentar de novo nem avisar duas vezes
-      if (chave) await env.DB.prepare("INSERT OR IGNORE INTO jornal (slug, chave, tipo, secao, titulo, linha_fina, corpo, fontes, status, criado) VALUES (?, ?, 'tema', ?, ?, '', '[]', ?, 'repetida', ?)")
-        .bind(chave + '-repetida', chave, m.secao || 'Mercados', m.titulo || 'sem assunto novo', JSON.stringify(m.fontes || []), agora).run().catch(() => {});
+      if (chave) await env.DB.prepare("INSERT OR IGNORE INTO jornal (slug, chave, tipo, secao, titulo, linha_fina, corpo, fontes, status, criado) VALUES (?, ?, ?, ?, ?, '', '[]', ?, 'repetida', ?)")
+        .bind(chave + '-repetida', chave, tipo, m.secao || 'Mercados', m.titulo || 'sem assunto novo', JSON.stringify(m.fontes || []), agora).run().catch(() => {});
       return { erro: igual ? `mesmo assunto de "${igual.titulo}" (sugerida atualização)` : 'sem assunto novo hoje' };
     }
   }
@@ -296,7 +319,7 @@ export function mesmoAssunto(a, b) {
   return ea.some((e) => eb.includes(e));
 }
 async function materiaDoMesmoAssunto(env, m, agora) {
-  const rs = (await env.DB.prepare("SELECT titulo, fontes FROM jornal WHERE criado >= ? AND status IN ('rascunho', 'publicada') AND tipo = 'tema'").bind(agora - 14 * 3600000).all()).results;
+  const rs = (await env.DB.prepare("SELECT titulo, fontes FROM jornal WHERE criado >= ? AND status IN ('rascunho', 'publicada') AND tipo IN ('tema', 'politica')").bind(agora - 14 * 3600000).all()).results;
   for (const r of rs) { let f = []; try { f = JSON.parse(r.fontes || '[]'); } catch (e) {} if (mesmoAssunto(m, { titulo: r.titulo, fontes: f })) return r; }
   return null;
 }
@@ -308,6 +331,7 @@ export function slotDoJornal(quando, diaUtil) {
   if (h === 11 && m === 15) return 'abertura';
   if (h === 15 && m === 30) return 'tema';
   if (h === 18 && m === 30) return 'tema';
+  if (h === 20 && m === 0) return 'politica'; // 23/12/2026: 17h em Brasília
   if (h === 21 && m === 45) return 'fechamento';
   return null;
 }
@@ -347,7 +371,7 @@ const linha = (r) => ({ id: r.id, slug: r.slug, tipo: r.tipo, tipoNome: TIPOS[r.
   corpo: JSON.parse(r.corpo || '[]'), fontes: JSON.parse(r.fontes || '[]'), status: r.status, criado: r.criado, publicado: r.publicado, atualizado: r.atualizado || null, impacto: (() => { try { return r.impacto ? JSON.parse(r.impacto) : null; } catch (e) { return null; } })(), dados: (() => { try { return r.dados ? JSON.parse(r.dados) : null; } catch (e) { return null; } })(), foto: r.foto || null, foto_credito: r.foto_credito || null, pontos: (() => { try { const x = r.pontos ? JSON.parse(r.pontos) : null; return Array.isArray(x) && x.length ? x : null; } catch (e) { return null; } })(), graficos: (() => { try { const g = r.graficos ? JSON.parse(r.graficos) : []; return Array.isArray(g) ? g : []; } catch (e) { return []; } })() });
 async function limparCache(slug) {
   if (typeof caches === 'undefined') return;
-  const ps = ['/jornal', ...['Mercados', 'Economia', 'Juros', 'Empresas', 'Internacional', 'Commodities'].map((f) => '/jornal?secao=' + encodeURIComponent(f)), '/jornal/rss.xml', '/jornal/hoje.json', '/jornal/sitemap-news.xml', '/sitemap.xml', '/dolar-hoje', '/ibovespa-hoje', '/selic-e-cdi-hoje', ...(slug ? ['/jornal/' + slug] : [])];
+  const ps = ['/jornal', ...['Mercados', 'Economia', 'Juros', 'Empresas', 'Internacional', 'Commodities', 'Política'].map((f) => '/jornal?secao=' + encodeURIComponent(f)), '/jornal/rss.xml', '/jornal/hoje.json', '/jornal/sitemap-news.xml', '/sitemap.xml', '/dolar-hoje', '/ibovespa-hoje', '/selic-e-cdi-hoje', ...(slug ? ['/jornal/' + slug] : [])];
   await Promise.all(ps.map((p) => caches.default.delete(new Request(SITE + p)).catch(() => false)));
 }
 // 25/11/2026 (Dante): leituras do Jornal por matéria e por origem (Google, Terminal, Telegram...), somadas por dia.
@@ -628,6 +652,7 @@ const CONVITES = {
   Mercados: 'Ibovespa, dólar e bolsas do mundo ao vivo', Câmbio: 'Dólar, euro e moedas emergentes ao vivo', Juros: 'Curva de juros, Selic e Focus atualizados',
   Economia: 'Agenda econômica, Focus e indicadores atualizados', Internacional: 'Bolsas do mundo, Treasuries e notícias traduzidas na hora',
   Cripto: 'Bitcoin e as principais criptomoedas ao vivo', Commodities: 'Petróleo, minério, ouro e grãos ao vivo', Empresas: 'Cotações e notícias das empresas na hora',
+  Política: 'Notícias de Brasília e do mercado na hora',
 };
 export function conviteMeio(secao) {
   const t = CONVITES[secao] || CONVITES.Mercados;
@@ -685,7 +710,7 @@ const IMG_ASSUNTO = [
   [/d[óo]lar|c[âa]mbio|\breal\b/i, 'cambio'],
   [/fus[ãa]o|aquisi[çc][ãa]o|balan[çc]o|lucro|resultado|\bceo\b|empresa/i, 'reuniao'],
   [/eua|trump|tarifa|wall street|nova york|\bny\b|s&p|nasdaq|europa/i, 'wallstreet']];
-const IMG_SECAO = { Mercados: 'bolsa', Economia: 'brasilia', Juros: 'brasilia', 'Câmbio': 'cambio', Empresas: 'reuniao', Internacional: 'wallstreet', Cripto: 'cripto', Commodities: 'petroleo2' };
+const IMG_SECAO = { Mercados: 'bolsa', Economia: 'brasilia', Juros: 'brasilia', 'Câmbio': 'cambio', Empresas: 'reuniao', Internacional: 'wallstreet', Cripto: 'cripto', Commodities: 'petroleo2', Política: 'brasilia' };
 /* 06/12/2026 (auditoria): na página a imagem do topo vem em WebP de 800px (cerca de 60% mais leve);
    a JPG de 1200px fica para telas de alta densidade e para a prévia do WhatsApp e das redes (og:image). */
 export function imgTopo(imagem, alta = true) {
@@ -761,7 +786,7 @@ function blocoTermometro(t, dia) {
 <ul>${t.vet.map((x) => `<li><span>${esc(x.nome)}</span><b class="${x.bom ? 'up' : x.ruim ? 'dn' : ''}">${esc(x.estado)}</b></li>`).join('')}</ul>
 <a href="/?origem=jornal-termometro">Ver ao vivo no terminal →</a></div>`;
 }
-const FILTROS = ['Mercados', 'Economia', 'Juros', 'Empresas', 'Internacional', 'Commodities'];
+const FILTROS = ['Mercados', 'Economia', 'Juros', 'Empresas', 'Internacional', 'Commodities', 'Política'];
 function cartao(m) {
   return `<article><p class="kick">${esc(etiqueta(m))}</p><h3><a href="/jornal/${m.slug}">${esc(tituloLimpo(m.titulo))}</a></h3><p>${esc(m.linha_fina)}</p>${seloImpacto(m)}<span class="hora">${esc(dataCurta(m.publicado))} · ${minutosLeitura(m)} min de leitura</span></article>`;
 }
@@ -777,7 +802,7 @@ export function paginaMateria(m, previa = false, outras = []) {
     author: { '@type': 'Organization', name: 'Redação Mercado Macro', url: `${SITE}/jornal/sobre` },
     publisher: { '@type': 'NewsMediaOrganization', name: 'Mercado Macro', url: SITE, publishingPrinciples: `${SITE}/jornal/sobre`, logo: { '@type': 'ImageObject', url: `${SITE}/logo-mercado-macro.png` } } };
   const corpo = `<article class="mat">${previa ? '<div class="previa">Prévia: esta matéria ainda não foi publicada.</div>' : ''}
-<p class="kick">${esc(etiqueta(m))}${m.tipo === 'tema' ? '' : ` · ${esc(m.secao)}`}</p><h1>${esc(tituloLimpo(m.titulo))}</h1><p class="lf">${esc(m.linha_fina)}</p>${seloImpacto(m)}${m.pontos ? `<div class="pontos sans"><p class="pk">Em 3 pontos</p><ol>${m.pontos.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>` : ''}${m.dados && m.dados.abertura ? panoramaHtml(m.dados) : ''}
+<p class="kick">${esc(etiqueta(m))}${m.tipo === 'tema' || m.tipo === 'politica' ? '' : ` · ${esc(m.secao)}`}</p><h1>${esc(tituloLimpo(m.titulo))}</h1><p class="lf">${esc(m.linha_fina)}</p>${seloImpacto(m)}${m.pontos ? `<div class="pontos sans"><p class="pk">Em 3 pontos</p><ol>${m.pontos.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>` : ''}${m.dados && m.dados.abertura ? panoramaHtml(m.dados) : ''}
 ${imgTopo(imagem)}${m.foto && m.foto_credito ? `<p class="credito sans">Foto: ${esc(m.foto_credito)}</p>` : ''}
 <p class="assin">Por <b>Redação Mercado Macro</b> · ${esc(dataCurta(quando))}${mudou ? ` · atualizado ${esc(dataCurta(mudou))}` : ''} · ${minutosLeitura(m)} min de leitura<br>Texto produzido com apoio de inteligência artificial a partir dos dados do terminal e de notícias de vários veículos, e revisado antes de publicar. <a href="/jornal/sobre">Como fazemos</a></p>
 <div class="corpo">${corpoComLinks(comConvite(m.corpo), m.graficos, m.secao)}</div>
@@ -874,7 +899,7 @@ export async function paginaJornal(req, env, p, agendaFn = null, pregaoFn = null
       let pregaoGraf = '';
       if (nova && pregaoFn && (l.tipo === 'abertura' || l.tipo === 'fechamento')) { try { pregaoGraf = graficoPregao(await pregaoFn()); } catch (e) { pregaoGraf = ''; } }
       const grade = ms.filter((m) => !usados.has(m.slug)).slice(0, 24);
-      const editorias = nova ? `<nav class="editorias sans" aria-label="Editorias"><a href="/jornal" class="on">Capa</a><a href="/jornal?secao=Mercados">Mercados</a><a href="/jornal?secao=Empresas">Empresas</a><a href="/jornal?secao=Internacional">Internacional</a><a href="/jornal?secao=Juros">Juros</a><a href="/jornal?secao=Commodities">Commodities</a></nav>` : '';
+      const editorias = nova ? `<nav class="editorias sans" aria-label="Editorias"><a href="/jornal" class="on">Capa</a><a href="/jornal?secao=Mercados">Mercados</a><a href="/jornal?secao=Empresas">Empresas</a><a href="/jornal?secao=Internacional">Internacional</a><a href="/jornal?secao=Juros">Juros</a><a href="/jornal?secao=Commodities">Commodities</a><a href="/jornal?secao=Pol%C3%ADtica">Política</a></nav>` : '';
       corpo = `${editorias}<section class="capa${nova ? ' nova' : ''}"><div class="lead">${nova ? capaNova(l, sec, pregaoGraf) : `<a href="/jornal/${l.slug}" tabindex="-1" aria-hidden="true">${imgTopo(imagemMateria(l))}</a><p class="kick">${esc(etiqueta(l))}</p><h2><a href="/jornal/${l.slug}">${esc(tituloLimpo(l.titulo))}</a></h2><p class="lf">${esc(l.linha_fina)}</p>${seloImpacto(l)}<p>${esc(l.corpo[0] || '')}</p><a class="ler" href="/jornal/${l.slug}">Ler matéria completa <span aria-hidden="true">→</span></a><span class="hora">Por Redação Mercado Macro · ${esc(dataCurta(l.publicado))} · ${minutosLeitura(l)} min de leitura</span>`}</div>
 <aside class="lado">${fech ? blocoTermometro(termometro(fech.d, ant), fech.dia) : ''}
 ${pregao.length ? `<h3>Pregão de ${diaL.slice(8, 10)}/${diaL.slice(5, 7)}</h3><ul class="pregao">${pregao.map((m) => `<li><span class="tag">${esc(TIPOS[m.tipo] || m.tipo)}</span><a href="/jornal/${m.slug}">${esc(tituloLimpo(m.titulo))}</a><span class="hora">${esc(horaCapa(m.publicado))}</span></li>`).join('')}</ul>` : ''}
