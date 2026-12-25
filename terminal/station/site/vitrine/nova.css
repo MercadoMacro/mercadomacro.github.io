@@ -600,3 +600,33 @@ html.vt2 .m-c { border-color: var(--fio); }
 .vt-pl-itens li::before { content: ''; position: absolute; left: 3px; top: 5px; width: 10px; height: 5px; border-left: 2px solid var(--ouro); border-bottom: 2px solid var(--ouro); transform: rotate(-45deg); }
 .vt-pl-itens li.t { padding-left: 0; color: var(--tx); font-weight: 600; }
 .vt-pl-itens li.t::before { display: none; }
+
+/* 25/12/2026: layout novo dos planos (prévia com ?planos=novo, classe pl2 no <html>).
+   Preço, preço por dia e botão no topo de cada cartão; a lista vem depois. O Completo leva o dourado. */
+.vt-pl-dia, .vt-pl-bt, .vt-pl-selo { display: none; }
+html.pl2 #planos .nv-planos { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 920px; margin-left: auto; margin-right: auto; gap: 18px; align-items: stretch; }
+html.pl2 #planos .nv-cab { text-align: center; max-width: 720px; margin-left: auto; margin-right: auto; }
+html.pl2 #planos .vt-pl { position: relative; padding: 30px 28px 28px; gap: 0; border-radius: 20px; }
+html.pl2 #planos .vt-pl > b { order: 1; font-size: 15px; color: var(--tx); letter-spacing: .01em; }
+html.pl2 #planos .vt-pl > em { order: 2; margin: 4px 0 0; color: var(--tx-3); font-weight: 500; font-size: 13.5px; }
+html.pl2 #planos .vt-pl > strong { order: 3; margin-top: 22px; font-size: 44px; line-height: 1; letter-spacing: -.03em; }
+html.pl2 #planos .vt-pl > strong::after { content: ' /mês'; font: 500 15px Inter, system-ui, sans-serif; letter-spacing: 0; color: var(--tx-3); }
+html.pl2 #planos .vt-pl > .vt-pl-dia { order: 4; display: block; margin-top: 10px; font-size: 13px; color: var(--tx-2); }
+html.pl2 #planos .vt-pl > span:not([class]) { order: 5; margin-top: 2px; font-size: 12.5px; color: var(--tx-3); }
+html.pl2 #planos .vt-pl > small { display: none; }
+html.pl2 #planos .vt-pl > .vt-pl-bt { order: 6; display: block; width: 100%; margin-top: 22px; min-height: 48px; padding: 12px 18px; font: 600 15px Inter, system-ui, sans-serif; border-radius: 12px; cursor: pointer; color: var(--tx); background: transparent; border: 1px solid var(--fio-2); transition: background .15s, border-color .15s; }
+html.pl2 #planos .vt-pl > .vt-pl-bt:hover { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.3); }
+html.pl2 #planos .vt-pl > .vt-pl-bt:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
+html.pl2 #planos .vt-pl > .vt-pl-itens { order: 7; margin-top: 24px; padding-top: 22px; gap: 11px; font-size: 14px; }
+html.pl2 #planos .vt-pl.destaque { border-color: rgba(240,185,11,.55); box-shadow: 0 0 0 1px rgba(240,185,11,.25) inset, 0 30px 80px -40px rgba(240,185,11,.55); background: linear-gradient(180deg, rgba(240,185,11,.09), rgba(240,185,11,0) 46%), var(--sup); }
+html.pl2 #planos .vt-pl.destaque > .vt-pl-bt { background: var(--ouro); border-color: var(--ouro); color: #141006; box-shadow: 0 12px 30px -14px rgba(240,185,11,.8); }
+html.pl2 #planos .vt-pl.destaque > .vt-pl-bt:hover { filter: brightness(1.06); }
+html.pl2 #planos .vt-pl > .vt-pl-selo { display: inline-block; position: absolute; top: 26px; right: 24px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #141006; background: var(--ouro); }
+html.pl2 #planos .nv-garantias { justify-content: center; }
+html.pl2 #planos .nv-cta .nv-bt { display: none; }
+@media (max-width: 760px) {
+  html.pl2 #planos .nv-planos { grid-template-columns: 1fr; }
+  html.pl2 #planos .vt-pl.destaque { order: -1; } /* no celular o Completo vem primeiro */
+  html.pl2 #planos .vt-pl { padding: 24px 20px 22px; }
+  html.pl2 #planos .vt-pl > strong { font-size: 38px; }
+}
