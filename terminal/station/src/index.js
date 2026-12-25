@@ -2806,7 +2806,7 @@ async function serieCincoDias(req, ctx) {
 
 // curva prefixada do Tesouro para a vitrine (30/11/2026): só o último dia e o de um mês antes, em vez do arquivo inteiro (400 KB)
 async function curvaResumo(ctx) {
-  const chave = new Request('https://cache.local/curva-resumo-v3');
+  const chave = new Request('https://cache.local/curva-resumo-v4');
   const hit = await caches.default.match(chave);
   if (hit) return hit;
   try {
@@ -2815,8 +2815,11 @@ async function curvaResumo(ctx) {
     const d = (await r.json()).dias || {}, ks = Object.keys(d).sort();
     if (!ks.length) throw new Error('vazio');
     const pre = (k) => (d[k] || []).filter((x) => /Prefixado/.test(x[0])).map((x) => [Number(String(x[2]).slice(-4)), x[1]]).sort((a, b) => a[0] - b[0]).filter((x, i, l) => !i || x[0] !== l[i - 1][0]);
-    const hoje = ks[ks.length - 1], alvo = new Date(Date.parse(hoje) - 30 * 864e5).toISOString().slice(0, 10);
-    const mes = ks.filter((k) => k <= alvo).pop();
+    // 25/12/2026: dia com a curva incompleta (24/12, véspera de Natal, o Tesouro mostrou só 3 prefixados) fica de fora:
+    // vale o último dia com pelo menos 5 vencimentos
+    const cheios = ks.filter((k) => pre(k).length >= 5);
+    const hoje = cheios[cheios.length - 1] || ks[ks.length - 1], alvo = new Date(Date.parse(hoje) - 30 * 864e5).toISOString().slice(0, 10);
+    const mes = cheios.filter((k) => k <= alvo).pop() || ks.filter((k) => k <= alvo).pop();
     const br = (k) => k ? k.slice(8, 10) + '/' + k.slice(5, 7) : null;
     const out = new Response(JSON.stringify({ hoje: pre(hoje), mes: mes ? pre(mes) : [], dataHoje: br(hoje), dataMes: br(mes) }), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=1800' } });
     ctx.waitUntil(caches.default.put(chave, out.clone()));

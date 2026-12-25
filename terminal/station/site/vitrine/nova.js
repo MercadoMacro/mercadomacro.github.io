@@ -506,7 +506,15 @@
     var ult = j.hoje[j.hoje.length - 1];
     $('curva').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-label="Curva prefixada do Tesouro Direto">' + (j.mes && j.mes.length > 1 ? l(j.mes, '#7f8ba3', 1.4) : '') + l(j.hoje, '#f0b90b', 2.2)
       + j.hoje.map(function (p) { return '<text x="' + X(p[0]).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle">' + p[0] + '</text>'; }).join('') + '</svg>';
-    $('curva-f').innerHTML = '<span style="color:var(--ouro)">●</span> ' + esc(j.dataHoje || 'hoje') + (j.mes && j.mes.length ? ' · <span style="color:#7f8ba3">●</span> ' + esc(j.dataMes || 'um mês antes') : '') + '. Prefixado ' + ult[0] + ' a ' + num(ult[1], 2) + '% ao ano. Tesouro Direto.';
+    // 25/12/2026: tabela com as taxas de cada vencimento (hoje, um mês antes e a variação), embaixo do gráfico
+    var antes = {}; (j.mes || []).forEach(function (p) { antes[p[0]] = p[1]; });
+    var anos = j.hoje.map(function (p) { return p[0]; }), pega = anos.length <= 5 ? anos : [anos[0], anos[1], anos[Math.floor(anos.length / 2)], anos[anos.length - 2], anos[anos.length - 1]];
+    var linhas = j.hoje.filter(function (p) { return pega.indexOf(p[0]) >= 0; }).map(function (p) {
+      var a = antes[p[0]], d = a != null ? p[1] - a : null;
+      return '<tr><th scope="row">' + p[0] + '</th><td>' + num(p[1], 2) + '%</td><td>' + (a != null ? num(a, 2) + '%' : '—') + '</td><td class="' + (d == null ? '' : d > 0 ? 'neg' : d < 0 ? 'pos' : '') + '">' + (d == null ? '—' : (d > 0 ? '+' : d < 0 ? '−' : '') + num(Math.abs(d), 2)) + '</td></tr>';
+    }).join('');
+    $('curva-t').innerHTML = '<table><thead><tr><th scope="col">Vencimento</th><th scope="col">' + esc(j.dataHoje || 'Hoje') + '</th><th scope="col">' + esc(j.dataMes || 'Há 1 mês') + '</th><th scope="col">Var. (p.p.)</th></tr></thead><tbody>' + linhas + '</tbody></table>';
+    $('curva-f').innerHTML = '<span style="color:var(--ouro)">●</span> ' + esc(j.dataHoje || 'hoje') + (j.mes && j.mes.length ? ' · <span style="color:#7f8ba3">●</span> ' + esc(j.dataMes || 'um mês antes') : '') + '. Taxas do Tesouro Prefixado, em % ao ano. Tesouro Direto.';
   }).catch(function () { $('curva').innerHTML = '<p class="nv-b-p">Curva prefixada e IPCA+ do Tesouro Direto, com comparação de datas.</p>'; });
 
   // fotos dos blocos e do celular: só baixam quando chegam perto da tela
