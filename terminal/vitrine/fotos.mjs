@@ -50,8 +50,10 @@ const ERRO_DADOS = /Não foi possível atualizar|HTTP 4\d\d|HTTP 5\d\d|Gráfico 
 
 const prep = () => {
   try {
+    // 25/12/2026 (Dante): fotos no tema Terminal e com o menu lateral recolhido
     localStorage.setItem('trader_theme', 'dark');
-    localStorage.setItem('trader_prefs_v1', JSON.stringify({ mode: 'manual', frases: 'off' }));
+    localStorage.setItem('trader_prefs_v1', JSON.stringify({ mode: 'terminal', frases: 'off' }));
+    localStorage.setItem('trader_side_collapsed', '1');
   } catch (e) { /* nada */ }
 };
 
