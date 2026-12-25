@@ -86,9 +86,13 @@
     if (avv && /^\/assinar/.test(vv)) { avv.className = 'vt-msg'; avv.textContent = 'Entre na sua conta para ver os planos.'; }
   }
   if (location.hash === '#cadastrar' || location.hash === '#entrar') abrir(location.hash === '#cadastrar');
+  // 25/12/2026: o botão de cada plano (Assinar o Básico / o Completo) leva a escolha até a página de assinatura
+  var planoEscolhido = '';
   document.querySelectorAll('[data-ir]').forEach(function (b) {
-    b.addEventListener('click', function () { abrir(b.dataset.ir === 'cadastrar', b); });
+    b.addEventListener('click', function () { if (b.dataset.plano) planoEscolhido = b.dataset.plano; abrir(b.dataset.ir === 'cadastrar', b); });
   });
+  // prévia do layout novo dos planos: ?planos=novo liga, ?planos=antigo desliga
+  try { var qpl = new URLSearchParams(location.search).get('planos'); if (qpl === 'novo') localStorage.setItem('mm_pl2', '1'); if (qpl === 'antigo') localStorage.removeItem('mm_pl2'); if (localStorage.getItem('mm_pl2') === '1') document.documentElement.classList.add('pl2'); } catch (e) { /* nada */ }
   document.querySelectorAll('[data-fechar]').forEach(function (b) { b.addEventListener('click', fechar); });
   document.addEventListener('keydown', function (e) {
     if ($('modal').hidden) return;
@@ -162,6 +166,7 @@
     try { if (window.mmAdsCadastro) window.mmAdsCadastro(); } catch (e) { /* medição do anúncio é opcional */ } });
   // depois do cadastro: entra e cai direto na escolha do plano (/assinar)
   $('pronto-entrar').onclick = function () {
+    if (planoEscolhido && volta === '/assinar') volta = '/assinar?plano=' + encodeURIComponent(planoEscolhido);
     try { history.replaceState(null, '', location.pathname + '?volta=' + encodeURIComponent(volta)); } catch (e) { /* segue sem trocar o endereço */ }
     $('pronto').hidden = true; $('forms').hidden = false; aba(false, false);
     if (emailCad) $('e-email').value = emailCad;
