@@ -13,20 +13,20 @@ export function ligarAssinatura(u) {
 }
 
 export const PLANOS = {
-  // desde 29/10/2026 quem nunca assinou pode começar com 48 horas grátis (sem Pix); a degustação continua para quem nunca pagou
-  gratis: { nome: 'Grátis', periodo: '48 horas', horas: 48, valor: 0, unico: true, gratis: true },
-  degustacao: { nome: 'Degustação', periodo: '7 dias', dias: 7, valor: 499, unico: true },
-  // 03/11/2026: Pix baixou (1 mês 29,90 -> 24,90; 6 meses 149,90 -> 124,90); cartão igual, chamado de preço de lançamento
-  // 04/11/2026 (Severino): Pix 6 meses 149,40 e logo depois 139,00
-  // valor = Pix (pagamento único); valorCartao = cartão pelo Stripe, com renovação automática (mais barato de propósito, 30/10/2026)
-  // no Pix o pagamento é único: o nome é o tempo de acesso (1 mês, 6 meses, 12 meses), não 'mensal' (30/10/2026)
-  mensal: { nome: '1 mês', periodo: '1 mês', meses: 1, valor: 2490, valorCartao: 1990 },
-  // trimestral saiu da lista em 30/10/2026 (oculto): pedidos antigos ainda podem ser pagos e aprovados
-  trimestral: { nome: 'Trimestral', periodo: '3 meses', meses: 3, valor: 7990, oculto: true },
-  semestral: { nome: '6 meses', periodo: '6 meses', meses: 6, valor: 13900, valorCartao: 9990 },
-  // 12 meses só no cartão (30/10/2026): no Pix o desconto ficava grande demais; valor fica para 'pagamento por fora' no /admin
-  anual: { nome: '12 meses', periodo: '12 meses', meses: 12, valor: 24990, valorCartao: 17990, soCartao: true },
+  // 25/12/2026 (Dante; Completo baixou de 29,90 para 24,90 no mesmo dia): saem o teste de 48 horas e a degustação; entram o Básico (R$ 9,90) e o Completo (R$ 24,90), só mensais,
+  // mesmo preço no Pix e no cartão. Os planos antigos saem da venda (oculto/legado) mas continuam valendo para quem já tem:
+  // as renovações automáticas, os pedidos de Pix antigos e o /admin ainda usam esses nomes, e quem assina mantém o preço.
+  basico: { nome: 'Básico', periodo: '1 mês', meses: 1, valor: 990, valorCartao: 990, basico: true, desc: 'Mesa, Notícias e Educação' },
+  completo: { nome: 'Completo', periodo: '1 mês', meses: 1, valor: 2490, valorCartao: 2490, desc: 'Todas as abas e o assistente de IA' },
+  gratis: { nome: 'Grátis', periodo: '48 horas', horas: 48, valor: 0, unico: true, gratis: true, oculto: true },
+  degustacao: { nome: 'Degustação', periodo: '7 dias', dias: 7, valor: 499, unico: true, oculto: true },
+  mensal: { nome: '1 mês', periodo: '1 mês', meses: 1, valor: 2490, valorCartao: 1990, oculto: true, legado: true },
+  trimestral: { nome: 'Trimestral', periodo: '3 meses', meses: 3, valor: 7990, oculto: true, legado: true },
+  semestral: { nome: '6 meses', periodo: '6 meses', meses: 6, valor: 13900, valorCartao: 9990, oculto: true, legado: true },
+  anual: { nome: '12 meses', periodo: '12 meses', meses: 12, valor: 24990, valorCartao: 17990, soCartao: true, oculto: true, legado: true },
 };
+// planos com acesso só a Mesa, Notícias e Educação, sem a IA (o teste de 48 horas antigo e o Básico)
+export const PLANOS_LIMITADOS = ['gratis', 'basico'];
 export const GRATIS_DIAS = 1; // liberação grátis feita pelo administrador (era 3 até 26/10/2026; no /admin ele escolhe os dias)
 const AVISO_DIAS = 3; // e-mail de aviso antes de vencer
 const ARQ_MAX = 1900000; // comprovante: o D1 guarda até 2 MB por valor
@@ -328,13 +328,15 @@ export async function apiAssinatura(req, env, conta, acao) {
       ...sit,
       pixRecorrente: !!sit.pixRecorrente && pixStripe,
       formaAssinatura: sit.formaAssinatura || 'cartao',
-      planos: Object.entries(PLANOS).filter(([k, p]) => !p.oculto && !(p.soCartao && !sit.cartao) && (p.gratis ? gratis : !(p.unico && deg))).map(([k, p]) => ({ id: k, nome: p.nome, periodo: p.periodo, valor: p.valor, valorCartao: p.valorCartao || null, meses: p.meses || 0, unico: !!p.unico, soCartao: !!p.soCartao })),
+      plano: ((await env.DB.prepare('SELECT plano FROM usuarios WHERE id = ?').bind(conta.id).first()) || {}).plano || null,
+      planos: Object.entries(PLANOS).filter(([k, p]) => !p.oculto && !(p.soCartao && !sit.cartao) && (p.gratis ? gratis : !(p.unico && deg))).map(([k, p]) => ({ id: k, nome: p.nome, desc: p.desc || '', periodo: p.periodo, valor: p.valor, valorCartao: p.valorCartao || null, meses: p.meses || 0, unico: !!p.unico, soCartao: !!p.soCartao })),
       pagamentos: pags,
     });
   }
   if (req.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405);
   if (!mesmaOrigem(req)) return json({ erro: 'Origem não permitida.' }, 403);
   if (acao === 'gratis') {
+    if (PLANOS.gratis.oculto) return json({ erro: 'O teste grátis acabou. Escolha o Básico (R$ 9,90) ou o Completo (R$ 24,90).' }, 400);
     if (!(await podeGratis(env, conta, req))) return json({ erro: 'As 48 horas grátis são uma vez por pessoa e por aparelho, para quem ainda não usou nem assinou. Escolha um plano.' }, 400);
     if (!(await dentroDoLimite(env, 'gratis:' + conta.id, 3, 3600))) return json({ erro: 'Muitas tentativas. Tente de novo mais tarde.' }, 429);
     const agora = new Date().toISOString();
@@ -589,7 +591,7 @@ export function planosVitrine(cartao = false, curto = false) {
   const porMes = (p) => (p.meses > 1 ? `<small>${reais(Math.round(p.valor / p.meses))} por mês</small>` : '<small>&nbsp;</small>');
   // com o cartão ligado, cada plano mostra também o preço no cartão (renovação automática)
   const noCartao = (p) => (!curto && cartao && p.valorCartao ? `<small class="vt-pl-cartao">No cartão: <b>${reais(p.valorCartao)}</b>${p.meses > 1 ? ` (${reais(Math.round(p.valorCartao / p.meses))} por mês)` : ''}, com renovação automática</small>` : '');
-  const nota = { gratis: 'Abre a Mesa, Notícias e Educação, sem a IA', degustacao: 'Uma semana, uma vez só', mensal: 'Para experimentar', semestral: 'Mais tempo, menos por mês', anual: 'O menor preço por mês' };
+  const nota = { basico: 'Mesa, Notícias e Educação', completo: 'Todas as abas e o assistente de IA', gratis: 'Abre a Mesa, Notícias e Educação, sem a IA', degustacao: 'Uma semana, uma vez só', mensal: 'Para experimentar', semestral: 'Mais tempo, menos por mês', anual: 'O menor preço por mês' };
   // plano só no cartão: aparece só com o Stripe ligado, com o preço do cartão no lugar do Pix
   const soCartao = (p) => ({ ...p, valor: p.valorCartao });
   // degustação saiu da página de assinatura (04/11/2026), então também não aparece nas páginas públicas (07/11/2026)
@@ -616,8 +618,8 @@ export function menorPorDia(cartao = false) {
 export function perguntasVitrine(cartao = false) {
   // sem preços na página inicial por enquanto (15/11/2026, pedido do Dante): eles aparecem depois do cadastro e em /planos
   return [
-    ['O Mercado Macro é gratuito?', 'Você pode testar grátis por 48 horas, sem cartão, com a Mesa, as Notícias e a Educação. Para usar todas as abas (Mercado, Indicadores, Fundamentos, Calendário, Opções e as outras) e o assistente de IA, é preciso assinar. O fechamento do mercado, os indicadores de hoje e as calculadoras desta página são abertos para todos, sem cadastro.'],
-    ['Preciso de cartão de crédito para testar?', 'Não. Basta criar a conta com nome, e-mail e senha. As 48 horas grátis valem uma vez por pessoa.'],
+    ['Quanto custa?', 'São dois planos mensais. O Básico, por R$ 9,90, abre a Mesa, as Notícias e a Educação. O Completo, por R$ 24,90, abre todas as abas (Mercado, Indicadores, Fundamentos, Calendário, Opções e as outras) e o assistente de IA. Dá para começar no Básico e passar para o Completo quando quiser. O fechamento do mercado, os indicadores de hoje e as calculadoras desta página são abertos para todos, sem cadastro.'],
+    ['Preciso de cartão de crédito?', 'Não. Você pode pagar no Pix (pagamento único de 1 mês), no Pix Automático ou no cartão, pelo mesmo preço.'],
     ['Como cancelo?', 'No cartão ou no Pix Automático, você cancela quando quiser na página de assinatura (no Pix Automático, também pelo app do banco), sem multa, e o acesso continua até o fim do período pago. No Pix de pagamento único não há renovação: o acesso termina na data de validade. Na primeira assinatura, dá para pedir o reembolso integral em até 7 dias.'],
     ['Funciona no celular?', 'Sim. O painel se ajusta à tela do celular e pode ser instalado como aplicativo, no celular e no computador. A conta pode ficar aberta em até 2 aparelhos ao mesmo tempo.'],
     ['O Mercado Macro recomenda investimentos?', 'Não. O conteúdo é informativo: o painel organiza dados, notícias e ferramentas para você acompanhar o mercado, mas não faz recomendação de compra ou venda de ativos.'],
@@ -670,10 +672,13 @@ export const SCRIPT_ASSINAR = `(function(){
   function menorPorMesPixAuto(){ return Math.min.apply(null, planosDe('pix').filter(function(p){ return p.valorCartao; }).map(function(p){ return Math.round(p.valorCartao / p.meses); })); }
   function temGratis(){ return dados.planos.some(function(p){ return p.id === 'gratis'; }); }
   // o que dá para pagar agora em cada forma
-  function podeCartao(){ return !!dados.cartao && !dados.renovaCartao; }
+  // 25/12/2026: quem tem o Básico com renovação automática pode passar para o Completo (o Básico é encerrado quando o Completo for pago)
+  function sobe(){ return dados.plano === 'basico' && !!dados.renovaCartao; }
+  function podeCartao(){ return !!dados.cartao && (!dados.renovaCartao || sobe()); }
   function planosDe(f){
     return dados.planos.filter(function(p){
       if (!p.meses || p.unico) return false; // grátis tem caixa própria; a degustação saiu da página em 03/11/2026
+      if (sobe() && p.id !== 'completo') return false;
       return f === 'cartao' ? !!p.valorCartao : !p.soCartao;
     }).sort(function(a, b){ return a.meses - b.meses; });
   }
@@ -697,10 +702,12 @@ export const SCRIPT_ASSINAR = `(function(){
     else if (j.renovaCartao) h += '<div class="sit">Renovação automática ' + ondeAss + ' <b>ligada</b>: ' + (j.formaAssinatura === 'pix' ? 'o banco avisa 3 dias antes de cada cobrança e o acesso é renovado automaticamente.' : 'o Stripe cobra no fim de cada período e o acesso é renovado automaticamente.') + ' <button type="button" class="bt2" id="gerenciar" style="margin-left:6px">' + (j.formaAssinatura === 'pix' ? 'Cancelar ou ver faturas' : 'Trocar cartão ou cancelar') + '</button></div>';
     var enviado = j.pagamentos.filter(function(p){ return p.status === 'enviado'; })[0];
     if (enviado) h += '<div class="sit">Recebemos seu comprovante do plano <b>' + esc(nomePlano(enviado.plano)) + '</b> (' + reais(enviado.valor) + '). Você recebe um e-mail quando o pagamento for conferido.</div>';
+    if (sobe()) h += '<div class="sit">Seu plano é o <b>Básico</b>. Para abrir todas as abas e o assistente de IA, passe para o <b>Completo</b> abaixo: a assinatura do Básico é encerrada quando o Completo for pago, sem cobrança dupla.</div>';
     if (temGratis()) h += '<div class="sit alerta"><b>Ainda não conhece?</b> Comece com 48 horas grátis, sem pagar nada e sem cadastrar cartão. <button type="button" class="bt2" id="gratis-abrir" style="margin-left:6px">Começar grátis</button><div id="gratis-box"></div></div>';
     var formas = [];
     if (podeCartao() && planosDe('cartao').length) formas.push('cartao');
     if (j.pix && planosDe('pix').length) formas.push('pix');
+    if (sobe()) formas = formas.filter(function(f){ return f === 'cartao'; }); // a troca do Básico para o Completo é pela assinatura (cartão ou Pix Automático do Stripe)
     if (escolhido) { var pe = j.planos.filter(function(p){ return p.id === escolhido; })[0]; if (pe && pe.soCartao) forma = 'cartao'; }
     if (formas.indexOf(forma) < 0) forma = formas[0] || null;
     if (!formas.length) {
@@ -708,7 +715,7 @@ export const SCRIPT_ASSINAR = `(function(){
     } else {
       if (formas.length > 1) {
         h += '<h2>1. Como você quer pagar</h2><div class="forma">'
-          + '<button type="button" class="fm" data-f="cartao" aria-pressed="' + (forma === 'cartao') + '"><span class="t">Cartão de crédito' + (j.pixRecorrente ? '' : ' <span class="selo">Mais barato</span>') + '</span>'
+          + '<button type="button" class="fm" data-f="cartao" aria-pressed="' + (forma === 'cartao') + '"><span class="t">Cartão de crédito' + (j.pixRecorrente || !(menorPorMes('cartao') < menorPorMes('pix')) ? '' : ' <span class="selo">Mais barato</span>') + '</span>'
           + '<span class="marcas">' + marca('visa') + marca('mastercard') + marca('applepay') + '</span>'
           + '<span class="s">Renovação automática. Cancele quando quiser.</span><span class="a">a partir de ' + reais(menorPorMes('cartao')) + ' por mês</span></button>'
           + '<button type="button" class="fm" data-f="pix" aria-pressed="' + (forma === 'pix') + '"><span class="t"><span class="px">' + MARCAS.pix + '</span>Pix</span>'
@@ -747,12 +754,13 @@ export const SCRIPT_ASSINAR = `(function(){
     var maisBarato = menorPorMes(forma);
     var h = '<div class="planos">' + lista.map(function(p){
       var v = preco(p, forma), d = desconto(p, forma), cartao = forma === 'cartao';
-      var nome = cartao ? (NOME_CARTAO[p.meses] || p.nome) : p.nome;
+      var nome = p.desc ? p.nome : cartao ? (NOME_CARTAO[p.meses] || p.nome) : p.nome; // Básico e Completo: o nome do plano, não Mensal
       var selo = p.meses > 1 && d > 0 && porMes(p, forma) === maisBarato ? '<span class="selo">Melhor preço</span>' : d > 0 ? '<span class="selo leve">' + d + '% de desconto</span>' : '';
       return '<button type="button" class="pl" data-p="' + p.id + '" aria-pressed="' + (escolhido === p.id) + '"><span class="n">' + esc(nome) + selo + '</span>'
         + '<span class="v">' + reais(v) + '</span>'
         + '<span class="u">' + (cartao ? CADA[p.meses] || ('a cada ' + p.meses + ' meses') : 'pagamento único') + '</span>'
         + '<span class="e">' + (p.meses > 1 ? (cartao ? 'equivale a ' + reais(porMes(p, forma)) + ' por mês' : 'equivale a ' + p.meses + ' × ' + reais(porMes(p, forma))) : '') + '</span>'
+        + (p.desc ? '<span class="e">' + esc(p.desc) + '</span>' : '')
         + '<span class="r">' + (cartao
           ? 'Renovação automática: ' + reais(v) + ' ' + (p.meses === 1 ? 'todo mês' : p.meses === 12 ? 'todo ano' : 'a cada ' + p.meses + ' meses') + '. Cancele quando quiser.'
           : esc(p.periodo) + ' de acesso, sem renovação automática. Ao fim do período, você renova se quiser.') + '</span></button>';
@@ -773,7 +781,7 @@ export const SCRIPT_ASSINAR = `(function(){
     raiz.querySelectorAll('.fm').forEach(function(x){ x.setAttribute('aria-pressed', x.dataset.f === f); });
     desenharPlanos();
   }
-  function nomePlano(id){ return { gratis: 'Grátis', degustacao: 'Degustação', mensal: '1 mês', trimestral: '3 meses', semestral: '6 meses', anual: '12 meses' }[id] || id; }
+  function nomePlano(id){ return { basico: 'Básico', completo: 'Completo', gratis: 'Grátis', degustacao: 'Degustação', mensal: '1 mês', trimestral: '3 meses', semestral: '6 meses', anual: '12 meses' }[id] || id; }
   raiz.addEventListener('click', function(e){
     var f = e.target.closest('.fm');
     if (f) { trocarForma(f.dataset.f); return; }

@@ -19,6 +19,8 @@ const reais = (c) => 'R$ ' + (c / 100).toFixed(2).replace('.', ',');
 const dataBR = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '—');
 // planos que renovam no cartão: os de meses que estão à venda (mensal, semestral, anual)
 const recorrente = (id) => !!(PLANOS[id] && PLANOS[id].meses && !PLANOS[id].unico && !PLANOS[id].oculto);
+// 25/12/2026: plano de meses que já existiu (à venda ou legado): as renovações dos planos antigos continuam com o nome certo
+const deMeses = (id) => !!(PLANOS[id] && PLANOS[id].meses && !PLANOS[id].unico);
 
 // corpo no formato do Stripe (application/x-www-form-urlencoded, com colchetes para objetos e listas)
 function form(obj, pre = '', out = new URLSearchParams()) {
@@ -91,7 +93,7 @@ export async function apiCartao(req, env, conta, acao) {
   const c = await config(env);
   if (!c.stripe_key || !c.stripe_whsec) return json({ erro: 'O pagamento com cartão ainda não está disponível.' }, 503);
   if (!(await dentroDoLimite(env, 'cartao:' + conta.id, 10, 3600))) return json({ erro: 'Muitas tentativas. Tente de novo mais tarde.' }, 429);
-  const u = await env.DB.prepare('SELECT id, nome, email, stripe_cliente, stripe_assinatura FROM usuarios WHERE id = ?').bind(conta.id).first();
+  const u = await env.DB.prepare('SELECT id, nome, email, plano, stripe_cliente, stripe_assinatura FROM usuarios WHERE id = ?').bind(conta.id).first();
   try {
     // trocar cartão ou cancelar: página do próprio Stripe (portal do cliente)
     if (acao === 'cartao-gerenciar') {
@@ -100,14 +102,16 @@ export async function apiCartao(req, env, conta, acao) {
       return json({ url: s.url });
     }
     const b = await req.json().catch(() => ({}));
-    if (!recorrente(b.plano)) return json({ erro: 'Escolha o plano mensal, semestral ou anual.' }, 400);
-    if (u.stripe_assinatura) return json({ erro: 'Você já tem a renovação automática. Use "Gerenciar assinatura" para trocar de plano ou cancelar.' }, 400);
+    if (!recorrente(b.plano)) return json({ erro: 'Escolha o Básico ou o Completo.' }, 400);
+    // 25/12/2026: quem tem o Básico pode passar para o Completo; a assinatura do Básico é encerrada quando o Completo for pago
+    const troca = u.stripe_assinatura && u.plano === 'basico' && b.plano === 'completo' ? u.stripe_assinatura : null;
+    if (u.stripe_assinatura && !troca) return json({ erro: 'Você já tem a renovação automática. Use "Gerenciar assinatura" para trocar de plano ou cancelar.' }, 400);
     const p = PLANOS[b.plano];
     // 22/11/2026: Pix Automático (renova sozinho no Pix), mesmo preço do cartão. A pessoa autoriza uma vez no app do banco.
     if (b.forma === 'pix') {
       if (!(await pixRecorrenteDisponivel(env))) { await guardarErroPix(env, 'pix automático: desligado (stripe_pix ou chaves)'); return json({ semRecorrente: true }); }
       if (!(await contaNoBrasil(c))) { await guardarErroPix(env, 'pix automático: conta fora do Brasil ou sem resposta (' + (paisDaConta || erroPix) + ')'); return json({ semRecorrente: true }); }
-      const meta = { usuario_id: String(u.id), plano: b.plano, forma: 'pix' };
+      const meta = { usuario_id: String(u.id), plano: b.plano, forma: 'pix', ...(troca ? { troca } : {}) };
       try {
         // 22/11/2026: em assinatura o Stripe recusa alguns campos do mandato (amount_type veio do próprio plano);
         // se ele disser "can not pass ...[mandate_options][X] in subscription mode", tira X e tenta de novo
@@ -116,7 +120,7 @@ export async function apiCartao(req, env, conta, acao) {
           mode: 'subscription', locale: 'pt-BR', excluded_payment_method_types: SO_PIX,
           ...(u.stripe_cliente ? { customer: u.stripe_cliente } : { customer_email: u.email }),
           client_reference_id: String(u.id),
-          line_items: [{ quantity: 1, price_data: { currency: 'brl', unit_amount: p.valorCartao || p.valor, recurring: { interval: 'month', interval_count: p.meses }, product_data: { name: `Mercado Macro: assinatura ${({ 1: 'mensal', 6: 'semestral', 12: 'anual' })[p.meses] || p.nome} (Pix Automático)` } } }],
+          line_items: [{ quantity: 1, price_data: { currency: 'brl', unit_amount: p.valorCartao || p.valor, recurring: { interval: 'month', interval_count: p.meses }, product_data: { name: `Mercado Macro ${p.nome}: assinatura ${({ 1: 'mensal', 6: 'semestral', 12: 'anual' })[p.meses] || p.nome} (Pix Automático)` } } }],
           ...(Object.keys(mandato).length ? { payment_method_options: { pix: { mandate_options: mandato } } } : {}),
           metadata: meta, subscription_data: { metadata: meta },
           success_url: SITE + '/assinar?cartao=ok', cancel_url: SITE + '/assinar',
@@ -142,9 +146,9 @@ export async function apiCartao(req, env, conta, acao) {
       mode: 'subscription', locale: 'pt-BR', excluded_payment_method_types: ['pix'],
       ...(u.stripe_cliente ? { customer: u.stripe_cliente } : { customer_email: u.email }),
       client_reference_id: String(u.id),
-      line_items: [{ quantity: 1, price_data: { currency: 'brl', unit_amount: p.valorCartao || p.valor, recurring: { interval: 'month', interval_count: p.meses }, product_data: { name: `Mercado Macro: assinatura ${({ 1: 'mensal', 6: 'semestral', 12: 'anual' })[p.meses] || p.nome}` } } }],
-      metadata: { usuario_id: String(u.id), plano: b.plano },
-      subscription_data: { metadata: { usuario_id: String(u.id), plano: b.plano } },
+      line_items: [{ quantity: 1, price_data: { currency: 'brl', unit_amount: p.valorCartao || p.valor, recurring: { interval: 'month', interval_count: p.meses }, product_data: { name: `Mercado Macro ${p.nome}: assinatura ${({ 1: 'mensal', 6: 'semestral', 12: 'anual' })[p.meses] || p.nome}` } } }],
+      metadata: { usuario_id: String(u.id), plano: b.plano, ...(troca ? { troca } : {}) },
+      subscription_data: { metadata: { usuario_id: String(u.id), plano: b.plano, ...(troca ? { troca } : {}) } },
       success_url: SITE + '/assinar?cartao=ok', cancel_url: SITE + '/assinar',
     };
     // se o Stripe recusar a exclusão do Pix, cria sem ela (o cartão nunca pode parar)
@@ -220,7 +224,7 @@ export async function apiPix(req, env, conta) {
 // Pix pago numa sessão do Checkout: credita o período (uma vez só; o ref é o pagamento do Stripe)
 async function creditarPix(env, o, agora) {
   if (!o || o.mode !== 'payment' || o.payment_status !== 'paid' || !o.metadata || o.metadata.tipo !== 'pix') return { ignorado: true };
-  if (!(o.amount_total > 0) || o.currency !== 'brl' || !pixAvulso(o.metadata.plano)) return { ignorado: true };
+  if (!(o.amount_total > 0) || o.currency !== 'brl' || !(PLANOS[o.metadata.plano] && PLANOS[o.metadata.plano].meses && !PLANOS[o.metadata.plano].unico && !PLANOS[o.metadata.plano].soCartao)) return { ignorado: true }; // planos antigos também (pedido pago depois da troca de 25/12/2026)
   const u = await usuarioDoStripe(env, o.metadata, o.customer);
   const pid = typeof o.payment_intent === 'string' ? o.payment_intent : (o.payment_intent && o.payment_intent.id) || o.id;
   if (!u) {
@@ -298,7 +302,8 @@ function dadosDaFatura(o, meta) {
   const per = o.lines && o.lines.data && o.lines.data[0] && o.lines.data[0].period;
   return {
     fatura: o.id, valor: o.amount_paid, cliente: o.customer || null, assinatura: assinaturaDaFatura(o),
-    plano: recorrente(meta.plano) ? meta.plano : 'mensal',
+    plano: deMeses(meta.plano) ? meta.plano : 'mensal',
+    troca: meta.troca || null,
     // nunca deixa vencer antes do fim do período pago no Stripe (mais 1 dia de folga para a próxima cobrança)
     // 22/11/2026: no Pix Automático o banco cobra 3 dias depois do fim do período (até 7 com novas tentativas): folga de 8 dias
     fimStripe: per ? new Date((per.end + (meta.forma === 'pix' ? 8 : 1) * 86400) * 1000).toISOString() : null,
@@ -338,6 +343,13 @@ async function creditar(env, u, f, agora) {
   await registrar(env, u.id, noPix ? `Pagou no Pix (Stripe): ${plano.nome} (${reais(f.valor)}), acesso até ${dataBR(validade)}` : `${f.primeira ? 'Assinou' : 'Renovou'} ${onde} (Stripe): ${plano.nome} (${reais(f.valor)}), acesso até ${dataBR(validade)}`);
   await avisar(env, noPix ? 'Pix pago (Stripe)' : f.primeira ? 'Nova assinatura ' + onde : 'Renovação ' + onde, `${u.nome} (${u.email})\nPlano ${plano.nome}: ${reais(f.valor)}\nAcesso até ${dataBR(validade)}`).catch(() => {});
   if (f.primeira) await emailAprovado(env, new Request(SITE + '/'), u, { ...plano, valor: f.valor }, validade).catch(() => null);
+  // 25/12/2026: troca do Básico para o Completo: encerra a assinatura do Básico na hora, para não cobrar os dois
+  if (f.primeira && f.troca && f.troca !== f.assinatura) {
+    const c = await config(env);
+    await stripe(c.stripe_key, 'DELETE', 'subscriptions/' + encodeURIComponent(f.troca))
+      .then(() => registrar(env, u.id, 'Trocou do Básico para o Completo; a assinatura do Básico foi encerrada'))
+      .catch((e) => avisar(env, 'Stripe: troca de plano', `${u.nome} (${u.email}) passou para o Completo, mas não consegui encerrar a assinatura do Básico (${f.troca}): ${e.message}. Cancele no painel do Stripe.`).catch(() => {}));
+  }
   return { ok: true, validade };
 }
 
@@ -396,6 +408,7 @@ export async function webhookStripe(req, env) {
 
   if (ev.type === 'customer.subscription.updated') {
     const u = await usuarioDoStripe(env, o.metadata, o.customer);
+    if (u && (await env.DB.prepare('SELECT 1 FROM usuarios WHERE id = ? AND stripe_assinatura IS NOT NULL AND stripe_assinatura != ?').bind(u.id, o.id || '').first())) return json({ ok: true, ignorado: 'assinatura antiga (troca de plano)' });
     const ondeS = o.metadata && o.metadata.forma === 'pix' ? 'no Pix Automático' : 'no cartão';
     if (u) {
       const antes = (await env.DB.prepare('SELECT stripe_cancela FROM usuarios WHERE id = ?').bind(u.id).first() || {}).stripe_cancela || null;
@@ -410,6 +423,8 @@ export async function webhookStripe(req, env) {
 
   if (ev.type === 'customer.subscription.deleted') {
     const u = await usuarioDoStripe(env, o.metadata, o.customer);
+    // assinatura do Básico encerrada pela troca para o Completo: a conta já tem outra assinatura; não avisa como cancelamento
+    if (u && (await env.DB.prepare('SELECT 1 FROM usuarios WHERE id = ? AND stripe_assinatura IS NOT NULL AND stripe_assinatura != ?').bind(u.id, o.id || '').first())) return json({ ok: true, ignorado: 'assinatura antiga (troca de plano)' });
     const ondeS = o.metadata && o.metadata.forma === 'pix' ? 'no Pix Automático' : 'no cartão';
     if (u) {
       // o acesso continua até a validade que já foi paga; só deixa de renovar

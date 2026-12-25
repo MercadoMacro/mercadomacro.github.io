@@ -13,7 +13,7 @@ import { apiPopupUsuario, apiPopupAdmin } from './popup-novidades.js';
 import { ligarBoasVindas, apiBoasVindas } from './boasvindas.js';
 import { apiAssistente, apiAdminAssistente, ligarAssistente, apiResumoNoticias, manhaIA, perguntaWhatsApp } from './assistente.js';
 import { reciboAds, apiCartao, apiPix, pixStripeDisponivel, apiAdminStripe, webhookStripe, situacaoCartao, stripeLigado, ligarStripe } from './stripe.js';
-import { PLANOS, planosVitrine, menorPorMes, menorPorDia, perguntasVitrine, ligarAssinatura, emailsDeTeste, garantirAssinatura, contaDaSessao, apiAssinatura, apiAdminAssinatura, paginaAssinar, SCRIPT_ASSINAR, rotinaAssinaturas, GRATIS_DIAS, registrar, normalizarCelular } from './assinatura.js';
+import { PLANOS, PLANOS_LIMITADOS, planosVitrine, menorPorMes, menorPorDia, perguntasVitrine, ligarAssinatura, emailsDeTeste, garantirAssinatura, contaDaSessao, apiAssinatura, apiAdminAssinatura, paginaAssinar, SCRIPT_ASSINAR, rotinaAssinaturas, GRATIS_DIAS, registrar, normalizarCelular } from './assinatura.js';
 import { salvarFechamento, paginaFechamentoPublico, diasParaSitemap, completarJuros, corrigirComFechamentoOficial } from './fechamento-publico.js';
 import { ligarJornal, paginaJornal, apiAdminJornal, rodadaJornal, slugsParaSitemap, contarLeitura } from './jornal.js';
 import { paginaBalanca } from './balanca-publica.js';
@@ -1161,7 +1161,8 @@ async function usuarioDaSessao(req, env) {
   return u || null;
 }
 // plano grátis de 48 horas: só Mesa, Notícias e Educação; o Gemini fica para quem assina
-const soGratis = (u) => !!u && !u.admin && u.plano === 'gratis' && !!u.expira;
+// 25/12/2026: o Básico (R$ 9,90) tem o mesmo limite do teste antigo: Mesa, Notícias e Educação, sem a IA
+const soGratis = (u) => !!u && !u.admin && PLANOS_LIMITADOS.includes(u.plano) && !!u.expira;
 // sessões encerradas por login em outro aparelho: guardadas 30 dias para avisar quem caiu e contar as trocas no /admin
 let derrubadasOk = false;
 async function garantirDerrubadas(env) {
@@ -1306,7 +1307,7 @@ async function apiAuth(req, env, acao, ctx) {
   if (acao === 'eu' && req.method === 'GET') {
     const u = await usuarioDaSessao(req, env);
     if (!u) return json({ logado: false }, 401);
-    const out = { logado: true, nome: u.nome, email: u.email, admin: !!u.admin, expira: u.admin ? null : u.expira || null, gratis: soGratis(u) };
+    const out = { logado: true, nome: u.nome, email: u.email, admin: !!u.admin, expira: u.admin ? null : u.expira || null, gratis: soGratis(u), basico: !!u && u.plano === 'basico' };
     if (u.admin) out.pendentes = (await env.DB.prepare(`SELECT COUNT(*) n FROM usuarios WHERE status = 'pendente'`).first()).n;
     else {
       // cartão do plano no topo dos Ajustes (04/11/2026): nome do plano e se o cartão renova sozinho
@@ -2049,7 +2050,7 @@ async function emailConfirmar(env, req, id, nome, email) {
   const tok = await criarLink(env, id, 'confirmar', 72);
   return enviarEmail(env, req, {
     para: email, nome, assunto: 'Confirme seu e-mail no Mercado Macro',
-    paragrafos: ['Recebemos seu pedido de acesso ao Mercado Macro. Para continuar, confirme que este e-mail é seu.', 'Depois de confirmar, é só entrar e escolher seu plano. Para conhecer, você pode começar com 48 horas grátis.'],
+    paragrafos: ['Recebemos seu pedido de acesso ao Mercado Macro. Para continuar, confirme que este e-mail é seu.', 'Depois de confirmar, é só entrar e escolher seu plano.'],
     botao: 'Confirmar meu e-mail', link: siteDe(req) + '/confirmar?t=' + tok,
     nota: 'O link vale por 3 dias. Se você não pediu acesso, ignore este e-mail.', canal: true,
   });
@@ -2114,7 +2115,7 @@ async function paginaConfirmar(req, env, ctx) {
     env.DB.prepare(`UPDATE usuarios SET status = 'pendente' WHERE id = ? AND status = 'confirmar'`).bind(l.id),
   ]);
   if (l.status === 'confirmar') ctx.waitUntil(avisar(env, 'Novo pedido de acesso', `${l.nome} pediu acesso ao Mercado Macro (e-mail confirmado).\nA pessoa vai escolher um plano; o aviso do pagamento chega aqui.`).catch(() => {}));
-  return paginaLink('E-mail confirmado', '<div class="caixa"><p>Pronto, seu e-mail foi confirmado.</p><p>Agora é só entrar com seu e-mail e senha e escolher seu plano. Para conhecer, você pode começar com 48 horas grátis.</p>'
+  return paginaLink('E-mail confirmado', '<div class="caixa"><p>Pronto, seu e-mail foi confirmado.</p><p>Agora é só entrar com seu e-mail e senha e escolher seu plano.</p>'
     + '<p>Por trás do Mercado Macro tem gente de verdade, atualizando o painel todo dia. É a assinatura que mantém o painel no ar e traz as novidades.</p>'
     + '<a class="bt" href="/entrar?volta=%2Fassinar">Escolher meu plano</a></div>');
 }
@@ -2209,7 +2210,7 @@ async function irParaCanal(req, env, ctx, url) {
 // tela "cadastro enviado": os planos (os mesmos preços de /assinar) e se o canal está ligado (o convite só aparece com canal)
 async function previaCanal(env) {
   const c = await config(env);
-  const planos = Object.entries(PLANOS).filter(([, p]) => !p.oculto && !p.soCartao).map(([id, p]) => ({ id, nome: p.nome, periodo: p.periodo, valor: p.valor, meses: p.meses || 0 }));
+  const planos = Object.entries(PLANOS).filter(([, p]) => !p.oculto && !p.soCartao).map(([id, p]) => ({ id, nome: p.nome, periodo: p.periodo, valor: p.valor, meses: p.meses || 0, desc: p.desc || '' }));
   return json({ canal: !!(c.tg_token && c.tg_canal), planos }, 200, { 'Cache-Control': 'public, max-age=600' });
 }
 /* ---------- avisos de falha ao administrador (12/11/2026) ----------
@@ -2896,7 +2897,7 @@ async function paginaEntrar(req, env, jaSemLogin) {
   const cfgTs = await config(env).catch(() => ({}));
   corpo = corpo.replace('<!--TURNSTILE-->', () => (cfgTs.ts_secret && cfgTs.ts_site ? `<div class="vt-ts" id="c-ts" data-chave="${esc(cfgTs.ts_site)}"></div>` : ''));
   corpo = corpo.replace('<!--PLANOS-->', () => planosVitrine(cartao, true))
-    .replace('<!--APARTIR-->', () => menorPorMes(cartao))
+    .replaceAll('<!--APARTIR-->', () => menorPorMes(cartao)) // 25/12/2026: também nos botões (Assinar a partir de R$ 9,90)
     .replace('<!--PORDIA-->', () => menorPorDia(cartao))
     .replace('<!--FAQ-->', () => faq.map(([p, r], i) => `      <details${i ? '' : ' open'}><summary>${esc(p)}</summary><p>${esc(r)}</p></details>`).join('\n'))
     .replace('<!--FAQ_LD-->', () => JSON.stringify({ '@type': 'FAQPage', mainEntity: faq.map(([p, r]) => ({ '@type': 'Question', name: p, acceptedAnswer: { '@type': 'Answer', text: r } })) }).replace(/</g, '\\u003c'));
@@ -3048,7 +3049,7 @@ const JS_ADMIN = `(function(){
     if (!u.expira) return 'sem validade';
     return '<span class="' + (em7(u) ? 'venc' : '') + '">até ' + dia(u.expira) + '</span>';
   }
-  var NOMEP = { cortesia: 'Cortesia', gratis: 'Grátis 48h', degustacao: 'Degustação', mensal: 'Mensal', trimestral: 'Trimestral', semestral: 'Semestral', anual: 'Anual', sem: 'Sem validade', data: 'Data definida' };
+  var NOMEP = { basico: 'Básico', completo: 'Completo', cortesia: 'Cortesia', gratis: 'Grátis 48h', degustacao: 'Degustação', mensal: 'Mensal', trimestral: 'Trimestral', semestral: 'Semestral', anual: 'Anual', sem: 'Sem validade', data: 'Data definida' };
   function plano(u){
     if (u.admin) return '—';
     if (u.plano) return NOMEP[u.plano] || u.plano;
@@ -3422,8 +3423,9 @@ const JS_ADMIN = `(function(){
   // janela "Acesso": define o plano/validade de uma pessoa
   var OPC = [
     ['cortesia', 'Cortesia', '1 dia grátis', 0, { dias: 1 }],
-    ['degustacao', 'Degustação', '7 dias', 499, { dias: 7 }],
-    ['mensal', 'Mensal', '1 mês', 2490, { meses: 1 }],
+    ['basico', 'Básico', '1 mês (Mesa, Notícias, Educação)', 990, { meses: 1 }],
+    ['completo', 'Completo', '1 mês (tudo)', 2490, { meses: 1 }],
+    ['mensal', 'Mensal antigo', '1 mês', 2490, { meses: 1 }],
     ['semestral', 'Semestral', '6 meses', 13900, { meses: 6 }],
     ['anual', 'Anual', '12 meses', 24990, { meses: 12 }],
     ['sem', 'Sem validade', 'não vence', 0, null],
@@ -3439,9 +3441,9 @@ const JS_ADMIN = `(function(){
   function vigente(u){ return u.status === 'ativo' && u.expira && u.expira > agora(); }
   function abrirAcesso(id){
     AU = US.filter(function(u){ return u.id === id; })[0]; if (!AU) return;
-    AT = AU.status === 'ativo' && AU.plano && AU.plano !== 'cortesia' && AU.plano !== 'sem' && AU.plano !== 'data' ? AU.plano : AU.status === 'ativo' ? 'mensal' : 'cortesia';
+    AT = AU.status === 'ativo' && AU.plano && AU.plano !== 'cortesia' && AU.plano !== 'sem' && AU.plano !== 'data' ? AU.plano : AU.status === 'ativo' ? 'completo' : 'cortesia';
     // plano que não está na janela (grátis 48h, trimestral antigo): começa no mensal (antes travava e a janela não abria)
-    if (!OPC.some(function(o){ return o[0] === AT; })) AT = 'mensal';
+    if (!OPC.some(function(o){ return o[0] === AT; })) AT = 'completo';
     document.getElementById('ac-t').textContent = AU.nome;
     document.getElementById('ac-e').textContent = AU.email;
     document.getElementById('ac-hoje').textContent = 'Situação: ' + (SIT[AU.status] || AU.status) + (AU.plano ? ' · ' + (NOMEP[AU.plano] || AU.plano) : '') + ' · ' + (AU.status === 'ativo' ? (AU.expira ? 'vale até ' + dia(AU.expira) : 'sem validade') : AU.status === 'expirado' ? 'venceu ' + dia(AU.expira) : 'sem acesso');

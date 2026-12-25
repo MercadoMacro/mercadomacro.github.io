@@ -75,14 +75,15 @@ test('pedir Pix cria a página de pagamento do Stripe só com Pix, no preço do 
     corpo = String(o.body); return new Response(JSON.stringify({ id: 'cs_x', url: 'https://checkout.stripe.com/c/pay/cs_x' }), { status: 200 });
   };
   try {
-    const r = await (await apiPix(new Request('https://x/api/assinatura/pix', { method: 'POST', body: JSON.stringify({ plano: 'semestral' }) }), env, { id: 7 })).json();
+    const r = await (await apiPix(new Request('https://x/api/assinatura/pix', { method: 'POST', body: JSON.stringify({ plano: 'completo' }) }), env, { id: 7 })).json();
     assert.equal(r.sessao, 'cs_x');
     const f = new URLSearchParams(corpo);
     assert.equal(f.get('mode'), 'payment');
     assert.deepEqual(f.getAll('excluded_payment_method_types[0]').concat(f.getAll('excluded_payment_method_types[1]')), ['card', 'boleto']);
-    assert.equal(f.get('line_items[0][price_data][unit_amount]'), '13900');
+    assert.equal(f.get('line_items[0][price_data][unit_amount]'), '2490');
     assert.equal(f.get('metadata[tipo]'), 'pix');
-    // plano só no cartão não sai no Pix
+    // plano fora da venda (25/12/2026) ou só no cartão não sai no Pix
+    assert.equal((await apiPix(new Request('https://x/api/assinatura/pix', { method: 'POST', body: JSON.stringify({ plano: 'semestral' }) }), env, { id: 7 })).status, 400);
     const n = await apiPix(new Request('https://x/api/assinatura/pix', { method: 'POST', body: JSON.stringify({ plano: 'anual' }) }), env, { id: 7 });
     assert.equal(n.status, 400);
   } finally { globalThis.fetch = fetchAntes; }
@@ -99,18 +100,18 @@ test('Pix Automático: assinatura no Pix, preço do cartão, com autorização n
   };
   try {
     db.exec(`UPDATE usuarios SET stripe_assinatura = NULL WHERE id = 7`);
-    const r = await (await apiCartao(new Request('https://x/api/assinatura/cartao', { method: 'POST', body: JSON.stringify({ plano: 'semestral', forma: 'pix' }) }), env, { id: 7 }, 'cartao')).json();
+    const r = await (await apiCartao(new Request('https://x/api/assinatura/cartao', { method: 'POST', body: JSON.stringify({ plano: 'basico', forma: 'pix' }) }), env, { id: 7 }, 'cartao')).json();
     assert.equal(r.sessao, 'cs_auto');
     const f = new URLSearchParams(corpo);
     assert.equal(versao, '2026-04-22.dahlia');
     assert.equal(f.get('mode'), 'subscription');
     assert.deepEqual(f.getAll('excluded_payment_method_types[0]').concat(f.getAll('excluded_payment_method_types[1]')), ['card', 'boleto']);
-    assert.equal(f.get('line_items[0][price_data][unit_amount]'), '9990');
-    assert.equal(f.get('payment_method_options[pix][mandate_options][payment_schedule]'), 'halfyearly');
-    assert.equal(f.get('payment_method_options[pix][mandate_options][amount]'), '9990');
+    assert.equal(f.get('line_items[0][price_data][unit_amount]'), '990');
+    assert.equal(f.get('payment_method_options[pix][mandate_options][payment_schedule]'), 'monthly');
+    assert.equal(f.get('payment_method_options[pix][mandate_options][amount]'), '990');
     assert.equal(f.get('subscription_data[metadata][forma]'), 'pix');
     // cartão continua só cartão
-    await apiCartao(new Request('https://x/api/assinatura/cartao', { method: 'POST', body: JSON.stringify({ plano: 'mensal' }) }), env, { id: 7 }, 'cartao');
+    await apiCartao(new Request('https://x/api/assinatura/cartao', { method: 'POST', body: JSON.stringify({ plano: 'completo' }) }), env, { id: 7 }, 'cartao');
     assert.equal(new URLSearchParams(corpo).get('excluded_payment_method_types[0]'), 'pix');
     assert.equal(new URLSearchParams(corpo).get('payment_method_types[0]'), null);
   } finally { globalThis.fetch = fetchAntes; }
@@ -132,10 +133,43 @@ test('Pix não ligado no Stripe: a página volta para o Pix manual', async () =>
   let chamadas = 0;
   globalThis.fetch = async () => { chamadas++; return new Response(JSON.stringify({ error: { message: 'The payment method type "pix" is invalid.' } }), { status: 400 }); };
   try {
-    const pedir = () => apiPix(new Request('https://x/api/assinatura/pix', { method: 'POST', body: JSON.stringify({ plano: 'mensal' }) }), env, { id: 7 });
+    const pedir = () => apiPix(new Request('https://x/api/assinatura/pix', { method: 'POST', body: JSON.stringify({ plano: 'completo' }) }), env, { id: 7 });
     assert.deepEqual(await (await pedir()).json(), { manual: true });
     // não tenta de novo logo em seguida
     assert.deepEqual(await (await pedir()).json(), { manual: true });
     assert.equal(chamadas, 1);
+  } finally { globalThis.fetch = fetchAntes; }
+});
+
+// 25/12/2026: Básico (R$ 9,90) -> Completo (R$ 24,90): a assinatura do Básico é encerrada quando o Completo é pago
+test('troca do Básico para o Completo: libera o checkout, encerra o Básico e não avisa como cancelamento', async () => {
+  const { apiCartao } = await import('../src/stripe.js');
+  const fetchAntes = globalThis.fetch;
+  const chamadas = [];
+  globalThis.fetch = async (u, o) => {
+    chamadas.push(o.method + ' ' + String(u).replace('https://api.stripe.com/v1/', ''));
+    if (String(u).includes('checkout/sessions')) return new Response(JSON.stringify({ id: 'cs_troca', url: 'https://checkout.stripe.com/c/pay/cs_troca', _corpo: String(o.body) }), { status: 200 });
+    return new Response(JSON.stringify({ id: 'sub_basico', status: 'canceled' }), { status: 200 });
+  };
+  try {
+    db.exec(`UPDATE usuarios SET plano = 'basico', stripe_assinatura = 'sub_basico', stripe_cancela = NULL WHERE id = 7`);
+    const pedir = (plano) => apiCartao(new Request('https://x/api/assinatura/cartao', { method: 'POST', body: JSON.stringify({ plano }) }), env, { id: 7 }, 'cartao');
+    // outro plano com a assinatura do Básico ligada continua recusado; o Completo passa
+    assert.equal((await pedir('basico')).status, 400);
+    const r = await (await pedir('completo')).json();
+    assert.equal(r.sessao, 'cs_troca');
+    // o Stripe confirma: a conta passa para a assinatura nova e a fatura do Completo é paga
+    await evento('checkout.session.completed', { mode: 'subscription', customer: 'cus_t', subscription: 'sub_completo', metadata: { usuario_id: '7', plano: 'completo', troca: 'sub_basico' } });
+    const antes = avisos.length;
+    await evento('invoice.paid', { id: 'in_troca_1', amount_paid: 2490, customer: 'cus_t', billing_reason: 'subscription_create',
+      parent: { subscription_details: { subscription: 'sub_completo', metadata: { usuario_id: '7', plano: 'completo', troca: 'sub_basico' } } },
+      lines: { data: [{ period: { start: 1797000000, end: 1799600000 } }] } });
+    const u = db.prepare('SELECT plano, stripe_assinatura FROM usuarios WHERE id = 7').get();
+    assert.equal(u.plano, 'completo'); assert.equal(u.stripe_assinatura, 'sub_completo');
+    assert.ok(chamadas.includes('DELETE subscriptions/sub_basico'), chamadas.join(' | '));
+    // o aviso do Stripe de que o Básico foi encerrado não vira "cancelou" nem apaga a assinatura nova
+    await evento('customer.subscription.deleted', { id: 'sub_basico', customer: 'cus_t', metadata: { usuario_id: '7', plano: 'basico' } });
+    assert.equal(db.prepare('SELECT stripe_assinatura FROM usuarios WHERE id = 7').get().stripe_assinatura, 'sub_completo');
+    assert.ok(!avisos.slice(antes).some((t) => /encerrada|Cancelou/.test(t)), avisos.slice(antes).join(' | '));
   } finally { globalThis.fetch = fetchAntes; }
 });
