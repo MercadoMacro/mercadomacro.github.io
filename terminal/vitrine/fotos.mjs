@@ -83,6 +83,8 @@ for (const [nome, aba, espera, rolar] of ABAS) {
     let v = await vazios();
     for (let t = 0; v > MAX_VAZIOS && t < 10; t++) { await pg.waitForTimeout(4000); v = await vazios(); }
     if (v > MAX_VAZIOS) { console.log('pulou', nome, `(${v} cotações sem valor na tela)`); continue; }
+    // o menu recolhido abre quando o mouse passa por cima (o cursor começa no canto, em cima dele): tira o mouse de lá
+    await pg.mouse.move(900, 600); await pg.waitForTimeout(700);
     await pg.screenshot({ path: `${OUT}/${nome}.jpg`, type: 'jpeg', quality: 78 });
     console.log('ok', nome);
   } catch (e) { console.log('falhou', nome, e.message); }
