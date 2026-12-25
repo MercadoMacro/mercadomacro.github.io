@@ -80,7 +80,7 @@ test('pedir Pix cria a página de pagamento do Stripe só com Pix, no preço do 
     const f = new URLSearchParams(corpo);
     assert.equal(f.get('mode'), 'payment');
     assert.deepEqual(f.getAll('excluded_payment_method_types[0]').concat(f.getAll('excluded_payment_method_types[1]')), ['card', 'boleto']);
-    assert.equal(f.get('line_items[0][price_data][unit_amount]'), '2990');
+    assert.equal(f.get('line_items[0][price_data][unit_amount]'), '2490');
     assert.equal(f.get('metadata[tipo]'), 'pix');
     // plano fora da venda (25/12/2026) ou só no cartão não sai no Pix
     assert.equal((await apiPix(new Request('https://x/api/assinatura/pix', { method: 'POST', body: JSON.stringify({ plano: 'semestral' }) }), env, { id: 7 })).status, 400);
@@ -141,7 +141,7 @@ test('Pix não ligado no Stripe: a página volta para o Pix manual', async () =>
   } finally { globalThis.fetch = fetchAntes; }
 });
 
-// 25/12/2026: Básico (R$ 9,90) -> Completo (R$ 29,90): a assinatura do Básico é encerrada quando o Completo é pago
+// 25/12/2026: Básico (R$ 9,90) -> Completo (R$ 24,90): a assinatura do Básico é encerrada quando o Completo é pago
 test('troca do Básico para o Completo: libera o checkout, encerra o Básico e não avisa como cancelamento', async () => {
   const { apiCartao } = await import('../src/stripe.js');
   const fetchAntes = globalThis.fetch;
@@ -161,7 +161,7 @@ test('troca do Básico para o Completo: libera o checkout, encerra o Básico e n
     // o Stripe confirma: a conta passa para a assinatura nova e a fatura do Completo é paga
     await evento('checkout.session.completed', { mode: 'subscription', customer: 'cus_t', subscription: 'sub_completo', metadata: { usuario_id: '7', plano: 'completo', troca: 'sub_basico' } });
     const antes = avisos.length;
-    await evento('invoice.paid', { id: 'in_troca_1', amount_paid: 2990, customer: 'cus_t', billing_reason: 'subscription_create',
+    await evento('invoice.paid', { id: 'in_troca_1', amount_paid: 2490, customer: 'cus_t', billing_reason: 'subscription_create',
       parent: { subscription_details: { subscription: 'sub_completo', metadata: { usuario_id: '7', plano: 'completo', troca: 'sub_basico' } } },
       lines: { data: [{ period: { start: 1797000000, end: 1799600000 } }] } });
     const u = db.prepare('SELECT plano, stripe_assinatura FROM usuarios WHERE id = 7').get();

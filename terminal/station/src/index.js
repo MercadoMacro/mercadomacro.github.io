@@ -3424,7 +3424,7 @@ const JS_ADMIN = `(function(){
   var OPC = [
     ['cortesia', 'Cortesia', '1 dia grátis', 0, { dias: 1 }],
     ['basico', 'Básico', '1 mês (Mesa, Notícias, Educação)', 990, { meses: 1 }],
-    ['completo', 'Completo', '1 mês (tudo)', 2990, { meses: 1 }],
+    ['completo', 'Completo', '1 mês (tudo)', 2490, { meses: 1 }],
     ['mensal', 'Mensal antigo', '1 mês', 2490, { meses: 1 }],
     ['semestral', 'Semestral', '6 meses', 13900, { meses: 6 }],
     ['anual', 'Anual', '12 meses', 24990, { meses: 12 }],

@@ -13,11 +13,11 @@ export function ligarAssinatura(u) {
 }
 
 export const PLANOS = {
-  // 25/12/2026 (Dante): saem o teste de 48 horas e a degustação; entram o Básico (R$ 9,90) e o Completo (R$ 29,90), só mensais,
+  // 25/12/2026 (Dante; Completo baixou de 29,90 para 24,90 no mesmo dia): saem o teste de 48 horas e a degustação; entram o Básico (R$ 9,90) e o Completo (R$ 24,90), só mensais,
   // mesmo preço no Pix e no cartão. Os planos antigos saem da venda (oculto/legado) mas continuam valendo para quem já tem:
   // as renovações automáticas, os pedidos de Pix antigos e o /admin ainda usam esses nomes, e quem assina mantém o preço.
   basico: { nome: 'Básico', periodo: '1 mês', meses: 1, valor: 990, valorCartao: 990, basico: true, desc: 'Mesa, Notícias e Educação' },
-  completo: { nome: 'Completo', periodo: '1 mês', meses: 1, valor: 2990, valorCartao: 2990, desc: 'Todas as abas e o assistente de IA' },
+  completo: { nome: 'Completo', periodo: '1 mês', meses: 1, valor: 2490, valorCartao: 2490, desc: 'Todas as abas e o assistente de IA' },
   gratis: { nome: 'Grátis', periodo: '48 horas', horas: 48, valor: 0, unico: true, gratis: true, oculto: true },
   degustacao: { nome: 'Degustação', periodo: '7 dias', dias: 7, valor: 499, unico: true, oculto: true },
   mensal: { nome: '1 mês', periodo: '1 mês', meses: 1, valor: 2490, valorCartao: 1990, oculto: true, legado: true },
@@ -336,7 +336,7 @@ export async function apiAssinatura(req, env, conta, acao) {
   if (req.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405);
   if (!mesmaOrigem(req)) return json({ erro: 'Origem não permitida.' }, 403);
   if (acao === 'gratis') {
-    if (PLANOS.gratis.oculto) return json({ erro: 'O teste grátis acabou. Escolha o Básico (R$ 9,90) ou o Completo (R$ 29,90).' }, 400);
+    if (PLANOS.gratis.oculto) return json({ erro: 'O teste grátis acabou. Escolha o Básico (R$ 9,90) ou o Completo (R$ 24,90).' }, 400);
     if (!(await podeGratis(env, conta, req))) return json({ erro: 'As 48 horas grátis são uma vez por pessoa e por aparelho, para quem ainda não usou nem assinou. Escolha um plano.' }, 400);
     if (!(await dentroDoLimite(env, 'gratis:' + conta.id, 3, 3600))) return json({ erro: 'Muitas tentativas. Tente de novo mais tarde.' }, 429);
     const agora = new Date().toISOString();
@@ -618,7 +618,7 @@ export function menorPorDia(cartao = false) {
 export function perguntasVitrine(cartao = false) {
   // sem preços na página inicial por enquanto (15/11/2026, pedido do Dante): eles aparecem depois do cadastro e em /planos
   return [
-    ['Quanto custa?', 'São dois planos mensais. O Básico, por R$ 9,90, abre a Mesa, as Notícias e a Educação. O Completo, por R$ 29,90, abre todas as abas (Mercado, Indicadores, Fundamentos, Calendário, Opções e as outras) e o assistente de IA. Dá para começar no Básico e passar para o Completo quando quiser. O fechamento do mercado, os indicadores de hoje e as calculadoras desta página são abertos para todos, sem cadastro.'],
+    ['Quanto custa?', 'São dois planos mensais. O Básico, por R$ 9,90, abre a Mesa, as Notícias e a Educação. O Completo, por R$ 24,90, abre todas as abas (Mercado, Indicadores, Fundamentos, Calendário, Opções e as outras) e o assistente de IA. Dá para começar no Básico e passar para o Completo quando quiser. O fechamento do mercado, os indicadores de hoje e as calculadoras desta página são abertos para todos, sem cadastro.'],
     ['Preciso de cartão de crédito?', 'Não. Você pode pagar no Pix (pagamento único de 1 mês), no Pix Automático ou no cartão, pelo mesmo preço.'],
     ['Como cancelo?', 'No cartão ou no Pix Automático, você cancela quando quiser na página de assinatura (no Pix Automático, também pelo app do banco), sem multa, e o acesso continua até o fim do período pago. No Pix de pagamento único não há renovação: o acesso termina na data de validade. Na primeira assinatura, dá para pedir o reembolso integral em até 7 dias.'],
     ['Funciona no celular?', 'Sim. O painel se ajusta à tela do celular e pode ser instalado como aplicativo, no celular e no computador. A conta pode ficar aberta em até 2 aparelhos ao mesmo tempo.'],

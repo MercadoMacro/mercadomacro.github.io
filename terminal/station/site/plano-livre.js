@@ -38,7 +38,7 @@
     d.className = 'mm-cadeado';
     d.innerHTML = `<span class="mm-cad-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
       <h3>${basico ? 'Disponível no plano Completo' : 'Disponível para assinantes'}</h3>
-      <p>${basico ? 'No Básico você usa a Mesa, as Notícias e a Educação.' : 'No plano grátis você usa a Mesa, as Notícias e a Educação.'} ${basico ? 'Passe para o Completo (R$ 29,90 por mês)' : 'Assine um plano'} para abrir ${texto || 'esta aba'}, o assistente de IA e todo o resto do terminal.</p>
+      <p>${basico ? 'No Básico você usa a Mesa, as Notícias e a Educação.' : 'No plano grátis você usa a Mesa, as Notícias e a Educação.'} ${basico ? 'Passe para o Completo (R$ 24,90 por mês)' : 'Assine um plano'} para abrir ${texto || 'esta aba'}, o assistente de IA e todo o resto do terminal.</p>
       <div class="mm-cad-acoes"><a class="prim" href="${basico ? '/assinar?plano=completo' : '/assinar'}">${basico ? 'Mudar para o Completo' : 'Ver planos'}</a>${LIVRES.map((id) => `<button type="button" data-ir-aba="${id}">Ir para ${NOMES[id]}</button>`).join('')}</div>`;
     d.addEventListener('click', (e) => { const b = e.target.closest('[data-ir-aba]'); if (b) { painel.closest('.mm-cad-fundo')?.remove(); document.getElementById('tab-' + b.dataset.irAba)?.click(); } });
     painel.prepend(d);
