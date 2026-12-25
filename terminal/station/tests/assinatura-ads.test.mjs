@@ -34,13 +34,23 @@ test('visita direta e recusa: só a tag base, sem cookies e sem o clique', () =>
   assert.equal(direta.tags.length, 1);
   assert.equal(JSON.stringify([...direta.window.dataLayer[0]]), JSON.stringify(['consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' }]));
   assert.equal(liberou(direta.window), false);
+  // 25/12/2026: quem vem do anúncio é medido sem cookies, com o clique no endereço, mesmo sem o "Permitir"
   const anuncio = pagina('/assinar?gclid=teste', storage);
   assert.equal(anuncio.tags.length, 1);
-  assert.doesNotMatch(JSON.stringify(anuncio.window.dataLayer), /gclid/);
+  assert.equal(liberou(anuncio.window), false);
+  assert.match(anuncio.window.dataLayer.at(-1)[2].page_location, /gclid=teste$/);
+  assert.equal(typeof anuncio.window.mmAdsCadastro, 'function');
   anuncio.botoes.find(b => b.textContent === 'Agora não').onclick();
-  const volta = pagina('/assinar?gclid=teste', storage);
+  const volta = pagina('/assinar', storage);
   assert.equal(liberou(volta.window), false);
-  assert.doesNotMatch(JSON.stringify(volta.window.dataLayer), /gclid/);
+  assert.match(volta.window.dataLayer.at(-1)[2].page_location, /gclid=teste$/);
+  // o cadastro vira conversão sem cookies
+  volta.window.mmAdsCadastro();
+  assert.ok(volta.window.dataLayer.some(e => e[0] === 'event' && e[2].send_to === 'AW-18587395504/zAg2CJbIx78dELDLlJ9F'));
+  // sem clique de anúncio guardado, nada além da tag base
+  const outra = pagina('/', new Map());
+  assert.equal(outra.window.mmAdsCadastro, undefined);
+  assert.doesNotMatch(JSON.stringify(outra.window.dataLayer), /gclid/);
 });
 test('login, checkout e retorno reportam somente o recibo confirmado', async () => {
   const storage = new Map();
