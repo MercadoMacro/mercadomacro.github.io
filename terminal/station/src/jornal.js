@@ -656,7 +656,7 @@ const CONVITES = {
 };
 export function conviteMeio(secao) {
   const t = CONVITES[secao] || CONVITES.Mercados;
-  return `<aside class="convite sans"><span><b>${esc(t)}</b> no terminal Mercado Macro. Teste grátis por 48 horas.</span><a href="/entrar?origem=jornal-meio">Testar grátis</a></aside>`;
+  return `<aside class="convite sans"><span><b>${esc(t)}</b> no terminal Mercado Macro. Planos a partir de R$ 9,90 por mês.</span><a href="/entrar?origem=jornal-meio">Conhecer os planos</a></aside>`;
 }
 export function comConvite(pars) {
   const out = [], lista = Array.isArray(pars) ? pars : [];
@@ -809,7 +809,7 @@ ${imgTopo(imagem)}${m.foto && m.foto_credito ? `<p class="credito sans">Foto: ${
 ${m.dados && m.dados.abertura ? '' : quadroHtml(m.dados)}
 ${m.fontes.length ? `<section class="fontes"><h2>Fontes</h2><ul>${m.fontes.map((f) => `<li>${esc(f.f)}: <a href="${esc(f.link)}" rel="noopener nofollow" target="_blank">${esc(f.t)}</a></li>`).join('')}</ul></section>` : ''}
 <div class="part"><a href="https://wa.me/?text=${enc(m.titulo + ' ' + url)}" target="_blank" rel="noopener">Compartilhar no WhatsApp</a><a href="https://t.me/share/url?url=${enc(url)}&amp;text=${enc(m.titulo)}" target="_blank" rel="noopener">Telegram</a><a href="https://twitter.com/intent/tweet?url=${enc(url)}&amp;text=${enc(m.titulo)}" target="_blank" rel="noopener">X</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}" target="_blank" rel="noopener">LinkedIn</a></div>
-<div class="cta"><b>Acompanhe o mercado ao vivo</b>Cotações, notícias traduzidas na hora, agenda econômica e a Jade, assistente de IA, num só terminal. Teste grátis por 48 horas, sem cartão.<br><a href="/entrar?origem=jornal">Testar grátis</a></div>
+<div class="cta"><b>Acompanhe o mercado ao vivo</b>Cotações, notícias traduzidas na hora, agenda econômica e a Jade, assistente de IA, num só terminal. Planos a partir de R$ 9,90 por mês.<br><a href="/entrar?origem=jornal">Conhecer os planos</a></div>
 ${outras.length ? `<section class="leia sans"><h2>Leia também</h2><ul>${outras.map((o) => `<li><a href="/jornal/${esc(o.slug)}">${esc(o.titulo)}</a><span class="hora">${esc(o.secao)} · ${esc(dataCurta(o.publicado))}</span></li>`).join('')}</ul></section>` : ''}
 <p class="aviso">Conteúdo informativo, sem recomendação de compra ou venda de ativos. Números de fontes públicas e de mercado, sujeitos a revisão.</p></article>`;
   return moldura({ titulo: `${m.titulo} | Jornal Mercado Macro`, descricao: m.linha_fina, canonico: url, ld, corpo, tipoOg: 'article', imagem });
@@ -870,7 +870,7 @@ export async function paginaJornal(req, env, p, agendaFn = null, pregaoFn = null
     const ms = (await env.DB.prepare("SELECT * FROM jornal WHERE status = 'publicada' ORDER BY publicado DESC LIMIT 60").all()).results.map(linha);
     const faixa = await faixaCotacoes(env);
     const chips = `<nav class="filtros sans" aria-label="Editorias"><a href="/jornal"${filtro ? '' : ' class="on"'}>Todas</a>${FILTROS.map((f) => `<a href="/jornal?secao=${encodeURIComponent(f)}"${f === filtro ? ' class="on"' : ''}>${f}</a>`).join('')}</nav>`;
-    const cta = `<section class="cta cta-capa sans"><div><b>Do noticiário à decisão em segundos</b>Dólar, juros, bolsas do mundo, notícias traduzidas com o impacto no mercado e a Jade, assistente de IA, num só terminal.</div><div><a href="/entrar?origem=jornal-capa">Testar grátis por 48h</a><span>Sem cartão de crédito</span></div></section>`;
+    const cta = `<section class="cta cta-capa sans"><div><b>Do noticiário à decisão em segundos</b>Dólar, juros, bolsas do mundo, notícias traduzidas com o impacto no mercado e a Jade, assistente de IA, num só terminal.</div><div><a href="/entrar?origem=jornal-capa">Assinar a partir de R$ 9,90</a><span>Pix ou cartão, cancele quando quiser</span></div></section>`;
     const canal = CANAL_TELEGRAM ? `<section class="canal sans"><div><span class="kick">Canal grátis no Telegram</span><b>O mercado no seu celular, sem ruído</b>Siga o canal do Mercado Macro no Telegram e acompanhe as matérias do Jornal e os destaques do dia.</div><a href="${esc(CANAL_TELEGRAM)}" target="_blank" rel="noopener">Entrar no canal do Telegram</a></section>` : '';
     let corpo;
     if (!ms.length) corpo = '<p class="vazio">As primeiras matérias saem em breve.</p>';

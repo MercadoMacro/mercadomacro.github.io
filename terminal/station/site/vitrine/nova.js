@@ -59,8 +59,8 @@
   function aba(cad, foco) {
     tE.setAttribute('aria-selected', !cad); tC.setAttribute('aria-selected', cad);
     $('p-entrar').hidden = cad; $('p-cad').hidden = !cad;
-    $('auth-t').textContent = cad ? 'Teste grátis por 48 horas' : 'Entre no terminal';
-    $('auth-s').textContent = cad ? 'Leva menos de um minuto, sem cartão.' : 'Já tem conta? Entre com seu e-mail e senha.';
+    $('auth-t').textContent = cad ? 'Crie sua conta' : 'Entre no terminal';
+    $('auth-s').textContent = cad ? 'Leva menos de um minuto. Depois você escolhe o plano.' : 'Já tem conta? Entre com seu e-mail e senha.';
     if (foco) (cad ? fC : fE).querySelector('input').focus({ preventScroll: true });
   }
   tE.onclick = function () { aba(false, true); };
@@ -192,7 +192,7 @@
         $('pronto-planos').hidden = false;
       } else if (j.planos && j.planos.length) {
         $('pronto-pl').innerHTML = j.planos.map(function (p) {
-          return '<li' + (p.id === 'gratis' ? ' class="destaque"' : '') + '><span><b>' + esc(p.nome) + '</b><small>' + esc(p.periodo) + ' de acesso' + (p.id === 'gratis' ? ', sem pagar nada' : '') + '</small></span>'
+          return '<li' + (p.id === 'gratis' ? ' class="destaque"' : '') + '><span><b>' + esc(p.nome) + '</b><small>' + esc(p.desc || (p.periodo + ' de acesso')) + (p.id === 'gratis' ? ', sem pagar nada' : '') + '</small></span>'
             + '<strong>' + (p.valor ? reaisC(p.valor) : 'R$ 0') + (p.meses > 1 ? '<small>' + reaisC(Math.round(p.valor / p.meses)) + ' por mês</small>' : '') + '</strong></li>';
         }).join('');
         $('pronto-planos').hidden = false;

@@ -1,12 +1,12 @@
-/* Plano grátis (48 horas, 29/10/2026): só Mesa, Notícias e Educação ficam abertas.
+/* Plano grátis (48 horas, 29/10/2026) e, desde 25/12/2026, o Básico (R$ 9,90): só Mesa, Notícias e Educação ficam abertas.
    As outras abas aparecem com cadeado e mostram um cartão para assinar. A situação vem de /api/auth/eu
    (gratis: true) e fica guardada em localStorage mm_plano para valer já na próxima abertura. */
 (() => {
   'use strict';
   const LIVRES = ['mesa-panel', 'news-panel', 'edu-panel'];
   const GUARDA = 'mm_plano';
-  let gratis = false;
-  try { gratis = localStorage.getItem(GUARDA) === 'gratis'; } catch (e) {}
+  let gratis = false, basico = false; // 25/12/2026: o Básico (R$ 9,90) tem o mesmo limite; o cartão oferece o Completo
+  try { gratis = localStorage.getItem(GUARDA) === 'gratis'; basico = localStorage.getItem(GUARDA + '_b') === '1'; } catch (e) {}
 
   const fora = LIVRES.map((id) => `:not([data-tab="${id}"]):not([data-mobile-tab="${id}"])`).join('');
   const tranca = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E\")";
@@ -37,9 +37,9 @@
     const d = document.createElement('div');
     d.className = 'mm-cadeado';
     d.innerHTML = `<span class="mm-cad-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
-      <h3>Disponível para assinantes</h3>
-      <p>No plano grátis você usa a Mesa, as Notícias e a Educação. Assine um plano para abrir ${texto || 'esta aba'} e todo o resto do terminal.</p>
-      <div class="mm-cad-acoes"><a class="prim" href="/assinar">Ver planos</a>${LIVRES.map((id) => `<button type="button" data-ir-aba="${id}">Ir para ${NOMES[id]}</button>`).join('')}</div>`;
+      <h3>${basico ? 'Disponível no plano Completo' : 'Disponível para assinantes'}</h3>
+      <p>${basico ? 'No Básico você usa a Mesa, as Notícias e a Educação.' : 'No plano grátis você usa a Mesa, as Notícias e a Educação.'} ${basico ? 'Passe para o Completo (R$ 29,90 por mês)' : 'Assine um plano'} para abrir ${texto || 'esta aba'}, o assistente de IA e todo o resto do terminal.</p>
+      <div class="mm-cad-acoes"><a class="prim" href="${basico ? '/assinar?plano=completo' : '/assinar'}">${basico ? 'Mudar para o Completo' : 'Ver planos'}</a>${LIVRES.map((id) => `<button type="button" data-ir-aba="${id}">Ir para ${NOMES[id]}</button>`).join('')}</div>`;
     d.addEventListener('click', (e) => { const b = e.target.closest('[data-ir-aba]'); if (b) { painel.closest('.mm-cad-fundo')?.remove(); document.getElementById('tab-' + b.dataset.irAba)?.click(); } });
     painel.prepend(d);
   }
@@ -83,8 +83,10 @@
   aplicar();
   fetch('/api/auth/eu', { credentials: 'same-origin', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     if (!j) return;
-    const agora = !!j.gratis;
-    try { if (agora) localStorage.setItem(GUARDA, 'gratis'); else localStorage.removeItem(GUARDA); } catch (e) {}
-    if (agora !== gratis) { gratis = agora; aplicar(); }
+    const agora = !!j.gratis, b = !!j.basico;
+    try { if (agora) localStorage.setItem(GUARDA, 'gratis'); else localStorage.removeItem(GUARDA); if (b) localStorage.setItem(GUARDA + '_b', '1'); else localStorage.removeItem(GUARDA + '_b'); } catch (e) {}
+    const mudou = b !== basico; basico = b;
+    if (mudou) document.querySelectorAll('.mm-cadeado').forEach((c) => c.remove());
+    if (agora !== gratis || mudou) { gratis = agora; aplicar(); }
   }).catch(() => {});
 })();
