@@ -2726,16 +2726,18 @@ document.addEventListener('keydown', (e) => {
   applyCollapsed();
 
   // recolhida: ao passar o mouse, abre por cima do painel (sem empurrar o conteúdo), como no Cloudflare
-  let peekT = 0;
+  let peekT = 0, pertoSub = false;
   const peek = (on) => {
     clearTimeout(peekT);
+    // ao sair: recolhe em 0,3 s; se o mouse estava nos sub-itens (ou no item que os abre), espera 2 s (Dante, 13/11 e 25/12/2026)
     peekT = setTimeout(() => {
       if (on && !collapsed) return;
       document.body.classList.toggle('side-peek', on);
       document.body.classList.toggle('side-collapsed', on ? false : collapsed);
-    }, on ? 120 : 2000);   // ao sair, espera 2 s para recolher (pedido do Dante, 13/11/2026): dá tempo de ir aos sub-itens
+    }, on ? 120 : (pertoSub ? 2000 : 300));
   };
   if (matchMedia('(hover: hover)').matches) {
+    side.addEventListener('mouseover', (e) => { pertoSub = !!e.target.closest?.('.side-sub, .side-item[aria-expanded="true"]'); });
     side.addEventListener('mouseenter', () => { if (collapsed) peek(true); });
     side.addEventListener('mouseleave', () => { if (document.body.classList.contains('side-peek')) peek(false); });
   }
