@@ -593,3 +593,10 @@ html.vt2 .m-c { border-color: var(--fio); }
   body.nv-no-topo .mmh-launch:not([aria-expanded="true"]) { opacity: 0 !important; pointer-events: none !important; transform: scale(.8); }
 }
 .nv-arraste { display: none; }
+
+/* 25/12/2026: o que cada plano inclui, embaixo do preço */
+.vt-pl-itens { list-style: none; margin: 14px 0 0; padding: 14px 0 0; border-top: 1px solid var(--fio); display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; line-height: 1.45; color: var(--tx-2); }
+.vt-pl-itens li { position: relative; padding-left: 22px; }
+.vt-pl-itens li::before { content: ''; position: absolute; left: 3px; top: 5px; width: 10px; height: 5px; border-left: 2px solid var(--ouro); border-bottom: 2px solid var(--ouro); transform: rotate(-45deg); }
+.vt-pl-itens li.t { padding-left: 0; color: var(--tx); font-weight: 600; }
+.vt-pl-itens li.t::before { display: none; }

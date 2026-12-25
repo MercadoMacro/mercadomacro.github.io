@@ -362,3 +362,10 @@ main { width: 100%; }
 }
 .vt-ts { margin: 12px 0 0; }
 .vt-ts:empty { display: none; }
+
+/* 25/12/2026: o que cada plano inclui (página /planos) */
+.vt-pl-itens { list-style: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; line-height: 1.45; color: var(--text-2); }
+.vt-pl-itens li { position: relative; padding-left: 22px; }
+.vt-pl-itens li::before { content: ''; position: absolute; left: 3px; top: 5px; width: 10px; height: 5px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
+.vt-pl-itens li.t { padding-left: 0; color: var(--text); font-weight: 600; }
+.vt-pl-itens li.t::before { display: none; }

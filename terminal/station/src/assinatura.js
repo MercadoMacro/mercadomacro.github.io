@@ -25,6 +25,11 @@ export const PLANOS = {
   semestral: { nome: '6 meses', periodo: '6 meses', meses: 6, valor: 13900, valorCartao: 9990, oculto: true, legado: true },
   anual: { nome: '12 meses', periodo: '12 meses', meses: 12, valor: 24990, valorCartao: 17990, soCartao: true, oculto: true, legado: true },
 };
+// 25/12/2026 (Dante): o que cada plano inclui, em lista embaixo do preço (vitrine, /planos e /assinar)
+export const ITENS = {
+  basico: { itens: ['Mesa com cotações ao vivo do Brasil e do mundo', 'Gráficos de cada ativo, de 1 dia a 5 anos', 'Notícias do Brasil e do mundo traduzidas na hora', 'Jornal com abertura, meio-dia e fechamento', 'Educação com trilhas do básico ao avançado'] },
+  completo: { topo: 'Tudo do Básico, mais:', itens: ['Assistente de IA que explica o mercado (até 25 perguntas por dia)', 'Watchlist e mapa de calor', 'Mercado: panorama de bolsas, juros, moedas e cripto', 'Calendário econômico e Resumo semanal', 'Indicadores, curva de juros e fluxo da B3 e da CFTC', 'Fundamentos: balanços, proventos, insiders e 13F', 'Opções: montador de estratégias, gregas e cenários', 'Calculadoras de renda fixa, juros compostos e aposentadoria', 'Resumo para cliente e resumo das notícias pela IA'] },
+};
 // planos com acesso só a Mesa, Notícias e Educação, sem a IA (o teste de 48 horas antigo e o Básico)
 export const PLANOS_LIMITADOS = ['gratis', 'basico'];
 export const GRATIS_DIAS = 1; // liberação grátis feita pelo administrador (era 3 até 26/10/2026; no /admin ele escolhe os dias)
@@ -329,7 +334,7 @@ export async function apiAssinatura(req, env, conta, acao) {
       pixRecorrente: !!sit.pixRecorrente && pixStripe,
       formaAssinatura: sit.formaAssinatura || 'cartao',
       plano: ((await env.DB.prepare('SELECT plano FROM usuarios WHERE id = ?').bind(conta.id).first()) || {}).plano || null,
-      planos: Object.entries(PLANOS).filter(([k, p]) => !p.oculto && !(p.soCartao && !sit.cartao) && (p.gratis ? gratis : !(p.unico && deg))).map(([k, p]) => ({ id: k, nome: p.nome, desc: p.desc || '', periodo: p.periodo, valor: p.valor, valorCartao: p.valorCartao || null, meses: p.meses || 0, unico: !!p.unico, soCartao: !!p.soCartao })),
+      planos: Object.entries(PLANOS).filter(([k, p]) => !p.oculto && !(p.soCartao && !sit.cartao) && (p.gratis ? gratis : !(p.unico && deg))).map(([k, p]) => ({ id: k, nome: p.nome, desc: p.desc || '', itens: ITENS[k] || null, periodo: p.periodo, valor: p.valor, valorCartao: p.valorCartao || null, meses: p.meses || 0, unico: !!p.unico, soCartao: !!p.soCartao })),
       pagamentos: pags,
     });
   }
@@ -591,16 +596,17 @@ export function planosVitrine(cartao = false, curto = false) {
   const porMes = (p) => (p.meses > 1 ? `<small>${reais(Math.round(p.valor / p.meses))} por mês</small>` : '<small>&nbsp;</small>');
   // com o cartão ligado, cada plano mostra também o preço no cartão (renovação automática)
   const noCartao = (p) => (!curto && cartao && p.valorCartao ? `<small class="vt-pl-cartao">No cartão: <b>${reais(p.valorCartao)}</b>${p.meses > 1 ? ` (${reais(Math.round(p.valorCartao / p.meses))} por mês)` : ''}, com renovação automática</small>` : '');
-  const nota = { basico: 'Mesa, Notícias e Educação', completo: 'Todas as abas e o assistente de IA', gratis: 'Abre a Mesa, Notícias e Educação, sem a IA', degustacao: 'Uma semana, uma vez só', mensal: 'Para experimentar', semestral: 'Mais tempo, menos por mês', anual: 'O menor preço por mês' };
+  const nota = { basico: 'Para acompanhar o dia', completo: 'O terminal inteiro', gratis: 'Abre a Mesa, Notícias e Educação, sem a IA', degustacao: 'Uma semana, uma vez só', mensal: 'Para experimentar', semestral: 'Mais tempo, menos por mês', anual: 'O menor preço por mês' };
   // plano só no cartão: aparece só com o Stripe ligado, com o preço do cartão no lugar do Pix
   const soCartao = (p) => ({ ...p, valor: p.valorCartao });
   // degustação saiu da página de assinatura (04/11/2026), então também não aparece nas páginas públicas (07/11/2026)
   // 19/11/2026 (auditoria da vitrine): em /planos, com o cartão ligado, o preço grande é o do cartão (o mais barato, como na
   // página de assinatura) e o Pix vem embaixo; antes era o contrário e o plano parecia mais caro do que é
   const cartaoPrimeiro = (id, p) => `<li class="vt-pl"><b>${p.nome}</b><strong>${reais(p.valorCartao)}</strong><span>No cartão ou no Pix Automático, com renovação automática</span>${porMes(soCartao(p))}<small class="vt-pl-cartao">No Pix sem renovação: <b>${reais(p.valor)}</b>, pagamento único</small><em>${nota[id] || ''}</em></li>`;
-  return Object.entries(PLANOS).filter(([id, p]) => !p.oculto && id !== 'degustacao' && !(p.soCartao && !cartao)).map(([id, p]) => (!curto && cartao && p.valorCartao && !p.soCartao && !p.gratis) ? cartaoPrimeiro(id, p) : p.soCartao
+  const lista = (id) => (ITENS[id] ? `<ul class="vt-pl-itens">${ITENS[id].topo ? `<li class="t">${ITENS[id].topo}</li>` : ''}${ITENS[id].itens.map((t) => `<li>${t}</li>`).join('')}</ul>` : '');
+  return Object.entries(PLANOS).filter(([id, p]) => !p.oculto && id !== 'degustacao' && !(p.soCartao && !cartao)).map(([id, p]) => [id, (!curto && cartao && p.valorCartao && !p.soCartao && !p.gratis) ? cartaoPrimeiro(id, p) : p.soCartao
     ? `<li class="vt-pl destaque"><b>${p.nome}</b><strong>${reais(p.valorCartao)}</strong><span>${curto ? 'No cartão' : 'Só no cartão, com renovação automática'}</span>${porMes(soCartao(p))}<em>${nota[id] || ''}</em></li>`
-    : `<li class="vt-pl"><b>${p.nome}</b><strong>${p.gratis ? 'R$ 0' : reais(p.valor)}</strong><span>${p.gratis ? (curto ? 'Sem cartão' : p.periodo + ' de acesso') : curto ? (cartao ? 'Pix ou cartão' : 'No Pix') : p.meses && !p.unico ? 'Pagamento único no Pix' : p.periodo + ' de acesso'}</span>${porMes(p)}${noCartao(p)}<em>${nota[id] || ''}</em></li>`).join('');
+    : `<li class="vt-pl"><b>${p.nome}</b><strong>${p.gratis ? 'R$ 0' : reais(p.valor)}</strong><span>${p.gratis ? (curto ? 'Sem cartão' : p.periodo + ' de acesso') : curto ? (cartao ? 'Pix ou cartão' : 'No Pix') : p.meses && !p.unico ? 'Pagamento único no Pix' : p.periodo + ' de acesso'}</span>${porMes(p)}${noCartao(p)}<em>${nota[id] || ''}</em></li>`]).map(([id, h]) => h.replace(/<\/li>$/, lista(id) + '</li>').replace(/^<li class="vt-pl">/, id === 'completo' ? '<li class="vt-pl destaque">' : '<li class="vt-pl">')).join('');
 }
 
 // página inicial (15/11/2026): o menor preço por mês e as perguntas frequentes, com os preços do mesmo PLANOS
@@ -761,6 +767,7 @@ export const SCRIPT_ASSINAR = `(function(){
         + '<span class="u">' + (cartao ? CADA[p.meses] || ('a cada ' + p.meses + ' meses') : 'pagamento único') + '</span>'
         + '<span class="e">' + (p.meses > 1 ? (cartao ? 'equivale a ' + reais(porMes(p, forma)) + ' por mês' : 'equivale a ' + p.meses + ' × ' + reais(porMes(p, forma))) : '') + '</span>'
         + (p.desc ? '<span class="e">' + esc(p.desc) + '</span>' : '')
+        + (p.itens ? '<span class="it">' + (p.itens.topo ? '<span class="t">' + esc(p.itens.topo) + '</span>' : '') + p.itens.itens.map(function(t){ return '<span>' + esc(t) + '</span>'; }).join('') + '</span>' : '') // spans: o cartão é um botão
         + '<span class="r">' + (cartao
           ? 'Renovação automática: ' + reais(v) + ' ' + (p.meses === 1 ? 'todo mês' : p.meses === 12 ? 'todo ano' : 'a cada ' + p.meses + ' meses') + '. Cancele quando quiser.'
           : esc(p.periodo) + ' de acesso, sem renovação automática. Ao fim do período, você renova se quiser.') + '</span></button>';
@@ -944,6 +951,11 @@ h2{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--text
 .pl .u{color:var(--text-2);font-size:13px}
 .pl .e{color:var(--text-3);font-size:12.5px;min-height:18px}
 .pl .r{color:var(--text-2);font-size:12.5px;line-height:1.45;border-top:1px dashed var(--line-2);padding-top:8px;margin-top:8px}
+.pl .it{margin:8px 0 0;display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:1.4;color:var(--text-2)}
+.pl .it>span{position:relative;padding-left:18px}
+.pl .it>span::before{content:'';position:absolute;left:2px;top:4px;width:9px;height:5px;border-left:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg)}
+.pl .it>span.t{padding-left:0;font-weight:600;color:var(--text)}
+.pl .it>span.t::before{display:none}
 .dica{margin-top:10px;color:var(--text-2);font-size:13px;line-height:1.5;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .dica button{background:none;border:0;color:var(--accent-text);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}
 .caixa{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}
