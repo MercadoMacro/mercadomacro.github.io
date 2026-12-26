@@ -41,9 +41,11 @@ export const PAGINAS_HOJE = {
   '/selic-e-cdi-hoje': {
     chave: 'selic', nome: 'Selic', img: 'brasilia',
     // 09/12/2026 (Search Console): quem busca "cdi hoje" quer o número do CDI; ele entra no título e na descrição
-    titulo: (v, x = {}) => v ? `Selic hoje ${brn(v, 2)}% e CDI ${x.cdi != null ? brn(x.cdi, 2) + '%' : 'em vigor'} ao ano | Mercado Macro` : 'Selic e CDI hoje: taxa atual e o próximo Copom | Mercado Macro',
-    desc: (v, x = {}) => v && x.cdi != null ? `Selic em ${brn(v, 2)}% e CDI em ${brn(x.cdi, 2)}% ao ano. Quanto rende R$ 10 mil no CDI, a data do próximo Copom e o que o mercado discute sobre os juros.` : null,
-    h1: 'Selic e CDI hoje',
+    // 26/12/2026 (Search Console): "cdi hoje" é a busca que mais aparece (posição 30) e as buscas com o mês ("cdi hoje dezembro 2026")
+    // ficavam no topo; o CDI vem primeiro e o mês entra no título, no H1 e na descrição
+    titulo: (v, x = {}) => v && x.cdi != null ? `CDI hoje ${brn(x.cdi, 2)}% e Selic ${brn(v, 2)}% em ${x.mes} | Mercado Macro` : 'CDI e Selic hoje: taxa atual e o próximo Copom | Mercado Macro',
+    desc: (v, x = {}) => v && x.cdi != null ? `CDI hoje em ${brn(x.cdi, 2)}% ao ano (${brn(x.dia, 4)}% ao dia) e Selic em ${brn(v, 2)}% em ${x.mes}. Quanto rende R$ 10 mil no CDI e a data do próximo Copom.` : null,
+    h1: 'CDI e Selic hoje',
     termo: /selic|copom|juros|cdi/i,
     texto: 'A taxa Selic e o CDI em vigor, a data da próxima reunião do Copom e o que o mercado está discutindo sobre os juros no Brasil.',
     faq: [
@@ -117,12 +119,16 @@ export async function paginaHoje(req, env, p) {
     const cdi = (await cdiAnual()) ?? (selic != null ? selic - 0.1 : null);
     valor = selic; extraT.cdi = cdi;
     const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+    extraT.mes = `${MESES[+hoje.slice(5, 7) - 1]} de ${hoje.slice(0, 4)}`;
+    // CDI ao dia: a taxa anual é na base de 252 dias úteis
+    extraT.dia = cdi != null ? (Math.pow(1 + cdi / 100, 1 / 252) - 1) * 100 : null;
     const prox = COPOM.find((d) => d >= hoje);
     const pre = ult?.juros?.pre, ipca = ult?.juros?.ipca;
     corpo = `<p class="lead">${esc(cfg.texto)}</p>
 <div class="grid">
   <div class="card"><div class="n">Selic (meta)</div><div class="v">${selic != null ? brn(selic, 2) + '% a.a.' : '—'}</div></div>
   <div class="card"><div class="n">CDI</div><div class="v">${cdi != null ? brn(cdi, 2) + '% a.a.' : '—'}</div></div>
+  <div class="card"><div class="n">CDI ao dia</div><div class="v">${extraT.dia != null ? brn(extraT.dia, 4) + '% a.d.' : '—'}</div></div>
   <div class="card"><div class="n">Próximo Copom</div><div class="v">${prox ? ddmm(prox) + '/' + prox.slice(0, 4) : '—'}</div></div>
   ${pre ? `<div class="card"><div class="n">${esc(pre.nome)}</div><div class="v">${brn(pre.taxa, 2)}% a.a.</div></div>` : ''}
   ${ipca ? `<div class="card"><div class="n">${esc(ipca.nome)}</div><div class="v">IPCA + ${brn(ipca.taxa, 2)}%</div></div>` : ''}
@@ -158,7 +164,8 @@ ${jornal}`;
     { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Mercado Macro', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name: cfg.h1, item: url }] },
     { '@type': 'FAQPage', mainEntity: cfg.faq.map(([q, r]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: r } })) },
   ] };
-  return resposta(pagina({ titulo, descricao, canonico: url, h1: cfg.h1, data, corpo, ld, imagem: `${SITE}/jornal-img/og/${cfg.img}.jpg`,
+  const h1 = cfg.chave === 'selic' && extraT.mes ? `${cfg.h1} (${extraT.mes})` : cfg.h1;
+  return resposta(pagina({ titulo, descricao, canonico: url, h1, data, corpo, ld, imagem: `${SITE}/jornal-img/og/${cfg.img}.jpg`,
     script: cfg.chave === 'selic' ? '' : '/js/pg/hoje.js?v=1',
     rodape: 'Cotação ao vivo com atraso de até 15 minutos; fechamentos registrados após o pregão. Selic e CDI do Banco Central.' }));
 }

@@ -950,7 +950,10 @@ export async function slugsParaSitemap(env) {
 
 /* Sitemap de notícias do Google (27/11/2026, SEO): só as matérias dos últimos 2 dias, como o Google News pede */
 async function sitemapNoticias(env) {
-  const r = (await env.DB.prepare("SELECT slug, titulo, publicado FROM jornal WHERE status = 'publicada' AND publicado > ? ORDER BY publicado DESC LIMIT 1000").bind(Date.now() - 2 * 86400000).all()).results;
+  let r = (await env.DB.prepare("SELECT slug, titulo, publicado FROM jornal WHERE status = 'publicada' AND publicado > ? ORDER BY publicado DESC LIMIT 1000").bind(Date.now() - 2 * 86400000).all()).results;
+  // 26/12/2026 (Search Console, "Tag XML ausente"): em feriado e fim de semana não há matéria de 2 dias e o sitemap saía vazio;
+  // aí entram as 10 últimas publicadas (o Google só ignora as antigas, sem erro)
+  if (!r.length) r = (await env.DB.prepare("SELECT slug, titulo, publicado FROM jornal WHERE status = 'publicada' ORDER BY publicado DESC LIMIT 10").all()).results;
   const x = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
