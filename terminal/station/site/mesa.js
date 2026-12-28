@@ -761,6 +761,8 @@
     if (q === 'antiga') localStorage.removeItem('mm_m1_news_top');
     newsTop = localStorage.getItem('mm_m1_news_top') === '1';
   } catch (e) { /* sem acesso */ }
+  // a mesma prévia liga as linhas zebradas nas tabelas da Mesa 1, como na Mesa 3 (Dante, 28/12/2026)
+  document.documentElement.classList.toggle('ms-grade', newsTop);
   const SIGLA_NEWS = { Reuters: 'RTRS', Bloomberg: 'BBG', 'Bloomberg Línea': 'BBG', CNBC: 'CNBC', 'Financial Juice': 'FJ', ForexLive: 'FXL', ZeroHedge: 'ZH', 'Zero Hedge': 'ZH',
     InfoMoney: 'INFO', Valor: 'VALOR', 'Valor Econômico': 'VALOR', 'Investing.com': 'INV', 'Investing.com BR': 'INV', 'Money Times': 'MT', Estadão: 'ESTD', Folha: 'FOLHA',
     'Folha de S.Paulo': 'FOLHA', G1: 'G1', Exame: 'EXAME', BitNotícias: 'BITN', Suno: 'SUNO', 'Wall Street Journal': 'WSJ', 'Financial Times': 'FT', 'The Economist': 'ECON',
@@ -1286,9 +1288,12 @@
   .ms-news .src { grid-area:src; font-size:10.5px; color:var(--text-3); }
   .ms-news .hr { grid-area:hr; align-self:start; font:600 10.5px 'JetBrains Mono', monospace; color:var(--text-3); padding:2px 6px; border-radius:6px; background:var(--surface-2); }
   .ms-news .hr.new { background:var(--neg); color:#fff; }
+  html.ms-grade .ms-tb tbody tr:nth-child(even), html.ms-grade .ms-dil tbody tr:nth-child(even) { background:color-mix(in srgb, var(--text) 5%, transparent); }
+  html.ms-grade .ms-tb tbody tr:hover, html.ms-grade .ms-dil tbody tr:hover { background:color-mix(in srgb, var(--text) 10%, transparent); }
+  html.ms-grade .ms-tb td { border-bottom-color:color-mix(in srgb, var(--line) 35%, transparent); }
   .ms-news-top { font-family:'JetBrains Mono', ui-monospace, monospace; }
   .ms-news-top li + li { border-top:1px solid color-mix(in srgb, var(--line) 45%, transparent); }
-  .ms-news-top li:nth-child(even) a { background:color-mix(in srgb, var(--surface-2) 55%, transparent); }
+  .ms-news-top li:nth-child(even) a { background:color-mix(in srgb, var(--text) 5%, transparent); }
   .ms-news-top a { grid-template-columns:42px 46px minmax(0,1fr); grid-template-areas:none; gap:8px; align-items:baseline; padding:7px 10px; }
   .ms-news-top a:hover, .ms-news-top li:nth-child(even) a:hover { background:var(--surface-2); }
   .ms-news-top .nt { color:#f5a623; font-size:11px; font-weight:700; }
