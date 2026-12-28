@@ -752,35 +752,23 @@
     try { return window.MMMercadoAberto?.(s) === false; } catch (e) { return false; }
   }
 
-  // 28/12/2026 (Dante): prévia das notícias da Mesa 1 no formato TOP da Mesa 3 (hora, sigla da fonte, manchete).
-  // ?noticias=top liga, ?noticias=antiga desliga
-  let newsTop = false;
-  try {
-    const q = new URLSearchParams(location.search).get('noticias');
-    if (q === 'top') localStorage.setItem('mm_m1_news_top', '1');
-    if (q === 'antiga') localStorage.removeItem('mm_m1_news_top');
-    newsTop = localStorage.getItem('mm_m1_news_top') === '1';
-  } catch (e) { /* sem acesso */ }
-  // a mesma prévia liga as linhas zebradas nas tabelas da Mesa 1, como na Mesa 3 (Dante, 28/12/2026)
-  document.documentElement.classList.toggle('ms-grade', newsTop);
+  // 28/12/2026 (Dante): notícias da Mesa 1 no formato TOP da Mesa 3 (hora, sigla da fonte, manchete) e tabelas zebradas;
+  // aprovado e ligado para todos no mesmo dia (a chave ?noticias= saiu)
+  try { localStorage.removeItem('mm_m1_news_top'); } catch (e) { /* sem acesso */ }
+  document.documentElement.classList.add('ms-grade');
   const SIGLA_NEWS = { Reuters: 'RTRS', Bloomberg: 'BBG', 'Bloomberg Línea': 'BBG', CNBC: 'CNBC', 'Financial Juice': 'FJ', ForexLive: 'FXL', ZeroHedge: 'ZH', 'Zero Hedge': 'ZH',
     InfoMoney: 'INFO', Valor: 'VALOR', 'Valor Econômico': 'VALOR', 'Investing.com': 'INV', 'Investing.com BR': 'INV', 'Money Times': 'MT', Estadão: 'ESTD', Folha: 'FOLHA',
     'Folha de S.Paulo': 'FOLHA', G1: 'G1', Exame: 'EXAME', BitNotícias: 'BITN', Suno: 'SUNO', 'Wall Street Journal': 'WSJ', 'Financial Times': 'FT', 'The Economist': 'ECON',
     MarketWatch: 'MKTW', 'Yahoo Finance': 'YHOO', 'Agência Brasil': 'ABR', 'Banco Central': 'BCB', B3: 'B3', CVM: 'CVM' };
   const siglaNews = (f) => SIGLA_NEWS[f] || String(f || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase() || '—';
   function newsHTML() {
-    const list = (typeof newsAll !== 'undefined' && Array.isArray(newsAll) ? newsAll : []).filter((n) => n && n.titulo && n.data).slice().sort((a, b) => b.data - a.data).slice(0, newsTop ? 18 : 14);
+    const list = (typeof newsAll !== 'undefined' && Array.isArray(newsAll) ? newsAll : []).filter((n) => n && n.titulo && n.data).slice().sort((a, b) => b.data - a.data).slice(0, 18);
     if (!list.length) return window.__newsErro ? '<div class="ms-empty">Notícias indisponíveis agora.</div>' : '<div class="ms-empty">Carregando notícias…</div>';
-    if (newsTop) return `<ul class="ms-news ms-news-top">${list.map((n) => {
+    return `<ul class="ms-news ms-news-top">${list.map((n) => {
       const fonte = n.fonte === 'Google News' ? (n.veiculo || 'Google News') : n.fonte;
       const t = new Date(n.data);
       const hr = sameDay(t, new Date()) ? t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
       return `<li><a href="${esc(n.link || '#')}" target="_blank" rel="noopener" title="${esc(fonte || '')}"${n.id ? ` data-nid="${esc(n.id)}"` : ''}><span class="nt">${hr}</span><span class="ns">${esc(siglaNews(fonte))}</span><span class="nh">${esc(n.titulo)}</span></a></li>`;
-    }).join('')}</ul>`;
-    return `<ul class="ms-news">${list.map((n) => {
-      const fonte = n.fonte === 'Google News' ? (n.veiculo || 'Google News') : n.fonte;
-      const t = new Date(n.data), recent = Date.now() - n.data < 60 * 60 * 1000;
-      return `<li><a href="${esc(n.link || '#')}" target="_blank" rel="noopener"${n.id ? ` data-nid="${esc(n.id)}"` : ''}><span class="tt">${esc(n.titulo)}</span><span class="src">${esc(fonte || '')}</span><span class="hr ${recent ? 'new' : ''}">${sameDay(t, new Date()) ? t.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span></a></li>`;
     }).join('')}</ul>`;
   }
 
@@ -1298,7 +1286,8 @@
   .ms-news-top a:hover, .ms-news-top li:nth-child(even) a:hover { background:var(--surface-2); }
   .ms-news-top .nt { color:#f5a623; font-size:11px; font-weight:700; }
   .ms-news-top .ns { color:#38bdf8; font-size:10.5px; font-weight:700; white-space:nowrap; overflow:hidden; }
-  .ms-news-top .nh { color:var(--text); font-size:12px; font-weight:600; line-height:1.4; }
+  .ms-news-top .nh { color:var(--text); font-size:12px; font-weight:600; line-height:1.4; min-width:0; overflow-wrap:anywhere; }
+  .ms-news-top, .ms-news-top li, .ms-news-top a { min-width:0; max-width:100%; }
   body.light .ms-news-top .nt { color:#b45309; }
   body.light .ms-news-top .ns { color:#0369a1; }
   .ms-link { border:0; background:none; color:var(--accent-ink); font:inherit; font-size:11.5px; cursor:pointer; padding:0; }
