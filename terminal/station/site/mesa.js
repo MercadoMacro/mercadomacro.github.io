@@ -1286,7 +1286,8 @@
   .ms-news-top a:hover, .ms-news-top li:nth-child(even) a:hover { background:var(--surface-2); }
   .ms-news-top .nt { color:#f5a623; font-size:11px; font-weight:700; }
   .ms-news-top .ns { color:#38bdf8; font-size:10.5px; font-weight:700; white-space:nowrap; overflow:hidden; }
-  .ms-news-top .nh { color:var(--text); font-size:12px; font-weight:600; line-height:1.4; }
+  .ms-news-top .nh { color:var(--text); font-size:12px; font-weight:600; line-height:1.4; min-width:0; overflow-wrap:anywhere; }
+  .ms-news-top, .ms-news-top li, .ms-news-top a { min-width:0; max-width:100%; }
   body.light .ms-news-top .nt { color:#b45309; }
   body.light .ms-news-top .ns { color:#0369a1; }
   .ms-link { border:0; background:none; color:var(--accent-ink); font:inherit; font-size:11.5px; cursor:pointer; padding:0; }
