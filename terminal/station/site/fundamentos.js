@@ -313,6 +313,7 @@
           </table></div>
         </section>
       </div>`;
+    window.__proEmpresa?.(d, body);   // prévia "Quem é dono" (pro.js, 31/12/2026)
     body.querySelectorAll('.fd-tk').forEach((btn) => btn.addEventListener('click', () => {
       const k = btn.dataset.sym;
       if (typeof window.openAssetChart === 'function') window.openAssetChart(`${k}.SA`, `${d.nome} (${k})`, d.tickers.map((x) => ({ s: `${x}.SA`, n: `${d.nome} (${x})` })), (s) => quotes.get(s.replace(/\.SA$/, '')));
