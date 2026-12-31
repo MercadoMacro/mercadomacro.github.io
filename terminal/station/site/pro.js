@@ -1,5 +1,5 @@
 /* =========================================================
-   FERRAMENTAS PRO (pedido do Dante, 31/12/2026), em prévia: ?pro=1 liga, ?pro=0 desliga
+   FERRAMENTAS PRO (pedido do Dante, 31/12/2026), do plano Completo
    1) Placar Fed x Copom: a chance de cada decisão nas próximas reuniões dos dois bancos centrais, lado a lado,
       e quanto mudou em uma semana. Mesma conta das telas do Fed (fed.js) e do Copom (copom.js).
    2) Quem compra o Brasil (seção nova de Macro e Fluxo): estrangeiro na B3, insiders (CVM 44) e
@@ -9,15 +9,11 @@
    Regra do painel: nada inventado; o que a fonte não traz aparece como "—". Nada aqui é recomendação.
    ========================================================= */
 (() => {
-  let liga = false;
-  try {
-    const q = new URLSearchParams(location.search).get('pro');
-    if (q === '1') localStorage.setItem('mm_pro', '1');
-    if (q === '0') localStorage.removeItem('mm_pro');
-    liga = localStorage.getItem('mm_pro') === '1';
-  } catch (e) { /* sem armazenamento */ }
-  window.MM_PRO = liga;
-  if (!liga) return;
+  // aprovado pelo Dante e ligado para todos no mesmo dia (a chave ?pro= saiu); as abas já são do Completo
+  try { localStorage.removeItem('mm_pro'); } catch (e) { /* sem armazenamento */ }
+  window.MM_PRO = true;
+  // plano limitado (grátis ou Básico): o aviso de insider não aparece (a seção fica atrás do cadeado)
+  const limitado = () => { try { return localStorage.getItem('mm_plano') === 'gratis' || localStorage.getItem('mm_plano_b') === '1'; } catch (e) { return false; } };
 
   const RAW = 'https://raw.githubusercontent.com/MercadoMacro/mercadomacro.github.io/main/terminal/';
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -132,7 +128,7 @@
   }
   function avisoInsider(ins) {
     const al = alertasInsider(ins);
-    if (!al.length || typeof window.toast !== 'function') return;
+    if (!al.length || typeof window.toast !== 'function' || limitado()) return;
     const chave = al.map((a) => `${a.e?.cvm}:${a.dia}:${a.vol}`).sort().join('|');
     let visto = '';
     try { visto = localStorage.getItem('mm_pro_ins_visto') || ''; } catch (e) { /* sem armazenamento */ }
