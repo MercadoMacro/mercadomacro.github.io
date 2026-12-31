@@ -36,8 +36,38 @@
     el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><defs><linearGradient id="vt2g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="rgba(240,185,11,.10)"/><stop offset="1" stop-color="rgba(240,185,11,0)"/></linearGradient></defs>' +
       '<path class="ar" d="' + d + ' L' + W + ' ' + H + ' L0 ' + H + 'Z"/><line class="gd" x1="0" x2="' + W + '" y1="' + u[1].toFixed(1) + '" y2="' + u[1].toFixed(1) + '"/>' +
       '<path class="ln" pathLength="1" d="' + d + '"/></svg>' +
-      '<p class="nv-papel-leg">Ibovespa · fechamentos de ' + dm(l[0][0]) + ' a ' + dm(l[l.length - 1][0]) + '</p>';
+      '<p class="nv-papel-leg"></p><i class="nv-papel-vl" hidden></i><i class="nv-papel-pt" hidden></i>';
     h.insertBefore(el, h.firstChild);
+    // 31/12/2026 (Dante): gráfico interativo. Parado: último fechamento e variação no período.
+    // Mouse em cima (ou toque no celular): linha vertical, ponto na curva e o fechamento daquele dia.
+    // Escuta na seção inteira sem bloquear cliques; botões e links continuam funcionando.
+    var leg = el.querySelector('.nv-papel-leg'), vl = el.querySelector('.nv-papel-vl'), pt = el.querySelector('.nv-papel-pt');
+    var pts = function (v) { return Math.round(v).toLocaleString('pt-BR'); };
+    var pct = function (a, b) { var x = (a / b - 1) * 100; return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%'; };
+    var cls = function (a, b) { return a > b ? 'up' : a < b ? 'dn' : ''; };
+    var ult = l[l.length - 1], pri = l[0];
+    function repouso() {
+      vl.hidden = pt.hidden = true; el.classList.remove('ativo');
+      leg.innerHTML = 'Ibovespa <b>' + pts(ult[1]) + '</b> <span class="' + cls(ult[1], pri[1]) + '">' + pct(ult[1], pri[1]) + '</span> desde ' + dm(pri[0]) + ' <em>· passe o mouse no gráfico</em>';
+    }
+    function mostra(clientX) {
+      var r = el.getBoundingClientRect(); if (!r.width) return;
+      var f = Math.min(1, Math.max(0, (clientX - r.left) / r.width)), i = Math.round(f * (l.length - 1));
+      var x = P[i][0] / W * r.width, y = P[i][1] / H * r.height, ant = l[i - 1] || l[i];
+      vl.style.transform = 'translateX(' + x.toFixed(1) + 'px)'; pt.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+      vl.hidden = pt.hidden = false; el.classList.add('ativo');
+      leg.innerHTML = dm(l[i][0]) + '/' + l[i][0].slice(2, 4) + ' · Ibovespa <b>' + pts(l[i][1]) + '</b> <span class="' + cls(l[i][1], ant[1]) + '">' + pct(l[i][1], ant[1]) + ' no dia</span> · <span class="' + cls(l[i][1], pri[1]) + '">' + pct(l[i][1], pri[1]) + ' desde ' + dm(pri[0]) + '</span>';
+    }
+    repouso();
+    var dentro = function (e) { var r = el.getBoundingClientRect(); return e.clientY >= r.top && e.clientY <= r.bottom; };
+    h.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' && dentro(e)) mostra(e.clientX); else if (e.pointerType === 'mouse') repouso(); });
+    h.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') repouso(); });
+    // no celular: toque fora de botão ou link mostra o dia; arrastar de lado percorre a curva sem atrapalhar a rolagem
+    var tocando = false;
+    h.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse' && dentro(e) && !e.target.closest('a,button,input,label')) { tocando = true; mostra(e.clientX); } });
+    h.addEventListener('pointermove', function (e) { if (tocando && e.pointerType !== 'mouse') mostra(e.clientX); });
+    var solta = function () { if (tocando) { tocando = false; setTimeout(repouso, 2500); } };
+    h.addEventListener('pointerup', solta); h.addEventListener('pointercancel', solta);
   }
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
