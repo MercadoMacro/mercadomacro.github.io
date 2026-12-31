@@ -92,6 +92,8 @@
     b.addEventListener('click', function () { if (b.dataset.plano) planoEscolhido = b.dataset.plano; abrir(b.dataset.ir === 'cadastrar', b); });
   });
   // prévia do layout novo dos planos: ?planos=novo liga, ?planos=antigo desliga
+  // 31/12/2026: prévia do de/por no Completo (?oferta=1 liga, ?oferta=0 desliga)
+  try { var qof = new URLSearchParams(location.search).get('oferta'); if (qof === '1') localStorage.setItem('mm_oferta', '1'); if (qof === '0') localStorage.removeItem('mm_oferta'); if (localStorage.getItem('mm_oferta') === '1') document.documentElement.classList.add('oferta'); } catch (e) { /* nada */ }
   try { var qpl = new URLSearchParams(location.search).get('planos'); if (qpl === 'novo') localStorage.setItem('mm_pl2', '1'); if (qpl === 'antigo') localStorage.removeItem('mm_pl2'); if (localStorage.getItem('mm_pl2') === '1') document.documentElement.classList.add('pl2'); } catch (e) { /* nada */ }
   document.querySelectorAll('[data-fechar]').forEach(function (b) { b.addEventListener('click', fechar); });
   document.addEventListener('keydown', function (e) {
