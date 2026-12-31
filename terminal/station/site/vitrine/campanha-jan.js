@@ -1,4 +1,4 @@
-/* Campanha de janeiro: relógio diário informativo, não indica expiração do preço. */
+/* Campanha de janeiro (Dante, 31/12/2026): relógio até o fim real da campanha, 30/01/2027 às 23h59. */
 (function () {
   'use strict';
   var root = document.getElementById('mm-campanha-jan');
@@ -12,8 +12,8 @@
     root.hidden = now < start || now >= end;
     if (now >= end) { clearInterval(interval); return; }
     if (root.hidden) return;
-    var seconds = Math.ceil((day - (now - start) % day) / 1000);
-    clock.textContent = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(function (n) { return String(n).padStart(2, '0'); }).join(':');
+    var seconds = Math.ceil((end - now) / 1000), dias = Math.floor(seconds / 86400);
+    clock.textContent = (dias ? dias + 'd ' : '') + [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60].map(function (n) { return String(n).padStart(2, '0'); }).join(':');
   }
   interval = setInterval(tick, 1000);
   tick();
