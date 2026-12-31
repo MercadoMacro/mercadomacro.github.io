@@ -1,0 +1,12 @@
+#mm-campanha-jan[hidden]{display:none!important}
+#mm-campanha-jan{margin:0 0 24px;padding:20px;border:1px solid #3d526a;border-radius:16px;background:#101b2b;color:#f1f5f9;text-align:center}
+#mm-campanha-jan .mm-camp-kicker{color:#facc15;font-weight:800;letter-spacing:.05em}
+#mm-campanha-jan .mm-camp-clock{font:700 2rem/1.3 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;color:#facc15}
+#mm-campanha-jan .mm-camp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+#mm-campanha-jan .mm-camp-card{padding:16px 8px;border:1px solid #52647a;border-radius:12px;display:grid;gap:5px;justify-items:center}
+#mm-campanha-jan .mm-camp-card:last-child{border-color:#eab308}
+#mm-campanha-jan .mm-camp-off{color:#86efac;font-weight:800}
+#mm-campanha-jan del{color:#cbd5e1}
+#mm-campanha-jan strong.mm-camp-price{font-size:clamp(1.25rem,4vw,2rem);color:#fff}
+#mm-campanha-jan small{color:#cbd5e1}
+@media(max-width:360px){#mm-campanha-jan .mm-camp-grid{grid-template-columns:1fr}}
