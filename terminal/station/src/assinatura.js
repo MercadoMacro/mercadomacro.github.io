@@ -32,6 +32,8 @@ export const ITENS = {
   completo: { topo: 'Tudo do Básico, mais as ferramentas de mesa profissional:', itens: ['Placar Fed x Copom: probabilidades no estilo FedWatch e das opções de Copom da B3', 'Quem é dono: acionistas de cada empresa, free float e quem entrou ou saiu (CVM)', 'Radar e alertas de insiders: compras e vendas de controladores e diretores (CVM 44)', 'Quem compra o Brasil: estrangeiro, insiders e especuladores numa tela', 'Especuladores: posição dos grandes fundos em dólar, juros, petróleo e ouro (CFTC)', 'Grandes gestores dos EUA: o que compraram e venderam no trimestre (13F)', 'Fluxo na B3 por investidor: estrangeiro, institucional e pessoa física', 'Curva de juros DI, indicadores e calendário econômico', 'Opções: montador de estratégias, gregas, volatilidade e probabilidades', 'Assistente de IA que explica o mercado (até 25 perguntas por dia)', 'Watchlist, mapa de calor, fundamentos, proventos e calculadoras'] },
 };
 // planos com acesso só a Mesa, Notícias e Educação, sem a IA (o teste de 48 horas antigo e o Básico)
+// preço "de" para a vitrine: só valores realmente cobrados (ver pagamentos); o Básico não tem preço anterior
+export const DE_POR = { completo: { de: 2990, nota: 'preço do acesso completo até outubro de 2026' } };
 export const PLANOS_LIMITADOS = ['gratis', 'basico'];
 export const GRATIS_DIAS = 1; // liberação grátis feita pelo administrador (era 3 até 26/10/2026; no /admin ele escolhe os dias)
 const AVISO_DIAS = 3; // e-mail de aviso antes de vencer
@@ -606,11 +608,15 @@ export function planosVitrine(cartao = false, curto = false) {
   const cartaoPrimeiro = (id, p) => `<li class="vt-pl"><b>${p.nome}</b><strong>${reais(p.valorCartao)}</strong><span>No cartão ou no Pix Automático, com renovação automática</span>${porMes(soCartao(p))}<small class="vt-pl-cartao">No Pix sem renovação: <b>${reais(p.valor)}</b>, pagamento único</small><em>${nota[id] || ''}</em></li>`;
   // 25/12/2026 (layout novo, prévia com ?planos=novo): selo, preço por dia e um botão por plano; escondidos no layout atual
   const extra = (id, p) => (curto && p.meses === 1 && !p.oculto ? `<span class="vt-pl-dia">${reais(Math.ceil(p.valor / 30))} por dia</span><button type="button" class="vt-pl-bt" data-ir="cadastrar" data-plano="${id}">Assinar o ${p.nome}</button>` : '');
+  // 31/12/2026 (Dante): de/por só com preço que foi cobrado de verdade; o plano mensal com tudo custou R$ 29,90
+  // em outubro de 2026 (pagamentos aprovados). Aparece só com a prévia ?oferta=1 (classe html.oferta no nova.js)
+  const deTxt = (id) => (DE_POR[id] && PLANOS[id] && !PLANOS[id].oculto && DE_POR[id].de > PLANOS[id].valor
+    ? `<span class="vt-pl-de"><s>De ${reais(DE_POR[id].de)}</s><em>−${Math.round((1 - PLANOS[id].valor / DE_POR[id].de) * 100)}%</em><small>${DE_POR[id].nota}</small></span>` : '');
   const selo = (id) => (curto && id === 'completo' ? '<span class="vt-pl-selo">Mais completo</span>' : '');
   const lista = (id) => (ITENS[id] ? `<ul class="vt-pl-itens">${ITENS[id].topo ? `<li class="t">${ITENS[id].topo}</li>` : ''}${ITENS[id].itens.map((t) => `<li>${t}</li>`).join('')}</ul>` : '');
   return Object.entries(PLANOS).filter(([id, p]) => !p.oculto && id !== 'degustacao' && !(p.soCartao && !cartao)).map(([id, p]) => [id, (!curto && cartao && p.valorCartao && !p.soCartao && !p.gratis) ? cartaoPrimeiro(id, p) : p.soCartao
     ? `<li class="vt-pl destaque"><b>${p.nome}</b><strong>${reais(p.valorCartao)}</strong><span>${curto ? 'No cartão' : 'Só no cartão, com renovação automática'}</span>${porMes(soCartao(p))}<em>${nota[id] || ''}</em></li>`
-    : `<li class="vt-pl"><b>${p.nome}</b><strong>${p.gratis ? 'R$ 0' : reais(p.valor)}</strong><span>${p.gratis ? (curto ? 'Sem cartão' : p.periodo + ' de acesso') : curto ? (cartao ? 'Pix ou cartão' : 'No Pix') : p.meses && !p.unico ? 'Pagamento único no Pix' : p.periodo + ' de acesso'}</span>${porMes(p)}${noCartao(p)}<em>${nota[id] || ''}</em></li>`]).map(([id, h]) => h.replace(/<\/li>$/, lista(id) + extra(id, PLANOS[id]) + '</li>').replace(/^(<li class="vt-pl[^"]*">)/, '$1' + selo(id)).replace(/^<li class="vt-pl">/, id === 'completo' ? '<li class="vt-pl destaque">' : '<li class="vt-pl">')).join('');
+    : `<li class="vt-pl"><b>${p.nome}</b><strong>${p.gratis ? 'R$ 0' : reais(p.valor)}</strong><span>${p.gratis ? (curto ? 'Sem cartão' : p.periodo + ' de acesso') : curto ? (cartao ? 'Pix ou cartão' : 'No Pix') : p.meses && !p.unico ? 'Pagamento único no Pix' : p.periodo + ' de acesso'}</span>${porMes(p)}${noCartao(p)}<em>${nota[id] || ''}</em></li>`]).map(([id, h]) => h.replace('<strong>', deTxt(id) + '<strong>').replace(/<\/li>$/, lista(id) + extra(id, PLANOS[id]) + '</li>').replace(/^(<li class="vt-pl[^"]*">)/, '$1' + selo(id)).replace(/^<li class="vt-pl">/, id === 'completo' ? '<li class="vt-pl destaque">' : '<li class="vt-pl">')).join('');
 }
 
 // página inicial (15/11/2026): o menor preço por mês e as perguntas frequentes, com os preços do mesmo PLANOS

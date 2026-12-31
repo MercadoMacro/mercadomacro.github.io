@@ -642,3 +642,10 @@ html.pl2 #planos .nv-cta .nv-bt { display: none; }
 .nv-curva-t td:nth-child(2) { color: var(--tx); }
 .nv-curva-t tbody tr:last-child > * { border-bottom: 0; }
 .nv-curva-t .pos { color: var(--pos); } .nv-curva-t .neg { color: var(--neg); }
+
+/* 31/12/2026: de/por do Completo (prévia ?oferta=1) */
+.vt-pl-de { display: none; }
+html.oferta #planos .vt-pl-de { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 6px 0 -2px; }
+html.oferta #planos .vt-pl-de s { color: var(--tx-3); font-family: var(--mono); font-size: 15px; text-decoration-thickness: 2px; text-decoration-color: #f87171; }
+html.oferta #planos .vt-pl-de em { font-style: normal; font-family: var(--mono); font-size: 13px; font-weight: 800; padding: 3px 9px; border-radius: 999px; color: #fff; background: #16a34a; letter-spacing: .02em; }
+html.oferta #planos .vt-pl-de small { flex-basis: 100%; font-size: 11.5px; color: var(--tx-3); }
