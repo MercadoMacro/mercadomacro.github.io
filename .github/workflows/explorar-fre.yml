@@ -1,0 +1,29 @@
+name: Explorar FRE (temporário)
+on:
+  push:
+    branches: [explorar-fre]
+jobs:
+  ver:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Cabeçalhos e exemplo
+        run: |
+          python3 - <<'PY'
+          import urllib.request, zipfile, io, csv
+          UA={'User-Agent':'Mozilla/5.0 (compatible; MercadoMacro/1.0)'}
+          for ano in (2026, 2025):
+              try:
+                  d=urllib.request.urlopen(urllib.request.Request(f'https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/FRE/DADOS/fre_cia_aberta_{ano}.zip',headers=UA),timeout=180).read()
+              except Exception as e:
+                  print(ano,'erro',e); continue
+              z=zipfile.ZipFile(io.BytesIO(d)); print('ANO',ano,len(d))
+              for n in z.namelist(): print('  ',n, z.getinfo(n).file_size)
+              for n in z.namelist():
+                  if any(k in n for k in ('posicao_acionaria','distribuicao_capital','capital_social')) or n.endswith(f'fre_cia_aberta_{ano}.csv'):
+                      rows=list(csv.DictReader(io.TextIOWrapper(z.open(n),encoding='latin1'),delimiter=';'))
+                      print('==',n,len(rows)); print(list(rows[0].keys()) if rows else [])
+                      pet=[r for r in rows if r.get('CNPJ_Companhia','').startswith('33.000.167')][:12]
+                      for r in pet: print({k:v for k,v in r.items() if v}) 
+              break
+          PY
