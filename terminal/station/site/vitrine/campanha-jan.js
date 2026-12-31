@@ -3,8 +3,9 @@
   'use strict';
   var root = document.getElementById('mm-campanha-jan');
   if (!root) return;
-  var start = Date.parse('2027-01-01T00:00:00-03:00');
-  var day = 86400000, end = start + 30 * day;
+  // começa já em 31/12/2026 (pedido do Dante) e termina no fim de 30/01/2027
+  var start = Date.parse('2026-12-31T00:00:00-03:00');
+  var end = Date.parse('2027-01-31T00:00:00-03:00');
   var clock = root.querySelector('[data-campanha-relogio]');
   var interval;
   function tick() {
