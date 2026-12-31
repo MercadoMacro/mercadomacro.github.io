@@ -71,6 +71,13 @@
   }
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
+  // chamada "E tem mais: role…" some quando a pessoa começa a rolar (31/12/2026)
+  (function () {
+    var r = document.querySelector('.nv-rolar'); if (!r) return;
+    var f = function () { r.classList.toggle('sumiu', window.scrollY > 120); };
+    window.addEventListener('scroll', f, { passive: true }); f();
+  }());
+
   /* ---------------- acesso (entrar / pedir acesso) ---------------- */
   var tE = $('t-entrar'), tC = $('t-cad'), fE = $('f-entrar'), fC = $('f-cad');
   var quemAbriu = null;

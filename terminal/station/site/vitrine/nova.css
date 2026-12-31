@@ -660,3 +660,12 @@ html.vt2 .nv-papel-vl { position: absolute; left: 0; top: 0; bottom: 0; width: 1
 html.vt2 .nv-papel-pt { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: #f0b90b; box-shadow: 0 0 0 5px rgba(240,185,11,.18), 0 0 18px rgba(240,185,11,.6); pointer-events: none; }
 html.vt2 .nv-papel.ativo .ln { stroke: rgba(240,185,11,.55); }
 @media (max-width: 760px) { html.vt2 .nv-papel-leg { left: 16px; right: 16px; text-align: center; font-size: 11px; } html.vt2 .nv-papel-leg em { display: none; } }
+
+/* 31/12/2026: chamada para rolar, abaixo do botão do topo; some quando a pessoa começa a rolar */
+.nv-rolar { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; color: var(--ouro); font-weight: 600; font-size: 15px; text-decoration: none; transition: opacity .35s ease; }
+.nv-rolar:hover { text-decoration: underline; text-underline-offset: 4px; }
+.nv-rolar svg { width: 18px; height: 18px; animation: nvdesce 1.6s ease-in-out infinite; }
+.nv-rolar.sumiu { opacity: 0; pointer-events: none; }
+@keyframes nvdesce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+@media (prefers-reduced-motion: reduce) { .nv-rolar svg { animation: none; } }
+@media (max-width: 600px) { .nv-rolar { font-size: 14px; max-width: 30ch; text-align: center; justify-content: center; flex-wrap: wrap; } }
