@@ -589,6 +589,17 @@
   }`;
   document.head.appendChild(css);
 
+  // resumo para o Placar Fed x Copom (pro.js, 31/12/2026): a mesma conta da tela, agora e há uma semana
+  window.__fedResumo = async () => {
+    if (!base) await load(false);
+    if (!base || !base.alvo || !ok(base.effr?.v)) return null;
+    const hoje = hojeNY();
+    const reun = (base.reunioes || []).filter((r) => r.data >= hoje);
+    const todas = [...(base.passadas || []), ...(base.reunioes || [])];
+    const px = precos();
+    const agora = calcula(reun, todas, px.agora, base.effr.v), semana = calcula(reun, todas, px.semana, base.effr.v);
+    return { alvo: base.alvo, reunioes: agora.map((x, i) => ({ data: x.data, dist: x.dist, semana: semana[i] && semana[i].data === x.data ? semana[i].dist : null })) };
+  };
   window.__fedRender = (el) => {
     if (root !== el) { root = el; bind(el); }
     draw();

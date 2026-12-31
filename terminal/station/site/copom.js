@@ -481,6 +481,13 @@
   }`;
   document.head.appendChild(css);
 
+  // resumo para o Placar Fed x Copom (pro.js, 31/12/2026): último preço e o de uma semana antes, em pontos-base
+  window.__copomResumo = async () => {
+    if (!base) await load(false);
+    if (!base) return null;
+    const reun = (base.reunioes || []).filter((r) => r.data >= hojeBR() && (r.hist || []).length);
+    return { selic: base.selic, reunioes: reun.map((r) => { const { u, s } = ultimos(r); return { data: r.data, dist: u ? u.p : null, semana: s ? s.p : null, quando: u ? u.d : null }; }) };
+  };
   window.__copomRender = (el) => {
     if (root !== el) { root = el; bind(el); }
     draw();
